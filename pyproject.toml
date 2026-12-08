@@ -16,24 +16,38 @@ dev = [
     "typst>=0.15.2",
     "matplotlib>=3.11.2",
 ]
-lab = ["torch>=2.9", "pytorch-triton-rocm"]
+# torch is per machine: `just sync` picks one of these (auto-detects ROCm / CUDA, else CPU).
+# They stay out of default-groups so a plain `uv run` (inexact sync) never swaps the build.
+torch-cpu = ["torch==2.9.1"]
+torch-cuda = ["torch==2.9.1"]
+torch-rocm = ["torch==2.9.1", "pytorch-triton-rocm"]
 notebooks = ["marimo>=0.20", "polars>=1.30", "altair>=5.5"]
 modal = ["modal>=1.2"]
 # Same pins as the Halo 1.3.0 image, for local type checking and tiny CPU tests.
 hf = ["transformers>=5.24.1,<5.25", "datasets>=3.0", "huggingface_hub>=0.34"]
 baseten = [
     "truss>=0.18.45",
+    "baseten>=0.16",  # Sandboxes SDK: clean-checkout reproduction
+    "httpx[http2]>=0.28",
 ]
 
 [tool.uv]
-default-groups = ["dev", "lab", "notebooks", "modal", "hf"]
+default-groups = ["dev", "notebooks", "modal", "hf"]
+conflicts = [[{ group = "torch-cpu" }, { group = "torch-cuda" }, { group = "torch-rocm" }]]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 
-# Local GPU is an AMD RX 6950 XT: take torch from the ROCm index. Modal jobs never install
-# torch from here; they use the torch inside Halo's image.
+# Modal jobs never install torch from here; they use the torch inside Halo's image.
 [tool.uv.sources]
-torch = [{ index = "pytorch-rocm" }]
-pytorch-triton-rocm = [{ index = "pytorch-rocm" }]
+torch = [
+    { index = "pytorch-cpu", group = "torch-cpu" },
+    { index = "pytorch-rocm", group = "torch-rocm" },
+]
+pytorch-triton-rocm = [{ index = "pytorch-rocm", group = "torch-rocm" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-rocm"

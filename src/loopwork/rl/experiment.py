@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import copy
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
@@ -19,6 +19,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor
 
+from loopwork.hosts import detect_host
 from loopwork.lab.model import LoopedTransformer, LoopedTransformerConfig
 from loopwork.lab.probes import run_loop_sweep
 from loopwork.lab.tasks import STANDARD_TASKS, VOCAB_SIZE, TaskDataset
@@ -42,7 +43,7 @@ RETENTION_TASK: str = "assoc"
 @dataclass(slots=True, frozen=True)
 class E5SuiteConfig:
     runs_dir: Path = Path("runs")
-    host: str = "local-rx6950xt"
+    host: str = field(default_factory=detect_host)
     d_model: int = 192
     n_heads: int = 6
     d_ff: int = 576

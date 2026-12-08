@@ -50,6 +50,52 @@ uv run loopwork runs
 
 ---
 
+## Reproduce From a Clean Checkout
+
+Nothing here assumes the original authors' machine. `just sync` picks the torch build for the
+machine it runs on (NVIDIA CUDA, AMD ROCm, or CPU; force one with `just sync cuda`), and run
+metadata records the hardware that actually ran (`LOOPWORK_HOST` or the detected GPU name).
+
+```bash
+git clone https://github.com/Diogenesoftoronto/loopwork && cd loopwork
+just sync                                   # or: uv sync --group torch-cuda
+uv run loopwork reproduce                   # every stage: e0 e3 e5 e6 e7 figures
+uv run loopwork reproduce --on modal        # e0/e3/e5 on one Modal H100 in White Circle's Halo 1.3.0 image
+uv run loopwork reproduce --quick           # minutes-long smoke of every code path
+uv run --group baseten loopwork baseten sandbox-reproduce --ref master   # e6/e7 from a fresh Baseten Sandbox
+```
+
+| Stage | What it re-runs | Where it runs |
+|---|---|---|
+| `e0` | Looped-transformer loop-scaling + scaling-law suites (seeds 42–44) and dead-fish controls | local GPU/CPU, or Modal H100 (Halo image) |
+| `e3` | Projection-sampler benchmark: exact-posterior TV with bootstrap CIs + loop-speculative wall clock | same |
+| `e5` | GRPO vs. elastic self-distillation vs. both (seeds 42–44) | same |
+| `e6` | 24-scenario `/v1/systemone` decision benchmark (gold option position balanced across slots) | any CPU machine |
+| `e7` | 16-scenario zero-shot OOD games suite + shuffled-rule control | any CPU machine |
+| `figures` | SVG figures, `paper/proposal.pdf`, Space assets — rebuilt only from `runs/` | any CPU machine |
+
+Providers in e6/e7 run live only when their credentials are set, and are otherwise skipped (never
+simulated): `BASETEN_API_KEY` (Baseten Model APIs), `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`
+(Clef / Clef-flash on Workers AI), `CLM_BASE_URL` (+ `CLM_API_KEY`) for CLM-8B served by stock vLLM +
+`clm-serve` (`uv run modal deploy src/loopwork/clm8b_serve.py`), `TYPESAFE_API_KEY`, `SUBQ_API_KEY`.
+Modal needs a payment method on file before it runs any GPU, even when credits pay for it.
+
+### Platforms used
+
+| Platform | What we used it for |
+|---|---|
+| White Circle Halo 1.3.0 | The container image GPU stages run in on Modal (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`) |
+| Local AMD RX 6950 XT (ROCm) | The original E0/E3/E5 pilot runs in `runs/` (about 1.25 GPU-hours) |
+| Modal | GPU stages of `loopwork reproduce --on modal` (1× H100) and the CLM-8B vLLM server — wired up, not yet run: the workspace needs a card on file for GPUs |
+| Baseten Model APIs | Hosted decision models in E6/E7 (`joey-2b`, `elephant-9b`, `mammoth-27b`, `bison-31b`, `groundhog-26b`, `gpt-oss-120b`) |
+| Baseten Sandboxes | Clean-checkout reproduction of E6/E7 on a machine we don't control |
+| Cloudflare Workers AI | Clef and Clef-flash decision models in E6/E7 |
+| Hugging Face | The public Space (writeup + demos) |
+| Railway | research.notorganic.info (code browser, dashboard snapshot) |
+
+Third-party models: Qwen/Qwen3-8B (Apache-2.0) + Contrastive-LM/CLM-v0.1-8B head (Apache-2.0, `contrastive-lm==0.1.0`),
+Cloudflare Clef / Clef-flash (Apache-2.0, via Workers AI), Baseten decision models (via Model APIs).
+
 ## Competition GitHub Workflow (Private Now → Public Before Cutoff)
 
 Per Halo's Participant Guide and `AGENTS.md`:

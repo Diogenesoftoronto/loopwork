@@ -71,6 +71,20 @@ def loop_sweep(run_id: str, cfg_json: str) -> str:
     return run_id
 
 
+@gpu_app.function(image=halo_image, gpu="H100", volumes={MOUNT: volume}, timeout=6 * 3600)
+def reproduce_gpu(stages: str, scale: str = "full") -> str:
+    """`loopwork reproduce --on modal`: E0/E3/E5 from scratch on one H100 in the Halo image."""
+    import os
+
+    os.environ["LOOPWORK_OUT"] = RUNS
+    os.environ.setdefault("LOOPWORK_HOST", "modal-H100")
+    from loopwork.reproduce import remote_main
+
+    with committing():
+        remote_main(stages, scale)
+    return f"{stages} ({scale}) done; pull with `loopwork sync`"
+
+
 @gpu_app.function(image=halo_image, gpu="H100:4", volumes={MOUNT: volume}, cpu=32, memory=262144, timeout=6 * 3600)
 def halo_ep4_train(trainer_kind: str, config_yaml_text: str, extra_args: tuple[str, ...] = ()) -> int:
     """Multi-GPU EP4 (4x H100 80GB) Halo launcher (`sft` or `grpo/offline`) with live volume commits."""

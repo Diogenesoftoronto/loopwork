@@ -168,3 +168,16 @@ def e5_rl(
     )
     summary = run_e5_multi_seed(seeds=_parse_int_tuple(seeds), cfg=cfg)
     typer.echo(json.dumps(summary, indent=2))
+
+
+@app.command("e3")
+def e3_sampler(
+    n_samples: Annotated[int, typer.Option(help="Draws per sampler setting on the exact posterior.")] = 1000,
+    gpu_tokens: Annotated[int, typer.Option()] = 32,
+    n_queries: Annotated[int, typer.Option()] = 3,
+    runs_dir: Annotated[Path, typer.Option()] = Path("runs"),
+) -> None:
+    """Run E3: projection sampler benchmark (exact-posterior TV + loop-speculative wall clock)."""
+    from loopwork.fws.e3 import run_e3
+
+    typer.echo(run_e3(runs_dir, n_samples=n_samples, gpu_tokens=gpu_tokens, n_queries=n_queries))

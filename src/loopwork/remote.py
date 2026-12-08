@@ -5,6 +5,7 @@ stdlib/numpy core, so a job runs the same on Modal, Baseten or a bare GPU box.
 
     python -m loopwork.remote probe
     python -m loopwork.remote e1 <run_id> <cfg_json> <host> <usd_per_hour>
+    python -m loopwork.remote reproduce <e0,e3,e5> <quick|full>
 
 Outputs go to $LOOPWORK_OUT (set by the backend), in the loopwork.schema layout.
 """
@@ -78,7 +79,13 @@ def e1(run_id: str, cfg_json: str, host: str, usd_per_hour: str) -> None:
         run_sweep(model, tok, cfg, w)
 
 
-JOBS = {"probe": probe, "e1": e1}
+def reproduce(stages: str, scale: str = "full") -> None:
+    from loopwork.reproduce import remote_main
+
+    remote_main(stages, scale)
+
+
+JOBS = {"probe": probe, "e1": e1, "reproduce": reproduce}
 
 if __name__ == "__main__":
     job, *args = sys.argv[1:]

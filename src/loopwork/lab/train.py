@@ -6,7 +6,7 @@ import math
 import queue
 import threading
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
@@ -15,6 +15,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor
 
+from loopwork.hosts import detect_host
 from loopwork.lab.model import LoopedTransformer, LoopedTransformerConfig, ParamCounts, RestartMode
 from loopwork.lab.probes import collect_samples, compute_probes, evaluate_task_at_k, run_loop_sweep
 from loopwork.lab.tasks import STANDARD_TASKS, VOCAB_SIZE, TaskDataset
@@ -29,7 +30,7 @@ class TrainConfig:
     short_name: str = "e0-smoke"
     experiment: Experiment = "E0"
     runs_dir: Path = Path("runs")
-    host: str = "local-rx6950xt"
+    host: str = field(default_factory=detect_host)
     tasks: tuple[str, ...] = STANDARD_TASKS
     # Architecture
     d_model: int = 128

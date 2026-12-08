@@ -4,9 +4,22 @@ set dotenv-load := false
 default:
     @just --list
 
-# create/refresh the environment (ROCm torch for the local GPU)
-sync:
-    uv sync
+# create/refresh the env; torch follows the machine (NVIDIA CUDA, AMD ROCm, else CPU) or `just sync cuda`
+sync torch="auto":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    t="{{torch}}"
+    if [ "$t" = auto ]; then
+        if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then t=cuda
+        elif [ -e /dev/kfd ] && command -v rocminfo >/dev/null 2>&1; then t=rocm
+        else t=cpu; fi
+    fi
+    echo "torch build: $t"
+    uv sync --group "torch-$t"
+
+# re-run everything from scratch: `just reproduce` locally, `just reproduce modal` for a Halo H100 (+ `--quick`)
+reproduce on="local" *args="":
+    uv run loopwork reproduce --on {{on}} {{args}}
 
 # lint, format check, type check, tests
 check: lint types test

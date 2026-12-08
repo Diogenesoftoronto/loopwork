@@ -178,7 +178,7 @@ def cloud_ep4(
 
 
 # --- baseten ----------------------------------------------------------------------------------------
-baseten = typer.Typer(no_args_is_help=True, help="Jobs on Baseten Training (Halo image).")
+baseten = typer.Typer(no_args_is_help=True, help="Baseten: Training jobs and clean-checkout Sandboxes.")
 app.add_typer(baseten, name="baseten")
 
 
@@ -211,6 +211,20 @@ def baseten_e1(
     console.print(f"launched [bold]{run_id}[/]")
 
 
+@baseten.command("sandbox-reproduce")
+def baseten_sandbox_reproduce(
+    ref: Annotated[str, typer.Option(help="Git ref of the public repo to check out.")] = "master",
+    stages: Annotated[str, typer.Option(help="Stages to run in the sandbox (CPU only).")] = "e6,e7",
+    quick: bool = False,
+    dest: Path = Path("build/sandbox-repro"),
+    keep: Annotated[bool, typer.Option(help="Keep the sandbox for debugging.")] = False,
+) -> None:
+    """Clean-checkout reproduction in a Baseten Sandbox (needs BASETEN_API_KEY; `uv run --group baseten`)."""
+    from loopwork.backends.baseten_sandbox import sandbox_reproduce
+
+    console.print(sandbox_reproduce(ref=ref, stages=stages, quick=quick, dest=dest, keep=keep))
+
+
 @baseten.command("fetch")
 def baseten_fetch(job_id: str, root: Path = RUNS_DIR) -> None:
     """Download a job's checkpoint files and merge their runs/ into ./runs."""
@@ -231,6 +245,35 @@ def baseten_fetch(job_id: str, root: Path = RUNS_DIR) -> None:
             dest.write_bytes(r.read())
         n += 1
     console.print(f"fetched {n} file(s) into {root}" if n else urls)
+
+
+@app.command("reproduce")
+def reproduce(
+    stages: Annotated[str, typer.Option(help="Comma list of e0,e3,e5,e6,e7,figures, or 'all'.")] = "all",
+    on: Annotated[str, typer.Option(help="Where e0/e3/e5 run: local (CUDA, ROCm or CPU) or modal (H100).")] = "local",
+    quick: Annotated[bool, typer.Option(help="Minutes-long smoke of every code path at tiny scale.")] = False,
+    detach: Annotated[bool, typer.Option(help="--on modal: return immediately, then `loopwork sync`.")] = False,
+    root: Path = RUNS_DIR,
+) -> None:
+    """Re-run every experiment from scratch. See loopwork/reproduce.py for the stage list."""
+    from loopwork import reproduce as rp
+
+    chosen = rp.parse_stages(stages)
+    gpu = [s for s in chosen if s in rp.GPU_STAGES]
+    if gpu and on == "modal":
+        console.print(rp.launch_modal(gpu, quick=quick, detach=detach))
+        if detach:
+            return
+        sync(root)
+    elif gpu and on == "local":
+        rp.run_gpu_stages(gpu, root, rp.Scale.quick() if quick else rp.Scale())
+    elif gpu:
+        raise typer.BadParameter(f"--on must be local or modal, got {on!r}")
+    api = [s for s in chosen if s in rp.API_STAGES]
+    if api:
+        rp.run_api_stages(api, root)
+    if "figures" in chosen:
+        rp.rebuild_figures()
 
 
 @app.command("space")

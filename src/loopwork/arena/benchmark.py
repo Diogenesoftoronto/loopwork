@@ -12,6 +12,7 @@ Looped CLMs (`k=1`, `k=3`, `k=4`, `Elastic Auto-k`) on 24 structured scenarios t
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import statistics
 from collections.abc import Sequence
@@ -49,7 +50,7 @@ class DecisionScenario:
     gold_score: int  # 0..3
 
 
-SCENARIOS: tuple[DecisionScenario, ...] = (
+_AUTHORED_SCENARIOS: tuple[DecisionScenario, ...] = (
     # --- QUAKE ARENA DEATHMATCH (8 scenarios: 3 fast 1-hop, 5 multi-hop traps) --------------------
     DecisionScenario(
         id="quake_01_open_quad_pickup",
@@ -550,6 +551,19 @@ SCENARIOS: tuple[DecisionScenario, ...] = (
         gold_score=0,
     ),
 )
+
+
+def _rotate_gold(sc: DecisionScenario, slot: int) -> DecisionScenario:
+    """Move the gold option to position `slot`, keeping the other options in authored order."""
+    others = [(k, v) for k, v in sc.criteria.items() if k != sc.gold_choice]
+    slot %= len(sc.criteria)
+    items = [*others[:slot], (sc.gold_choice, sc.criteria[sc.gold_choice]), *others[slot:]]
+    return dataclasses.replace(sc, criteria=dict(items))
+
+
+# Scenarios were authored with the correct option first; a model that always picks the first
+# option would score 100%. Rotate gold through every position (6 scenarios per slot of 4).
+SCENARIOS: tuple[DecisionScenario, ...] = tuple(_rotate_gold(sc, i) for i, sc in enumerate(_AUTHORED_SCENARIOS))
 
 
 @dataclass(slots=True, frozen=True)
