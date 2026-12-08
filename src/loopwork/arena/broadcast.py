@@ -32,7 +32,7 @@ FONTS = REPO / "space" / "vendor" / "fonts"
 BRAND = REPO / "space" / "assets" / "brand"
 SOURCE = REPO / "build" / "broadcast" / "q3_clean_1080p60.mp4"
 SUMMARY = REPO / "build" / "q3_live_run" / "match_summary.json"
-SPACE_URL = "huggingface.co/spaces/diogenesoftoronto/loopwork"
+SPACE_URL = "research.notorganic.info/loopwork"
 FPS = 60
 
 # notorganic palette (portal dark theme + brand naturals)

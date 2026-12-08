@@ -3,7 +3,7 @@
 	auto_https off
 }
 
-:{$PORT:3000} {
+:{$PORT:8080} {
 	root * /srv
 	encode zstd gzip
 

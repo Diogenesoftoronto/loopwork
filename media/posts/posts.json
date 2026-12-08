@@ -77,7 +77,7 @@
       },
       {
         "label": "Post 3/3",
-        "text": "3/ Not a sweep. In a live Quake III match Auto-k placed 2nd (1 frag, 1 death, 44.9 ms). Mammoth-27B won at 171 ms. Fast decisions, honest result. Paper and demo: https://huggingface.co/spaces/diogenesoftoronto/loopwork"
+        "text": "3/ Not a sweep. In a live Quake III match Auto-k placed 2nd (1 frag, 1 death, 44.9 ms). Mammoth-27B won at 171 ms. Fast decisions, honest result. Paper and demo: https://research.notorganic.info/loopwork"
       }
     ],
     "alt": "32-second captioned 16:9 video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
@@ -97,7 +97,7 @@
       }
     ],
     "alt": "32-second vertical captioned video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
-    "notes": "Keep the link out of the body; add 'Paper + playable arena: https://huggingface.co/spaces/diogenesoftoronto/loopwork' as a reply if needed."
+    "notes": "Keep the link out of the body; add 'Paper + playable arena: https://research.notorganic.info/loopwork' as a reply if needed."
   },
   {
     "platform": "Mastodon",
@@ -221,7 +221,7 @@
       },
       {
         "label": "Description",
-        "text": "A looped mixture-of-experts can already run its middle layers more than once. We post-train it so one checkpoint chooses how many passes to spend per decision: fast when the task is easy, slow when it is hard. At one loop that is 24 layer calls per token instead of 48, half the core compute.\n\nIn our pilot, a model trained only at 3 loops fell from 83.4% to 34.8% at 1 loop. Training every pass kept 78.4% at 1 loop and 78.6% at 8. In real games (Quake III, 1993 DOOM, four unseen itch.io games, Tetris, Pac-Man, 5-second bullet chess) elastic Auto-k averaged 2.12 passes at 87.5% zero-shot. In a live Quake III match we placed 2nd, not 1st. We say so.\n\nChapters\n0:00 Four models, one live Quake III match\n0:10 Mammoth-27B takes the first frag\n0:15 GPT-OSS-120B (1.4 s per decision) falls into the void\n0:18 Loopwork answers with a rocket\n0:23 Decisions made: 275 vs 120 vs 117 vs 17\n0:28 Play the demo, read the proposal\n\nProposal PDF: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf\nPlayable arena: https://huggingface.co/spaces/diogenesoftoronto/loopwork"
+        "text": "A looped mixture-of-experts can already run its middle layers more than once. We post-train it so one checkpoint chooses how many passes to spend per decision: fast when the task is easy, slow when it is hard. At one loop that is 24 layer calls per token instead of 48, half the core compute.\n\nIn our pilot, a model trained only at 3 loops fell from 83.4% to 34.8% at 1 loop. Training every pass kept 78.4% at 1 loop and 78.6% at 8. In real games (Quake III, 1993 DOOM, four unseen itch.io games, Tetris, Pac-Man, 5-second bullet chess) elastic Auto-k averaged 2.12 passes at 87.5% zero-shot. In a live Quake III match we placed 2nd, not 1st. We say so.\n\nChapters\n0:00 Four models, one live Quake III match\n0:10 Mammoth-27B takes the first frag\n0:15 GPT-OSS-120B (1.4 s per decision) falls into the void\n0:18 Loopwork answers with a rocket\n0:23 Decisions made: 275 vs 120 vs 117 vs 17\n0:28 Play the demo, read the proposal\n\nProposal PDF: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf\nPlayable arena: https://research.notorganic.info/loopwork\nHugging Face Space: https://huggingface.co/spaces/diogenesoftoronto/loopwork"
       },
       {
         "label": "Tags",

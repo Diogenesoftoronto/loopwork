@@ -15,4 +15,4 @@ Attach `media/video/loopwork-9x16.mp4`.
 ## Notes
 
 - Threads rewards a conversational first line; keep the link out of the body.
-- Second post if needed: "Paper + playable arena: https://huggingface.co/spaces/diogenesoftoronto/loopwork".
+- Second post if needed: "Paper + playable arena: https://research.notorganic.info/loopwork".

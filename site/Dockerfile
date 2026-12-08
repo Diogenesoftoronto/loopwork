@@ -10,6 +10,6 @@ RUN python site/build.py --repo /repo --out /site ${RAILWAY_GIT_COMMIT_SHA:+--re
 FROM caddy:2.11.7-alpine
 COPY --from=build /site /srv
 COPY site/Caddyfile /etc/caddy/Caddyfile
-ENV PORT=3000
-EXPOSE 3000
+ENV PORT=8080
+EXPOSE 8080
 CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

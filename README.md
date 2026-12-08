@@ -10,6 +10,9 @@ Competition repository for the **White Circle Halo Competition**:
 
 ## Key Documents & Interactive Demos
 
+- **Research site:** [research.notorganic.info/loopwork](https://research.notorganic.info/loopwork/): the arena, a static run dashboard, a source browser and the proposal. Built from [`site/`](site/build.py) with `just site`; deployed on Railway from `master`.
+- **Hugging Face Space:** [diogenesoftoronto/loopwork](https://huggingface.co/spaces/diogenesoftoronto/loopwork)
+
 - **Plain-English Research Proposal (Typst + PDF):**
   - Source: [`paper/main.typ`](paper/main.typ) & [`paper/template.typ`](paper/template.typ)
   - Compiled PDF: [`paper/proposal.pdf`](paper/proposal.pdf) (regenerate anytime with `just paper`)

@@ -8,7 +8,7 @@ Limit: 300 characters per post. Thread of 3.
 
 **2/** Zero-shot on unseen itch.io games plus DOOM/Quake, no game training: Auto-k scored 87.5% at 2.12 passes on average, 9.15 ms median. Shuffled-rule control: 18.8%.
 
-**3/** Not a sweep. In a live Quake III match Auto-k placed 2nd (1 frag, 1 death, 44.9 ms). Mammoth-27B won at 171 ms. Fast decisions, honest result. Paper and demo: https://huggingface.co/spaces/diogenesoftoronto/loopwork
+**3/** Not a sweep. In a live Quake III match Auto-k placed 2nd (1 frag, 1 death, 44.9 ms). Mammoth-27B won at 171 ms. Fast decisions, honest result. Paper and demo: https://research.notorganic.info/loopwork
 
 ## Media
 

@@ -19,7 +19,8 @@ Chapters
 0:28 Play the demo, read the proposal
 
 Proposal PDF: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf
-Playable arena: https://huggingface.co/spaces/diogenesoftoronto/loopwork
+Playable arena: https://research.notorganic.info/loopwork
+Hugging Face Space: https://huggingface.co/spaces/diogenesoftoronto/loopwork
 
 **Tags:** looped transformer, mixture of experts, elastic compute, adaptive computation, decision model, reinforcement learning, GRPO, Quake III, DOOM, machine learning research
 

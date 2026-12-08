@@ -23,6 +23,8 @@ Research by [Not Organic](https://notorganic.info) for the White Circle Halo com
 
 Loopwork is a looped mixture-of-experts transformer that decides how many passes to spend on each decision: one quick loop when the answer is obvious, up to four when it isn't. This Space lets you watch it play.
 
+The full project, with the run dashboard and a source browser, lives at [research.notorganic.info/loopwork](https://research.notorganic.info/loopwork/). Code: [GitHub](https://github.com/Diogenesoftoronto/loopwork).
+
 ## What's here
 
 1. **Quake III Arena on The Longest Yard.** A recorded match between four decision models (Loopwork Auto-k, Baseten Mammoth-27B, Joey-2B and GPT-OSS-120B with chain-of-thought). Switch the camera between fighters and record clips in the browser.
