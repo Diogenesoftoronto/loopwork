@@ -175,6 +175,48 @@
       "noul_acc": 0.0,
       "mean_passes": 4.0,
       "p50_latency_ms": 16.74
+    },
+    {
+      "provider_id": "clm-8b",
+      "label": "CLM-8B v0.1 (Stanford/NVIDIA, self-hosted clm-serve)",
+      "live": true,
+      "overall_acc": 0.4375,
+      "ci_lo": 0.1875,
+      "ci_hi": 0.6875,
+      "doom_quake_ood_acc": 0.1667,
+      "itchio_novel_acc": 0.6,
+      "trap_capture_rate": 0.3125,
+      "noul_acc": 0.625,
+      "mean_passes": 1.0,
+      "p50_latency_ms": 2467.5
+    },
+    {
+      "provider_id": "cloudflare-clef",
+      "label": "Cloudflare Clef 27B (Workers AI)",
+      "live": true,
+      "overall_acc": 0.6875,
+      "ci_lo": 0.4375,
+      "ci_hi": 0.9375,
+      "doom_quake_ood_acc": 0.6667,
+      "itchio_novel_acc": 0.7,
+      "trap_capture_rate": 0.125,
+      "noul_acc": 0.8125,
+      "mean_passes": 1.0,
+      "p50_latency_ms": 171.6
+    },
+    {
+      "provider_id": "cloudflare-clef-flash",
+      "label": "Cloudflare Clef-flash 9B (Workers AI)",
+      "live": true,
+      "overall_acc": 0.6875,
+      "ci_lo": 0.4375,
+      "ci_hi": 0.875,
+      "doom_quake_ood_acc": 0.6667,
+      "itchio_novel_acc": 0.7,
+      "trap_capture_rate": 0.125,
+      "noul_acc": 0.9375,
+      "mean_passes": 1.0,
+      "p50_latency_ms": 147.13
     }
   ]
 }

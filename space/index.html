@@ -875,6 +875,9 @@
         <p class="card-subtitle" style="margin:0 0 var(--s3);">
           Tested against Baseten’s hosted <code>joey-2b</code>, <code>elephant-9b</code>, <code>mammoth-27b</code>, <code>bison-31b</code>, <code>groundhog-26b</code> and <code>openai/gpt-oss-120b</code> (CoT), alongside PyTorch Loopwork checkpoints. Chain-of-thought generation pays <strong>1,038 ms</strong> p50 latency, about 10× SystemOne; single-pass <code>joey-2b</code> and Loopwork <em>k=1</em> blunder on multi-hop traps; Elastic Auto-k matches four-loop accuracy at <strong>1.92 passes</strong> on average.
         </p>
+        <p class="card-subtitle" style="margin:0 0 var(--s3);">
+          Also tested: Cloudflare’s open-weight <code>clef</code> and <code>clef-flash</code> (Workers AI), and Stanford/NVIDIA’s <code>CLM-8B</code> on our own <code>clm-serve</code>. <strong>Caveats.</strong> In every E6 scenario the correct option is listed first. The embedding models (Loopwork, CLM-8B) score the same with the order reversed, but the hosted LLM rows have not been re-run that way, so their E6 scores may include position bias; E7 mixes the order. CLM-8B runs on a local 16 GB GPU through a re-implementation of vLLM’s Qwen3-8B pooling, so its latency is not representative and its scores are provisional until rerun on stock vLLM.
+        </p>
         <div class="bench-table-wrap" id="e6BenchTableBox"></div>
 
         <div class="figures">

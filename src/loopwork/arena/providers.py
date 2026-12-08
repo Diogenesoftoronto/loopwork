@@ -31,12 +31,16 @@ from loopwork.clm.heads import (
 from loopwork.clm.teachers import (
     BasetenClient,
     BasetenSystemOneClient,
+    CloudflareClefClient,
+    ContrastiveLMClient,
     SubQSnapClient,
     TypeSafeJevClient,
 )
 from loopwork.lab.model import LoopedTransformer, LoopedTransformerConfig
 
-ProviderFamily = Literal["loopwork", "baseten_systemone", "baseten_cot", "subq_snap", "typesafe_jev"]
+ProviderFamily = Literal[
+    "loopwork", "baseten_systemone", "baseten_cot", "subq_snap", "typesafe_jev", "contrastive_lm", "cloudflare_clef"
+]
 
 
 @dataclass(slots=True, frozen=True)
@@ -211,6 +215,51 @@ PROVIDER_SPECS: dict[str, DecisionProviderSpec] = {
         onehop_skill=0.97,
         color_hex="#ec4899",
         notes="Flagship System-1 model behind the 10 Hz DOOM demo (`Choice`, `Noul`, `Score`).",
+    ),
+    "clm-8b": DecisionProviderSpec(
+        id="clm-8b",
+        label="CLM-8B v0.1 (Stanford/NVIDIA, self-hosted clm-serve)",
+        short_label="CLM-8B",
+        vendor="Contrastive-LM",
+        family="contrastive_lm",
+        api_model="clm-latest",
+        endpoint="$CLM_BASE_URL/v1/systemone",
+        env_var="CLM_BASE_URL",
+        typical_server_ms=60.0,
+        multihop_skill=0.9,
+        onehop_skill=0.96,
+        color_hex="#38bdf8",
+        notes="Contrastive head (75 MB) on frozen Qwen3-8B last-token embeddings; Apache-2.0.",
+    ),
+    "cloudflare-clef": DecisionProviderSpec(
+        id="cloudflare-clef",
+        label="Cloudflare Clef 27B (Workers AI)",
+        short_label="Clef",
+        vendor="Cloudflare",
+        family="cloudflare_clef",
+        api_model="clef",
+        endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run/@cf/cloudflare/clef",
+        env_var="CLOUDFLARE_API_TOKEN",
+        typical_server_ms=209.0,
+        multihop_skill=0.92,
+        onehop_skill=0.97,
+        color_hex="#f6821f",
+        notes="Open-weight Qwen3.8-27B decision fine-tune; Apache-2.0.",
+    ),
+    "cloudflare-clef-flash": DecisionProviderSpec(
+        id="cloudflare-clef-flash",
+        label="Cloudflare Clef-flash 9B (Workers AI)",
+        short_label="Clef-flash",
+        vendor="Cloudflare",
+        family="cloudflare_clef",
+        api_model="clef-flash",
+        endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run/@cf/cloudflare/clef-flash",
+        env_var="CLOUDFLARE_API_TOKEN",
+        typical_server_ms=39.0,
+        multihop_skill=0.88,
+        onehop_skill=0.96,
+        color_hex="#fbad41",
+        notes="Open-weight Qwen3.5-9B decision fine-tune for the hot path; Apache-2.0.",
     ),
     "subq-snap": DecisionProviderSpec(
         id="subq-snap",
@@ -856,6 +905,10 @@ class DecisionProviderRegistry:
         baseten_key_file: Path | str | None = None,
         subq_api_key: str | None = None,
         typesafe_api_key: str | None = None,
+        clm_base_url: str | None = None,
+        clm_api_key: str | None = None,
+        cloudflare_api_token: str | None = None,
+        cloudflare_account_id: str | None = None,
         loopwork_engine: LoopworkSystemOneEngine | None = None,
     ) -> None:
         self.engine = loopwork_engine or trained_loopwork_engine()
@@ -863,6 +916,8 @@ class DecisionProviderRegistry:
         self._baseten_cot: BasetenClient | None = None
         self._subq: SubQSnapClient | None = None
         self._jev: TypeSafeJevClient | None = None
+        self._clm: ContrastiveLMClient | None = None
+        self._clef: CloudflareClefClient | None = None
 
         with contextlib.suppress(ValueError):
             self._baseten_s1 = BasetenSystemOneClient(baseten_api_key, key_file=baseten_key_file)
@@ -874,19 +929,26 @@ class DecisionProviderRegistry:
         with contextlib.suppress(ValueError):
             self._jev = TypeSafeJevClient(typesafe_api_key)
 
+        with contextlib.suppress(ValueError):
+            self._clm = ContrastiveLMClient(clm_api_key, base_url=clm_base_url)
+
+        with contextlib.suppress(ValueError):
+            self._clef = CloudflareClefClient(cloudflare_api_token, account_id=cloudflare_account_id)
+
+    def _client_for(self, family: ProviderFamily) -> Any:
+        """The live client serving `family`, or None when its credentials are missing."""
+        return {
+            "baseten_systemone": self._baseten_s1,
+            "baseten_cot": self._baseten_cot,
+            "subq_snap": self._subq,
+            "typesafe_jev": self._jev,
+            "contrastive_lm": self._clm,
+            "cloudflare_clef": self._clef,
+        }.get(family)
+
     def is_live(self, provider_id: str) -> bool:
         spec = PROVIDER_SPECS[provider_id]
-        if spec.family == "loopwork":
-            return True
-        if spec.family == "baseten_systemone":
-            return self._baseten_s1 is not None
-        if spec.family == "baseten_cot":
-            return self._baseten_cot is not None
-        if spec.family == "subq_snap":
-            return self._subq is not None
-        if spec.family == "typesafe_jev":
-            return self._jev is not None
-        return False
+        return spec.family == "loopwork" or self._client_for(spec.family) is not None
 
     def status_catalog(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
@@ -926,8 +988,18 @@ class DecisionProviderRegistry:
                 score_criteria=score_criteria,
             )
 
-        if spec.family == "baseten_systemone" and self._baseten_s1 is not None:
-            res = self._baseten_s1.decide(
+        client = self._client_for(spec.family)
+        if client is not None and spec.family == "baseten_cot":
+            res = client.decide_cot(
+                state,
+                instructions=instructions,
+                criteria=criteria,
+                noul_instructions=noul_instructions,
+                model=spec.api_model,
+            )
+            return self._wrap_external(provider_id, res, live=True)
+        if client is not None:
+            res = client.decide(
                 state,
                 instructions=instructions,
                 criteria=criteria,
@@ -935,42 +1007,6 @@ class DecisionProviderRegistry:
                 noul_criteria=noul_criteria,
                 score_instructions=score_instructions,
                 score_criteria=score_criteria,
-                model=spec.api_model,
-            )
-            return self._wrap_external(provider_id, res, live=True)
-
-        if spec.family == "subq_snap" and self._subq is not None:
-            res = self._subq.decide(
-                state,
-                instructions=instructions,
-                criteria=criteria,
-                noul_instructions=noul_instructions,
-                noul_criteria=noul_criteria,
-                score_instructions=score_instructions,
-                score_criteria=score_criteria,
-                model=spec.api_model,
-            )
-            return self._wrap_external(provider_id, res, live=True)
-
-        if spec.family == "typesafe_jev" and self._jev is not None:
-            res = self._jev.decide(
-                state,
-                instructions=instructions,
-                criteria=criteria,
-                noul_instructions=noul_instructions,
-                noul_criteria=noul_criteria,
-                score_instructions=score_instructions,
-                score_criteria=score_criteria,
-                model=spec.api_model,
-            )
-            return self._wrap_external(provider_id, res, live=True)
-
-        if spec.family == "baseten_cot" and self._baseten_cot is not None:
-            res = self._baseten_cot.decide_cot(
-                state,
-                instructions=instructions,
-                criteria=criteria,
-                noul_instructions=noul_instructions,
                 model=spec.api_model,
             )
             return self._wrap_external(provider_id, res, live=True)
@@ -1041,6 +1077,6 @@ class DecisionProviderRegistry:
         )
 
     def close(self) -> None:
-        for client in (self._baseten_s1, self._baseten_cot, self._subq, self._jev):
+        for client in (self._baseten_s1, self._baseten_cot, self._subq, self._jev, self._clm, self._clef):
             if client is not None:
                 client.close()

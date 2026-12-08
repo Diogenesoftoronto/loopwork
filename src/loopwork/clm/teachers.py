@@ -306,6 +306,95 @@ class TypeSafeJevClient(SystemOneClient):
         super().__init__(api_key, key_file=key_file, model=model, timeout=timeout)
 
 
+class ContrastiveLMClient(SystemOneClient):
+    """Client for CLM-8B (`Contrastive-LM/CLM-v0.1-8B`) behind a self-hosted `clm-serve`.
+
+    CLM has no hosted API: point `CLM_BASE_URL` at a `clm-serve` instance (default port 8700).
+    `CLM_API_KEY` is optional and only needed when the server was started with one.
+    """
+
+    BASE_URL = "http://127.0.0.1:8700/v1/systemone"
+    ENV_VARS = ("CLM_API_KEY",)
+    KEY_FILE_ENV = "CLM_KEY_FILE"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        *,
+        base_url: str | None = None,
+        model: str = "clm-latest",
+        timeout: float = 120.0,
+    ) -> None:
+        root = (base_url or os.environ.get("CLM_BASE_URL", "")).strip().rstrip("/")
+        if not root:
+            raise ValueError("CLM-8B requires CLM_BASE_URL (a running clm-serve)")
+        url = root if root.endswith("/v1/systemone") else f"{root}/v1/systemone"
+        key = api_key or os.environ.get("CLM_API_KEY", "").strip() or "none"
+        super().__init__(key, model=model, base_url=url, timeout=timeout)
+
+
+class CloudflareClefClient(SystemOneClient):
+    """Client for Cloudflare's Clef decision models on Workers AI.
+
+    `POST https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/@cf/cloudflare/{clef|clef-flash}`
+    takes the System One body (`model` must be `clef` or `clef-flash`) and returns it wrapped in
+    Cloudflare's `{"result": ..., "success": ...}` envelope. Needs `CLOUDFLARE_API_TOKEN`
+    (Workers AI read/edit) and `CLOUDFLARE_ACCOUNT_ID`.
+    """
+
+    ENV_VARS = ("CLOUDFLARE_API_TOKEN", "CF_API_TOKEN")
+    KEY_FILE_ENV = "CLOUDFLARE_API_TOKEN_FILE"
+    API_ROOT = "https://api.cloudflare.com/client/v4/accounts"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        *,
+        account_id: str | None = None,
+        key_file: Path | str | None = None,
+        model: str = "clef",
+        timeout: float = 60.0,
+    ) -> None:
+        acct = (account_id or os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")).strip()
+        if not acct:
+            raise ValueError("Clef requires CLOUDFLARE_ACCOUNT_ID")
+        self._acct_root = f"{self.API_ROOT}/{acct}/ai/run/@cf/cloudflare"
+        super().__init__(
+            api_key, key_file=key_file, model=model, base_url=f"{self._acct_root}/{model}", timeout=timeout
+        )
+        self._posters: dict[str, _KeepAliveJSONPoster] = {model: self._poster}
+
+    def _poster_for(self, model: str) -> _KeepAliveJSONPoster:
+        if model not in self._posters:
+            self._posters[model] = _KeepAliveJSONPoster(
+                f"{self._acct_root}/{model}", api_key=self._key, timeout=self.timeout
+            )
+        return self._posters[model]
+
+    def evaluate(
+        self,
+        state: str | Mapping[str, Any] | Sequence[Any],
+        questions: Mapping[str, Mapping[str, Any]],
+        *,
+        model: str | None = None,
+    ) -> SystemOneBatchResult:
+        target_model = model or self.model
+        payload = {"model": target_model, "state": state, "questions": {k: dict(v) for k, v in questions.items()}}
+        envelope, dt_ms = self._poster_for(target_model).post(payload)
+        if not envelope.get("success", True):
+            raise RuntimeError(f"Workers AI error: {envelope.get('errors')}")
+        raw = envelope.get("result", envelope)
+        answers = {str(k): dict(v) for k, v in raw.get("answers", {}).items()}
+        usage = {str(k): int(v) for k, v in raw.get("usage", {}).items() if isinstance(v, int | float)}
+        return SystemOneBatchResult(
+            model=str(raw.get("model", target_model)), answers=answers, latency_ms=dt_ms, usage=usage, raw=raw
+        )
+
+    def close(self) -> None:
+        for poster in self._posters.values():
+            poster.close()
+
+
 class BasetenSystemOneClient(SystemOneClient):
     """Client for Baseten Decision Models (`POST https://inference.baseten.co/v1/systemone`).
 
