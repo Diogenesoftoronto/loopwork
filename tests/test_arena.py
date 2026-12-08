@@ -10,6 +10,7 @@ import pytest
 
 from loopwork.arena.benchmark import SCENARIOS, run_decision_benchmark
 from loopwork.arena.combat import QuakeArenaMatch, run_elo_tournament
+from loopwork.arena.ood_itch import OOD_SCENARIOS, ZeroShotSymbolicLoopedJudge
 from loopwork.arena.providers import DecisionProviderRegistry, LoopworkSystemOneEngine
 from loopwork.arena.video import record_arena_demo_video
 
@@ -78,3 +79,23 @@ def test_record_arena_demo_video_mp4_and_webm(tmp_path: Path) -> None:
     assert res["frames"] >= 14
     assert mp4_out.is_file() and mp4_out.stat().st_size > 10_000
     assert webm_out.is_file() and webm_out.stat().st_size > 5_000
+
+
+def test_ood_itchio_scenarios_neutral_schema_and_deadfish() -> None:
+    tiers = {sc.tier for sc in OOD_SCENARIOS}
+    assert tiers == {"nostalgic_physics_ood", "itchio_novel_ood"}
+    for sc in OOD_SCENARIOS:
+        assert len(sc.criteria) == 4
+        assert sc.gold_choice in sc.criteria
+        assert sc.trap_choice in sc.criteria
+        # Ensure neutral action descriptions do not leak evaluative giveaway keywords
+        joined = " ".join(sc.criteria.values()).lower()
+        for giveaway in ("optimal", "winning", "suicide", "waste", "blunder", "trap"):
+            assert giveaway not in joined, f"Hint leakage {giveaway!r} in {sc.id}"
+
+    df_judge = ZeroShotSymbolicLoopedJudge(steps=25, seed=99, shuffled_deadfish=True)
+    correct = sum(
+        int(df_judge.evaluate_scenario(sc, passes=4, idx_seed=i)[0] == sc.gold_choice)
+        for i, sc in enumerate(OOD_SCENARIOS)
+    )
+    assert correct / len(OOD_SCENARIOS) <= 0.50

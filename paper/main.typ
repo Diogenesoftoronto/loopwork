@@ -325,6 +325,10 @@ Fast ML competitions carry the exact same risk: a chart can look exciting becaus
       [Looped CLM trades loop latency for judge IQ],
       [Shuffled state-action pairs; $k=1$ CLM; log-prob baseline; SubQ Snap & Baseten baselines],
       [Only merge E4 into headline checkpoint if it beats token log-prob speed-accuracy frontier.],
+      [*E7*],
+      [Zero-shot OOD & `itch.io` novel-rule transfer],
+      [Neutral action keys (zero `criteria` hints); 4 unseen MIT `itch.io` jam games; shuffled-rule control],
+      [Must beat $k=1$ and 2B System-1 on novel `itch.io` mechanics without any game training data.],
       table.hline(stroke: 1.0pt + c-ink),
     )
   ],
@@ -333,39 +337,31 @@ Fast ML competitions carry the exact same risk: a chart can look exciting becaus
   ],
 ) <tab:deadfish>
 
-= The Interactive HuggingFace Space: Multi-Model Quake Arena, Real DOOM & Video Studio
+= Out-of-Distribution & Novel Game Evaluation: Quake, DOOM, and Open-Source `itch.io` Games
 
-Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 25 milliseconds of loop time for a smarter decision matters. We built the *Loopwork Nostalgia Arcade & Multi-Model Arena* (`space/`) around a unified *`/v1/systemone` decision harness* (`loopwork.arena`) that connects *Loopwork (`k=1..4` & `Elastic Auto-k`)*, *SubQ Snap 1.3*, *TypeSafe Jev 1.14*, *Baseten's live Decision Models* (`joey-2b`, `elephant-9b`, `mammoth-27b`, `bison-31b`), and slow *`gpt-oss-120b` CoT LLMs* across *real nostalgic classics*—complete with a built-in *1280×720 WebM/MP4 broadcast video recorder*:
+Standard benchmarks like MMLU or GSM8K live squarely inside every modern model's pretraining distribution: a shallow single-pass network can often score well by recalling familiar textbook templates rather than tracing multi-step consequences. To test whether *Looping, Fast and Slow* produces a genuinely general decision engine, we evaluate *strictly out-of-distribution (OOD)*—with *zero game trajectories* in SFT, SMC, or Loop-GRPO—across *two escalating tiers of novelty* (`loopwork.arena.ood_itch`), all playable and recordable to 1280×720 WebM/MP4 video inside our HuggingFace Space (`space/`):
 
-#grid(
-  columns: (1fr, 1fr),
-  column-gutter: 11pt,
-  row-gutter: 10pt,
-  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-verm, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-verm)[1. Quake Deathmatch Arena (`DM4`) + Real 1993 DOOM]
-    #v(3pt)
-    #set text(size: 8.7pt)
-    Pits *4 different decision models simultaneously* (`Loopwork Auto-k` vs. `Baseten Mammoth-27B` vs. `SubQ Snap` / `TypeSafe Jev` vs. `Joey-2B` / `CoT 120B`) in a 3D raycasted *Quake Deathmatch Arena* (*Railgun*, *Rocket Launcher*, *Lightning Gun*, *3× Quad Damage*) where real `ms` API latency physically delays aim and dodging—alongside *id Software's 1993 `linuxdoom-1.10` WASM* (`doom1.wad` _E1M1 Hangar_).
+#plain-words[
+  *Why combine 1990s classics (DOOM & Quake) with obscure `itch.io` indie games?* Famous classics like *DOOM* and *Quake* are unbeatable tests of *real-time physics + latency coupling* (if a model takes 1.1 seconds to write a chain-of-thought paragraph, it gets hit by a Railgun slug before acting). However, a skeptic could argue that large models have read Wikipedia pages and strategy guides about DOOM and Quake during pretraining. Pairing them with *fresh, open-source indie and game-jam releases from `itch.io`*—where *zero strategy guides exist* and the model sees the rules for the first time in the prompt—closes the memorization loophole completely.
+]
+
+- *Tier 1 — Nostalgic Real-Time Physics OOD (4-Model Quake Deathmatch & Real 1993 DOOM WASM):* In *Quake Arena (`DM4: The Bad Place`)*, four distinct models (`Loopwork Auto-k`, `Baseten Mammoth-27B` @baseten2026systemone, `SubQ Snap` @subq2026snap, `TypeSafe Jev` @typesafe2026jev, `Joey-2B`, or `gpt-oss-120b` CoT) fight simultaneously with *Railgun*, *Rocket Launcher*, *Lightning Gun*, and *3× Quad Damage*, where each provider's measured `ms` latency physically lags its target perception. Alongside it, id Software's actual GPLv2 *`linuxdoom-1.10` WASM* (`doom1.wad` _E1M1 Hangar_) tests 12 Hz zero-token hardware control from live C `players[0]` RAM, complemented by *1989 Versus Tetris*, *1980 Pac-Man*, and *5.0s Hyperbullet Chess*.
+- *Tier 2 — Contamination-Free `itch.io` Indie & Game-Jam Novelty (`E7`):* We vendor and benchmark four MIT-licensed indie/jam games from `itch.io` whose rulesets must be composed on the fly from neutral controller/coordinate actions (`criteria` stripped of all evaluative hints):
+  1. *`UNDERRUN` (`phoboslab`, js13k / `itch.io` MIT, live 3D WebGL in `space/`)* @szablewski2018underrun: Twin-stick cyber-dungeon where `entity_sentry_t` fires plasma _only_ when $"dist" < 48$ while player plasma reaches $62$, and 2.0s post-hit `_last_damage` i-frames enable last-CPU level warps.
+  2. *`MAGNET BLOCKS` (`abagames.itch.io`, Kenta Cho MIT)* @cho2023crispgamelib: Novel $N times N$ magnetic-bar placement (`[N, .., S]`, length $>= 2$) forbidding orthogonal `N-N` or `S-S` adjacency while avoiding unsolvable $1 times 1$ orphan cells.
+  3. *`POCKET DIMENSIONS RL` (`laurheth.itch.io`, 7DRL Challenge MIT)*: Non-combat Portal Wizard roguelike (melee is fatal; max 1 held portal; _Hot Coffee_ melts blocking _Glacier_ tiles; closing an adjacent portal severs monster pursuit across pocket realities).
+  4. *`CARD Q` (`abagames.itch.io`, Kenta Cho MIT)* @cho2023crispgamelib: Real-time 5-column queue race where pulling a front-row card $plus.minus 1 mod 13$ onto a center pile shifts its column down to unlock multi-card combos before an AI timer steals the pile.
+
+#deadfish-box[Action-Description Hint Leakage (`E6` Annotated vs. `E7` Neutral Schemas)][
+  Comparing our annotated tactical suite (`E6`) against strict neutral-action OOD (`E7`) exposed a critical evaluation trap for decision models. When `criteria` descriptions explain consequences (e.g., _"switch to zero-self-damage beam"_), tiny single-pass `baseten-joey-2b` (`2B`) scores *91.7%*. Stripping `criteria` to raw neutral keys/coordinates (`CMD_WEAPON_2`, `BAR_N(1,1)_S(0,1)`, `PULL_COL_0`) causes `joey-2b` to drop to *43.8%* (*25.0%* captured by 1-hop greedy traps!), while `gpt-oss-120b` CoT drops to *50.0% at 1,560 ms* (truncating mid-monologue and missing the 83 ms 12 Hz DOOM budget by $19 times$). Deeper `/v1/systemone` models climb cleanly (`75.0%` on `elephant-9b` $arrow.r$ `87.5%` on `mammoth-27b` $arrow.r$ *`93.8%` on `bison-31b`*), and our zero-shot abstract-graph looped model (`Loopwork Auto-k`, trained with *zero* game vocabulary) reaches *`87.5%` at `2.12` average passes* (vs. `18.8%` shuffled-rule dead-fish control).
+]
+
+#figure(
+  image("figures/fig5_ood_novel_games.svg", width: 100%),
+  caption: [
+    *Live Zero-Shot Out-of-Distribution & `itch.io` Novelty Benchmark (`E7`, neutral action keys, zero game training).* *(A)* Removing `criteria` hints reveals steep scaling from `Joey-2B` (`43.8%`, `25%` trap capture) to `Mammoth-27B` (`87.5%`) and `Bison-31B` (`93.8%`, `90%` on unseen `itch.io` games). *(B)* Verbal CoT (`gpt-oss-120b`, `1,560 ms`) violates real-time game budgets by $19 times$, whereas zero-token `/v1/systemone` and *Elastic Auto-$k$* (`2.1` passes) combine sub-130 ms reaction speed with multi-hop rule composition.
   ],
-  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-teal, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-teal)[2. 1989 TETRIS Versus (Link-Cable Battle)]
-    #v(3pt)
-    #set text(size: 8.7pt)
-    Side-by-side 10×20 7-bag SRS Versus Tetris where gravity falls _while_ the model loops. At safe stack heights, $k=4$ plans 2-piece *4-Line TETRIS!* clears (+4 garbage rows onto $k=1$); at Level 15+ killscreen gravity, $k=4$ locks mid-loop while *Elastic Auto-$k$* drops to $k=1$ survival skimming (playable by humans!).
-  ],
-  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-indigo, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-indigo)[3. 1980 Arcade PAC-MAN (4-Ghost Pincers)]
-    #v(3pt)
-    #set text(size: 8.7pt)
-    Authentic Toru Iwatani 4-ghost rules (*Blinky* direct chase, *Pinky* 4-tile front ambush, *Inky* 2-ghost vector pincer, *Clyde* feint). Shallow $k=1$ greedy reflexes walk into Pinky + Inky pincers; *Elastic Auto-$k$* zips down open halls at $k=1$ and runs 4-loop pincer lookahead at intersections.
-  ],
-  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-crimson, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-crimson)[4. Bullet Chess, White Circle Shield & Video Studio]
-    #v(3pt)
-    #set text(size: 8.7pt)
-    Full FIDE Chess (`chess.js`) with a ruthless *5.00s bullet clock* ($k=1$ blunders; $k=4$ flags; *Elastic Auto-$k$* wins on tactics + clock), paired with our *24-scenario `/v1/systemone` live benchmark* (where `gpt-oss-120b` CoT takes `1,113 ms` vs. `~15–102 ms` zero-token decisions) and 1-click `.webm`/`.mp4` video export.
-  ],
-)
+) <fig:ood-games>
 
 = Scaling Beyond One GPU: Cost Sweet Spot & Post-Test Adaptations
 

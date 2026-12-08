@@ -67,6 +67,8 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
     assert (synced / "space" / "arena.js").is_file()
     assert (synced / "space" / "vendor" / "doom.wasm").is_file()
     assert (synced / "space" / "vendor" / "chess.min.js").is_file()
+    assert (synced / "space" / "vendor" / "underrun" / "index.html").is_file()
+    assert (synced / "space" / "assets" / "ood_itch_benchmark.json").is_file()
 
 
 def test_sync_rejects_secrets_and_oversized_files(tmp_path: Path) -> None:

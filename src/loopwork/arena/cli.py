@@ -11,6 +11,7 @@ from rich.table import Table
 
 from loopwork.arena.benchmark import run_decision_benchmark
 from loopwork.arena.combat import run_elo_tournament
+from loopwork.arena.ood_itch import run_ood_itch_benchmark
 from loopwork.arena.providers import DecisionProviderRegistry
 from loopwork.arena.video import record_arena_demo_video
 
@@ -82,6 +83,47 @@ def cmd_tournament(
             f"{int(r['damage'])}",
             f"{r['mean_latency_ms']:.1f}",
             "[green]YES[/]" if r["live"] else "twin",
+        )
+    console.print(t)
+
+
+@app.command("ood-benchmark")
+def cmd_ood_benchmark(
+    providers: str = (
+        "baseten-joey-2b,baseten-elephant-9b,baseten-mammoth-27b,"
+        "baseten-bison-31b,baseten-groundhog-26b,baseten-cot-120b"
+    ),
+    *,
+    baseten_key_file: Annotated[Path | None, typer.Option()] = None,
+    export_json: Path = Path("space/assets/ood_itch_benchmark.json"),
+) -> None:
+    """Run E7 Zero-Shot OOD (DOOM/Quake) & itch.io Novelty (Underrun/MagnetBlocks/PocketRL/CardQ) suite."""
+    reg = DecisionProviderRegistry(baseten_key_file=baseten_key_file)
+    pids = [p.strip() for p in providers.split(",") if p.strip()]
+    rows, _ = run_ood_itch_benchmark(reg, pids, export_json=export_json)
+    t = Table(
+        "Model / Depth",
+        "Live",
+        "Overall OOD",
+        "DOOM/Quake OOD",
+        "itch.io Novel",
+        "1-Hop Trap%",
+        "Noul Acc",
+        "Passes",
+        "p50 ms",
+        box=None,
+    )
+    for r in rows:
+        t.add_row(
+            r.provider_id,
+            "[green]YES[/]" if r.live else "twin",
+            f"{r.overall_acc * 100:.1f}%",
+            f"{r.doom_quake_ood_acc * 100:.1f}%",
+            f"{r.itchio_novel_acc * 100:.1f}%",
+            f"{r.trap_capture_rate * 100:.1f}%",
+            f"{r.noul_acc * 100:.1f}%",
+            f"{r.mean_passes:.2f}",
+            f"{r.p50_latency_ms:.1f}",
         )
     console.print(t)
 

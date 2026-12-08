@@ -14,8 +14,8 @@
         <div class="badges">
           <span class="badge teal">WHITE CIRCLE HALO 1.3.0</span>
           <span class="badge indigo">FT-INKLING · SUBQ SNAP · TYPESAFE JEV · BASETEN</span>
-          <span class="badge amber">QUAKE DM · REAL 1993 DOOM · TETRIS · PAC-MAN · CHESS</span>
-          <span class="badge crimson">DEAD-FISH VERIFIED</span>
+          <span class="badge amber">OOD: QUAKE · DOOM · ITCH.IO INDIE GAMES</span>
+          <span class="badge crimson">CONTAMINATION-FREE VERIFIED</span>
         </div>
         <h1>Looping, Fast and Slow — Multi-Model Decision Arena &amp; Arcade</h1>
         <p>
@@ -58,32 +58,37 @@
       <button class="tab-btn" data-tab="doom">
         <span class="tab-kicker">02 · id Software 1993</span>
         <span class="tab-title">Real DOOM (WASM)</span>
-        <span class="tab-sub">E1M1 Hangar + 12 Hz SystemOne</span>
+        <span class="tab-sub">Zero-shot OOD C RAM + 12 Hz</span>
+      </button>
+      <button class="tab-btn" data-tab="itchio">
+        <span class="tab-kicker">03 · itch.io MIT Indie</span>
+        <span class="tab-title">itch.io Novelty OOD</span>
+        <span class="tab-sub">Underrun WebGL + 4 Jam Games</span>
       </button>
       <button class="tab-btn" data-tab="tetris">
-        <span class="tab-kicker">03 · 1989 Link-Cable</span>
+        <span class="tab-kicker">04 · 1989 Link-Cable</span>
         <span class="tab-title">TETRIS Versus</span>
         <span class="tab-sub">2-piece Tetris setup vs gravity</span>
       </button>
       <button class="tab-btn" data-tab="pacman">
-        <span class="tab-kicker">04 · 1980 Arcade</span>
+        <span class="tab-kicker">05 · 1980 Arcade</span>
         <span class="tab-title">PAC-MAN</span>
         <span class="tab-sub">4-ghost Blinky/Pinky pincer escape</span>
       </button>
       <button class="tab-btn" data-tab="chess">
-        <span class="tab-kicker">05 · chess.js FIDE</span>
+        <span class="tab-kicker">06 · chess.js FIDE</span>
         <span class="tab-title">Hyperbullet Chess</span>
         <span class="tab-sub">5.0s clock tax vs 4-loop tactics</span>
       </button>
       <button class="tab-btn" data-tab="guardrail">
-        <span class="tab-kicker">06 · White Circle + Wiki</span>
+        <span class="tab-kicker">07 · White Circle + Wiki</span>
         <span class="tab-title">Guardrail &amp; WikiHop</span>
         <span class="tab-sub">Prompt-injection shield &amp; link race</span>
       </button>
       <button class="tab-btn" data-tab="paper">
-        <span class="tab-kicker">07 · Paper &amp; Benchmarks</span>
-        <span class="tab-title">Proposal &amp; E6 Live</span>
-        <span class="tab-sub">Baseten Live · EP4 · Loop-GRPO</span>
+        <span class="tab-kicker">08 · Paper &amp; OOD E7</span>
+        <span class="tab-title">Proposal &amp; Benchmarks</span>
+        <span class="tab-sub">OOD Novelty · Baseten · EP4</span>
       </button>
     </nav>
 
@@ -336,7 +341,103 @@
       </div>
     </section>
 
-    <!-- ===================== TAB 2: TETRIS VERSUS (1989) ===================== -->
+    <!-- ===================== TAB 03: ITCH.IO INDIE NOVELTY OOD (UNDERRUN + 4 JAM GAMES) ===================== -->
+    <section class="arena-panel" id="panel-itchio">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">itch.io Novelty OOD: <code>UNDERRUN</code> (3D WebGL · MIT by Dominic Szablewski)</h2>
+              <p class="card-subtitle">
+                Famous classics like DOOM &amp; Quake test continuous physics OOD, while <strong>open-source indie &amp; jam games from itch.io</strong> test <em>true contamination-free mechanical novelty</em> where zero strategy walkthroughs exist in pretraining!
+              </p>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn primary" id="btnUnderrunDeploy">Deploy Level 1 (3D WebGL)</button>
+              <button class="btn amber" id="btnUnderrunToggleAI">Autopilot: ON (Loopwork Auto-k)</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group">
+              <label>Zero-Shot Decision Driver</label>
+              <select id="selUnderrunProvider">
+                <option value="loopwork-auto" selected>Loopwork Elastic Auto-k (k=1..4 · Zero-Shot)</option>
+                <option value="human">Human Keyboard + Mouse (WASD + Click)</option>
+                <option value="loopwork-k1">Loopwork Fixed k=1 (Ignores Sentry &lt;48 Rule!)</option>
+                <option value="baseten-mammoth-27b">Baseten Mammoth-27B (/v1/systemone)</option>
+                <option value="baseten-elephant-9b">Baseten Elephant-9B (/v1/systemone)</option>
+                <option value="baseten-joey-2b">Baseten Joey-2B (Fast 2B SystemOne)</option>
+                <option value="typesafe-jev">TypeSafe Jev 1.14 (/v1/systemone)</option>
+                <option value="subq-snap">SubQ Snap 1.3 (/v1/systemone)</option>
+                <option value="baseten-cot-120b">GPT-OSS-120B (Slow CoT · 1.04s Lag!)</option>
+              </select>
+            </div>
+            <span class="badge indigo" id="underrunStatusBadge">UNDERRUN MIT · Ready</span>
+          </div>
+
+          <div class="canvas-wrap" style="background:#000; padding:0; overflow:hidden;">
+            <iframe
+              id="underrunFrame"
+              src="vendor/underrun/index.html"
+              title="UNDERRUN 3D WebGL itch.io Game"
+              style="width:100%; height:370px; border:0; display:block; background:#000;"
+            ></iframe>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div class="k-label">Player Integrity / I-Frames</div>
+              <div class="k-val" id="urHealthKpi" style="color:var(--teal);">5 HP · Ready</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Offline CPUs Rebooted</div>
+              <div class="k-val" id="urCpuKpi" style="color:#38bdf8;">0 / 0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Nearest Sentry (&lt;48 Fires!)</div>
+              <div class="k-val" id="urSentryKpi" style="color:var(--amber);">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Active Choice &amp; Lag</div>
+              <div class="k-val" id="urActionKpi" style="font-size:12px;">BOOT_TERMINAL</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Zero-Shot Novelty Suite (E7): DOOM/Quake vs. 4 <code>itch.io</code> Jam Games</h3>
+              <p class="card-subtitle">Neutral action keys only (zero hints in <code>criteria</code>) — pure on-the-fly rule composition</p>
+            </div>
+            <span class="badge crimson">ZERO GAME TRAINING</span>
+          </div>
+
+          <div class="controls-row" style="margin-bottom:8px;">
+            <div class="control-group" style="flex:1;">
+              <label>Inspect Novel itch.io Rule Challenge</label>
+              <select id="selItchScenario">
+                <option value="0">UNDERRUN (phoboslab · MIT) — Sentry dist &lt; 48 Trigger Kite vs Plasma Range 62</option>
+                <option value="1">MAGNET BLOCKS (abagames.itch.io · MIT) — Like-Pole Repulsion + 1×1 Orphan Trap</option>
+                <option value="2">POCKET DIMENSIONS RL (laurheth.itch.io · 7DRL MIT) — No-Melee Wizard + Hot Coffee Glacier</option>
+                <option value="3">CARD Q (abagames.itch.io · MIT) — Column Shift Chain Unlock vs 90-Tick Freeze</option>
+              </select>
+            </div>
+          </div>
+
+          <pre id="itchScenarioBox" style="background:#070b13; border:1px solid var(--border); border-radius:7px; padding:9px; font-family:var(--font-mono); font-size:10.8px; color:#cbd5e1; margin:0 0 10px; white-space:pre-wrap;"></pre>
+
+          <div class="telemetry-label">
+            <span>Live Zero-Shot OOD &amp; itch.io Novelty Results (E7 · Neutral Criteria)</span>
+            <span>Tier 1 vs Tier 2</span>
+          </div>
+          <div class="bench-table-wrap" id="e7OodTableBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 04: TETRIS VERSUS (1989) ===================== -->
     <section class="arena-panel" id="panel-tetris">
       <div class="grid-2">
         <div class="card">
@@ -740,6 +841,11 @@
             <h3 class="card-title">4. Traditional GRPO vs. Elastic Distillation vs. Both in Concert (E5 · 17 GPU Runs)</h3>
             <div class="fig-frame"><img src="assets/fig4_rl_concert.svg" alt="E5 Traditional RL vs Elastic vs Loop-GRPO in Concert" /></div>
           </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <h3 class="card-title">5. Two-Tier Out-of-Distribution Generalization: DOOM/Quake Physics vs. Novel <code>itch.io</code> Indie Games (E7)</h3>
+          <div class="fig-frame"><img src="assets/fig5_ood_novel_games.svg" alt="E7 Out-of-Distribution DOOM Quake and itch.io Novelty Frontier" /></div>
         </div>
       </div>
     </section>

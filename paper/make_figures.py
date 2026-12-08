@@ -491,6 +491,103 @@ def make_fig4_rl_concert(runs: list) -> Path | None:
     return out
 
 
+def make_fig5_ood_novel_games(runs: list) -> Path | None:
+    """Figure 5: Two-Tier Out-of-Distribution Generalization (DOOM/Quake Physics + Novel itch.io Indie Games)."""
+    e7_runs = [r for r in runs if r.meta.experiment == "E7" and (r.dir / "ood_details.json").exists()]
+    if not e7_runs:
+        return None
+    details = json.loads((e7_runs[-1].dir / "ood_details.json").read_text())
+    by_id = {row["provider_id"]: row for row in details.get("summaries", [])}
+
+    ext_order = [
+        ("baseten-joey-2b", "Joey-2B\n(SystemOne)"),
+        ("baseten-cot-120b", "GPT-OSS-120B\n(CoT 256-tok)"),
+        ("baseten-elephant-9b", "Elephant-9B\n(SystemOne)"),
+        ("baseten-mammoth-27b", "Mammoth-27B\n(SystemOne)"),
+        ("baseten-bison-31b", "Bison-31B\n(SystemOne)"),
+    ]
+    present_ext = [(pid, lbl) for pid, lbl in ext_order if pid in by_id]
+    if not present_ext:
+        return None
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.8, 3.15), gridspec_kw={"width_ratios": [1.18, 1.0]})
+    fig.patch.set_facecolor("white")
+
+    x = np.arange(len(present_ext))
+    w = 0.26
+    v_dq = [by_id[pid]["doom_quake_ood_acc"] * 100 for pid, _ in present_ext]
+    v_itch = [by_id[pid]["itchio_novel_acc"] * 100 for pid, _ in present_ext]
+    v_trap = [by_id[pid]["trap_capture_rate"] * 100 for pid, _ in present_ext]
+
+    ax1.bar(x - w, v_dq, width=w, color=C_INDIGO, alpha=0.9, label="Tier 1: DOOM & Quake Physics OOD")
+    ax1.bar(x, v_itch, width=w, color=C_TEAL, alpha=0.92, label="Tier 2: Novel itch.io Indie Games (MIT)")
+    ax1.bar(x + w, v_trap, width=w, color=C_CRIMSON, alpha=0.82, label="1-Hop Greedy Trap Capture (lower better)")
+    ax1.axhline(25.0, color=C_SLATE, ls=":", lw=1.0, label="4-Choice Random Chance (25%)")
+    ax1.set_xticks(x, [lbl for _, lbl in present_ext], fontsize=7.5)
+    ax1.set_ylim(0, 108)
+    ax1.set_ylabel("Zero-Shot Score (%)")
+    ax1.set_title("A. Zero-Shot OOD & itch.io Novelty (Neutral Actions)", loc="left", pad=7)
+    ax1.grid(True, axis="y", color=C_GRID, linewidth=0.6)
+    ax1.legend(loc="upper left", fontsize=6.9, ncol=2)
+
+    # Panel B: OOD Accuracy vs Real-Time Latency Frontier + Zero-Shot Loop Scaling
+    pts_plot = [
+        ("baseten-joey-2b", "Joey-2B", C_AMBER, "o"),
+        ("baseten-elephant-9b", "Elephant-9B", C_SKY, "s"),
+        ("baseten-mammoth-27b", "Mammoth-27B", C_INDIGO, "^"),
+        ("baseten-bison-31b", "Bison-31B", C_TEAL, "D"),
+        ("baseten-cot-120b", "GPT-OSS-120B (CoT)", C_CRIMSON, "X"),
+    ]
+    for pid, lbl, col, mk in pts_plot:
+        if pid not in by_id:
+            continue
+        r = by_id[pid]
+        ax2.scatter(
+            [r["p50_latency_ms"]],
+            [r["overall_acc"] * 100],
+            color=col,
+            marker=mk,
+            s=58,
+            zorder=4,
+            label=f"{lbl} ({r['p50_latency_ms']:.0f}ms)",
+        )
+
+    zs_keys = ["loopwork-zs-k1", "loopwork-zs-k2", "loopwork-zs-k3", "loopwork-zs-k4"]
+    if all(k in by_id for k in zs_keys):
+        zx = [max(4.0, by_id[k]["p50_latency_ms"]) for k in zs_keys]
+        zy = [by_id[k]["overall_acc"] * 100 for k in zs_keys]
+        ax2.plot(zx, zy, color=C_TEAL, lw=2.0, marker="o", markersize=4.8, label="Zero-Shot Symbolic Loop k=1..4")
+    if "loopwork-zs-auto" in by_id:
+        ra = by_id["loopwork-zs-auto"]
+        ax2.scatter(
+            [max(5.0, ra["p50_latency_ms"])],
+            [ra["overall_acc"] * 100],
+            color=C_VERM,
+            marker="*",
+            s=95,
+            zorder=5,
+            label=f"Elastic Auto-k ({ra['mean_passes']:.1f} passes)",
+        )
+
+    ax2.axvline(83.3, color=C_VERM, ls="--", lw=1.0, alpha=0.75)
+    ax2.text(89, 14, "12 Hz DOOM\nbudget (83ms)", fontsize=6.9, color=C_VERM)
+    ax2.axhline(25.0, color=C_SLATE, ls=":", lw=1.0)
+    ax2.set_xscale("log")
+    ax2.set_xlim(3.0, 2600.0)
+    ax2.set_ylim(0, 105)
+    ax2.set_xlabel("Median Inference Latency p50 (ms, log scale)")
+    ax2.set_ylabel("Zero-Shot OOD Accuracy (%)")
+    ax2.set_title("B. Real-Time OOD Speed-Accuracy Frontier", loc="left", pad=7)
+    ax2.grid(True, which="major", color=C_GRID, linewidth=0.6)
+    ax2.legend(loc="lower left", fontsize=6.6)
+
+    fig.tight_layout(pad=0.85)
+    out = OUT_DIR / "fig5_ood_novel_games.svg"
+    fig.savefig(out, format="svg", bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     configure_style()
@@ -503,6 +600,9 @@ def main() -> None:
     f4 = make_fig4_rl_concert(runs)
     if f4 is not None:
         figs.append(str(f4))
+    f5 = make_fig5_ood_novel_games(runs)
+    if f5 is not None:
+        figs.append(str(f5))
     print(json.dumps({"n_runs": len(runs), "figures": figs}, indent=2))
 
 

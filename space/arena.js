@@ -3279,7 +3279,18 @@
       pacman: "pacCanvas",
       chess: "chessCanvas",
     };
-    const srcCanvas = document.getElementById(canvasMap[activeTab] || "quakeCanvas");
+    let srcCanvas = document.getElementById(canvasMap[activeTab] || "quakeCanvas");
+    if (activeTab === "itchio") {
+      const urFrame = document.getElementById("underrunFrame");
+      try {
+        if (urFrame && urFrame.contentDocument) {
+          const urC = urFrame.contentDocument.getElementById("c");
+          if (urC) srcCanvas = urC;
+        }
+      } catch (_e) {
+        // cross-origin fallback
+      }
+    }
     if (srcCanvas) {
       const scale = Math.min(820 / srcCanvas.width, 636 / srcCanvas.height);
       const dw = srcCanvas.width * scale;
@@ -3462,6 +3473,252 @@
     })
     .catch(() => {});
 
+  // --- itch.io Novelty OOD: Live 3D WebGL `UNDERRUN` Bridge + E7 Novelty Inspector ---
+  const ITCH_SCENARIO_PREVIEWS = [
+    "GAME: UNDERRUN (phoboslab · itch.io / js13k MIT)\nRULE (entity-sentry.js:27): Player plasma reaches dist<=62; Sentry (20 HP) ONLY fires plasma when dist < 48.\nSTATE: player={x:100, z:100, hp:1} SENTRY={x:144, z:100, h:20} (dist=44!) CPU_OFFLINE={x:160, z:100}\nNEUTRAL ACTIONS: RUSH_EAST_CPU | STAND_X100_SHOOT | STEP_WEST_X88_SHOOT | MOVE_NORTH_WALL\n→ 1-Hop Trap: RUSH_EAST_CPU (killed at dist<48)  |  Multi-Hop Solution: STEP_WEST_X88_SHOOT (dist=56 > 48!)",
+    "GAME: MAGNET BLOCKS (abagames.itch.io · Kenta Cho MIT)\nRULE (magnetblocks/main.js): Cover all `.` cells with straight [N,..,S] bars (len>=2); N!=adj(N), S!=adj(S).\nGRID: row0=[N, =, S], row1=[., ., .], row2=[N, S, .]  (4 empty cells: (0,1),(1,1),(2,1),(2,2))\nNEUTRAL ACTIONS: BAR_N(0,1)_TO_S(2,1) | BAR_N(2,1)_TO_S(0,1) | BAR_N(1,1)_TO_S(0,1) | BAR_N(0,1)_TO_S(1,1)\n→ 1-Hop Trap: BAR_N(2,1)_TO_S(0,1) (leaves (2,2) as unsolvable 1x1 orphan!) | Solution: BAR_N(1,1)_TO_S(0,1)",
+    "GAME: POCKET DIMENSIONS RL (laurheth.itch.io/pocket-dimensions-rl · 7DRL MIT)\nRULE (README.md): Wizards die in melee; max 1 portal in inventory; Hot Coffee melts adjacent Glacier.\nSTATE: WIZARD={pos:(2,2), inv:[PORTAL_BLUE, HOT_COFFEE]} NORTH=GLACIER(->WIN) SOUTH=GOLEM WEST=PORTAL_RED\nNEUTRAL ACTIONS: BUMP_SOUTH_GOLEM | ACQUIRE_WEST_PORTAL | APPLY_COFFEE_NORTH | WAIT_TURN\n→ 1-Hop Trap: ACQUIRE_WEST_PORTAL (fails: already holding 1 portal!) | Solution: APPLY_COFFEE_NORTH",
+    "GAME: CARD Q (abagames.itch.io · Kenta Cho MIT)\nRULE (cardq/main.js): Pull row0 card ±1 (mod 13) onto center pile; shifts row1->row0; dead end = 90-tick freeze!\nSTATE: PILES=[7, 2] | COL_0:[8->9->10] | COL_1:[6->Q->Q] | COL_2:[4->5->J] | COL_3:[K->K->4]\nNEUTRAL ACTIONS: PULL_COL_0 | PULL_COL_1 | PULL_COL_2 | PULL_COL_3\n→ 1-Hop Trap: PULL_COL_1 (`6` legal now, but exposes Q -> instant freeze!) | Solution: PULL_COL_0 (8->9->10 chain!)",
+  ];
+
+  const underrunState = {
+    autopilot: true,
+    cooldownMs: 0,
+    lastAction: "BOOT_TERMINAL",
+  };
+  const UR_ACTIONS = basisBank([
+    { id: "KITE_SENTRY_54", label: "KITE_SENTRY_54" },
+    { id: "IFRAME_SPRINT_CPU", label: "IFRAME_SPRINT_CPU" },
+    { id: "CLEAR_SPIDER_SWARM", label: "CLEAR_SPIDER_SWARM" },
+    { id: "SEEK_OFFLINE_CPU", label: "SEEK_OFFLINE_CPU" },
+    { id: "RUSH_SENTRY_BLIND", label: "RUSH_SENTRY_BLIND" },
+  ]);
+
+  function deployUnderrunLevel() {
+    const fr = document.getElementById("underrunFrame");
+    try {
+      const w = fr && fr.contentWindow;
+      if (w && typeof w.underrun_deploy_now === "function") {
+        w.underrun_deploy_now();
+        document.getElementById("underrunStatusBadge").textContent = "UNDERRUN WebGL · LIVE";
+      } else if (w && w.document && typeof w.document.onclick === "function") {
+        w.document.onclick();
+      }
+    } catch (_e) {
+      // ignore cross-origin in sandboxed preview
+    }
+  }
+
+  function stepUnderrunAutopilot(dt) {
+    const fr = document.getElementById("underrunFrame");
+    const provId = document.getElementById("selUnderrunProvider").value;
+    if (provId === "human") underrunState.autopilot = false;
+    let w = null;
+    try {
+      w = fr && fr.contentWindow;
+    } catch (_e) {
+      return;
+    }
+    if (!w || !w.entities) return;
+
+    // Auto-boot Level 1 when autopilot is enabled and player hasn't spawned yet
+    if (underrunState.autopilot && !w.entity_player && typeof w.underrun_deploy_now === "function") {
+      w.underrun_deploy_now();
+      return;
+    }
+    const p = w.entity_player;
+    if (!p) return;
+
+    // Scan live Underrun entities[]
+    let nearSentry = null;
+    let dSentry = 9999;
+    let nearSpider = null;
+    let dSpider = 9999;
+    let nearCpu = null;
+    let dCpu = 9999;
+    let nearHealth = null;
+    let dHealth = 9999;
+
+    for (let i = 0; i < w.entities.length; i++) {
+      const e = w.entities[i];
+      if (!e || e === p) continue;
+      const d = Math.hypot(e.x - p.x, e.z - p.z);
+      const cname = e.constructor ? e.constructor.name : "";
+      if (cname === "entity_sentry_t" && d < dSentry) {
+        dSentry = d;
+        nearSentry = e;
+      } else if (cname === "entity_spider_t" && d < dSpider) {
+        dSpider = d;
+        nearSpider = e;
+      } else if (cname === "entity_cpu_t" && e.h === 5 && d < dCpu) {
+        dCpu = d;
+        nearCpu = e;
+      } else if (cname === "entity_health_t" && d < dHealth) {
+        dHealth = d;
+        nearHealth = e;
+      }
+    }
+
+    const iframes = Number(p._last_damage || -1);
+    document.getElementById("urHealthKpi").textContent = `${p.h} HP · ${iframes > 0 ? `I-FRAME ${iframes.toFixed(1)}s` : "LIVE"}`;
+    document.getElementById("urCpuKpi").textContent = `${w.cpus_rebooted || 0} / ${w.cpus_total || 0} (Lv ${w.current_level || 1})`;
+    document.getElementById("urSentryKpi").textContent = nearSentry ? `${dSentry.toFixed(0)}u ${dSentry < 48 ? "⚠ FIRING" : "✓ OUTRANGED"}` : "CLEAR";
+
+    if (!underrunState.autopilot || provId === "human") {
+      document.getElementById("urActionKpi").textContent = "HUMAN_WASD";
+      return;
+    }
+
+    underrunState.cooldownMs -= dt;
+    if (underrunState.cooldownMs > 0) return;
+
+    const spec = PROVIDER_CATALOG[provId] || PROVIDER_CATALOG["loopwork-auto"];
+    const fo = new Float32Array(5);
+    const mh = new Float32Array(5);
+    fo[3] = nearCpu ? 1.3 : 0.2;
+    fo[4] = nearSentry && dSentry < 55 ? 1.25 : 0.1; // 1-hop trap: rush sentry!
+    fo[2] = nearSpider && dSpider < 42 ? 1.35 : 0.2;
+
+    if (iframes > 0.4 && nearCpu && (w.cpus_total - w.cpus_rebooted === 1) && dCpu < 70) {
+      mh[1] = 2.6; // IFRAME_SPRINT_CPU
+    } else if (nearSentry && dSentry < 62) {
+      mh[0] = 2.4; // KITE_SENTRY_54 (stay in 49..58 band!)
+      mh[4] = -1.7;
+    } else if (nearSpider && dSpider < 45) {
+      mh[2] = 1.9;
+    } else {
+      mh[3] = 1.8;
+    }
+
+    const mode = spec.mode === "elastic" ? "elastic" : spec.mhop < 0.72 ? "k1" : "k4";
+    const clm = runLoopedCLM({
+      firstOrder: fo,
+      multiHop: mh,
+      actionBank: UR_ACTIONS,
+      mode,
+      entropyGate: 1.25,
+      ambiguityCue: nearSentry && dSentry < 60 ? 0.9 : 0.1,
+    });
+    const act = clm.bestAction.id;
+    const lagMs = provId === "loopwork-auto" ? 11 + clm.chosenK * 5 : spec.ms;
+    underrunState.cooldownMs = Math.max(70, Math.min(950, lagMs * 0.75));
+    underrunState.lastAction = act;
+    document.getElementById("urActionKpi").textContent = `${act} (${Math.round(lagMs)}ms)`;
+
+    // Drive Underrun keys[37..40, 512] + mouse_x/mouse_y aim!
+    let goalX = p.x;
+    let goalZ = p.z;
+    let aimEnt = nearSpider || nearSentry;
+
+    if (p.h <= 2 && nearHealth && dHealth < 90) {
+      goalX = nearHealth.x;
+      goalZ = nearHealth.z;
+    } else if (act === "KITE_SENTRY_54" && nearSentry) {
+      aimEnt = nearSentry;
+      const ang = Math.atan2(p.z - nearSentry.z, p.x - nearSentry.x);
+      goalX = nearSentry.x + Math.cos(ang) * 53;
+      goalZ = nearSentry.z + Math.sin(ang) * 53;
+    } else if (act === "CLEAR_SPIDER_SWARM" && nearSpider) {
+      aimEnt = nearSpider;
+      const ang = Math.atan2(p.z - nearSpider.z, p.x - nearSpider.x);
+      goalX = nearSpider.x + Math.cos(ang) * 32;
+      goalZ = nearSpider.z + Math.sin(ang) * 32;
+    } else if (nearCpu) {
+      goalX = nearCpu.x;
+      goalZ = nearCpu.z;
+    }
+
+    const dx = goalX - p.x;
+    const dz = goalZ - p.z;
+    w.keys[37] = dx < -3 ? 1 : 0;
+    w.keys[39] = dx > 3 ? 1 : 0;
+    w.keys[38] = dz < -3 ? 1 : 0;
+    w.keys[40] = dz > 3 ? 1 : 0;
+
+    if (aimEnt && Math.hypot(aimEnt.x - p.x, aimEnt.z - p.z) < 66 && w.c) {
+      const aimAng = Math.atan2(aimEnt.z - p.z, aimEnt.x - p.x);
+      const cx = p.x + 6 + (w.camera_x || 0) + w.c.width * 0.5;
+      const cy = -34 + w.c.height * 0.8;
+      w.mouse_x = cx + Math.cos(aimAng) * 60;
+      w.mouse_y = cy + Math.sin(aimAng) * 60;
+      w.keys[512] = 1;
+    } else {
+      w.keys[512] = 0;
+    }
+  }
+
+  const FALLBACK_E7_ROWS = [
+    { provider_id: "baseten-bison-31b", label: "Baseten Bison-31B (/v1/systemone)", live: true, overall_acc: 0.938, doom_quake_ood_acc: 1.0, itchio_novel_acc: 0.9, trap_capture_rate: 0.062, p50_latency_ms: 127.6 },
+    { provider_id: "baseten-mammoth-27b", label: "Baseten Mammoth-27B (/v1/systemone)", live: true, overall_acc: 0.875, doom_quake_ood_acc: 0.833, itchio_novel_acc: 0.9, trap_capture_rate: 0.062, p50_latency_ms: 127.9 },
+    { provider_id: "loopwork-zs-auto", label: "Loopwork Zero-Shot Auto-k (2.12 loops)", live: true, overall_acc: 0.875, doom_quake_ood_acc: 0.833, itchio_novel_acc: 0.9, trap_capture_rate: 0.0, p50_latency_ms: 9.2 },
+    { provider_id: "loopwork-zs-k1", label: "Loopwork Zero-Shot k=1 (1-Loop)", live: true, overall_acc: 0.812, doom_quake_ood_acc: 0.667, itchio_novel_acc: 0.9, trap_capture_rate: 0.0, p50_latency_ms: 5.5 },
+    { provider_id: "baseten-elephant-9b", label: "Baseten Elephant-9B (/v1/systemone)", live: true, overall_acc: 0.75, doom_quake_ood_acc: 0.667, itchio_novel_acc: 0.8, trap_capture_rate: 0.062, p50_latency_ms: 98.2 },
+    { provider_id: "baseten-cot-120b", label: "GPT-OSS-120B CoT (/v1/chat/completions)", live: true, overall_acc: 0.5, doom_quake_ood_acc: 0.333, itchio_novel_acc: 0.6, trap_capture_rate: 0.375, p50_latency_ms: 1560.3 },
+    { provider_id: "baseten-joey-2b", label: "Baseten Joey-2B (Fast 2B /v1/systemone)", live: true, overall_acc: 0.438, doom_quake_ood_acc: 0.333, itchio_novel_acc: 0.5, trap_capture_rate: 0.25, p50_latency_ms: 102.5 },
+    { provider_id: "control:shuffled-deadfish", label: "Dead-Fish Control (Shuffled Rules k=4)", live: true, overall_acc: 0.188, doom_quake_ood_acc: 0.333, itchio_novel_acc: 0.1, trap_capture_rate: 0.188, p50_latency_ms: 16.7 },
+  ];
+
+  function renderE7Table(rows) {
+    const box = document.getElementById("e7OodTableBox");
+    if (!box) return;
+    box.innerHTML = `
+      <table class="bench-table">
+        <thead>
+          <tr>
+            <th>Model / Loop Depth</th>
+            <th>Overall OOD</th>
+            <th>DOOM/Quake</th>
+            <th>itch.io Novel</th>
+            <th>1-Hop Trap ↓</th>
+            <th>p50 ms</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map(
+              (r) => `
+            <tr>
+              <td><strong style="color:${r.provider_id.startsWith("control:") ? "#94a3b8" : (PROVIDER_CATALOG[r.provider_id] || {}).color || "#5eead4"};">${r.label}</strong></td>
+              <td><strong>${(r.overall_acc * 100).toFixed(1)}%</strong></td>
+              <td>${(r.doom_quake_ood_acc * 100).toFixed(1)}%</td>
+              <td><strong>${(r.itchio_novel_acc * 100).toFixed(1)}%</strong></td>
+              <td style="color:${r.trap_capture_rate >= 0.2 ? "#f43f5e" : "#94a3b8"};">${(r.trap_capture_rate * 100).toFixed(1)}%</td>
+              <td style="color:${r.p50_latency_ms > 400 ? "#f43f5e" : "#5eead4"};">${Number(r.p50_latency_ms).toFixed(1)} ms</td>
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+  }
+
+  const itchBox = document.getElementById("itchScenarioBox");
+  if (itchBox) itchBox.textContent = ITCH_SCENARIO_PREVIEWS[0];
+  const selItch = document.getElementById("selItchScenario");
+  if (selItch) {
+    selItch.addEventListener("change", (e) => {
+      itchBox.textContent = ITCH_SCENARIO_PREVIEWS[Number(e.target.value) || 0];
+    });
+  }
+  const btnUrDeploy = document.getElementById("btnUnderrunDeploy");
+  if (btnUrDeploy) btnUrDeploy.addEventListener("click", deployUnderrunLevel);
+  const btnUrAi = document.getElementById("btnUnderrunToggleAI");
+  if (btnUrAi) {
+    btnUrAi.addEventListener("click", () => {
+      underrunState.autopilot = !underrunState.autopilot;
+      btnUrAi.textContent = underrunState.autopilot ? "Autopilot: ON" : "Autopilot: OFF (Human)";
+      if (underrunState.autopilot) deployUnderrunLevel();
+    });
+  }
+  renderE7Table(FALLBACK_E7_ROWS);
+  fetch("assets/ood_itch_benchmark.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && Array.isArray(data.summaries) && data.summaries.length > 0) {
+        renderE7Table(data.summaries);
+      }
+    })
+    .catch(() => {});
+
   // ---------------------------------------------------------------------------
   // Boot All Classic Engines & Master 60 FPS / 12 Hz Clock
   // ---------------------------------------------------------------------------
@@ -3510,6 +3767,8 @@
         stepDoomContrastiveAutopilot();
         doomAiAccum = 0;
       }
+    } else if (activeTab === "itchio") {
+      stepUnderrunAutopilot(dt);
     } else if (activeTab === "tetris") {
       tetAccum += dt;
       const grav = Number(document.getElementById("selTetrisGravity").value || 2.2);

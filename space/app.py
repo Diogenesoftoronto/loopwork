@@ -44,6 +44,7 @@ def sync_space_assets(repo_root: Path = REPO_ROOT, space_dir: Path = SPACE_DIR) 
         repo_root / "paper" / "figures" / "fig2_scaling_and_kl.svg",
         repo_root / "paper" / "figures" / "fig3_fws_verification.svg",
         repo_root / "paper" / "figures" / "fig4_rl_concert.svg",
+        repo_root / "paper" / "figures" / "fig5_ood_novel_games.svg",
     ]
     for src in sources:
         if src.exists():
