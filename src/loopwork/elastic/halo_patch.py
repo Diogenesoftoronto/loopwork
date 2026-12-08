@@ -1,7 +1,7 @@
 """Halo 1.3.0 integration for elastic loop-depth self-distillation.
 
-Designed so it can either be imported inside a Halo container (`PYTHONPATH=$PWD:/workspace`) or
-merged directly into the participant's private Halo competition fork with a tiny diff:
+Applied at runtime on the unmodified public Halo image: no Halo source edits, no image rebuild.
+`scripts/elastic_sft.py` runs Halo's own `scripts/training/sft.py` with this trainer swapped in.
 
   * `build_elastic_trainer_cls()` lazily subclasses `halo.trainers.sft.DistributedSFTTrainer`
     so importing `loopwork.elastic` works outside Halo's Docker image too.
@@ -20,10 +20,14 @@ from loopwork.elastic.sampler import PassSchedule
 from loopwork.schema import RunWriter
 
 
-def build_elastic_trainer_cls() -> type[Any]:
-    """Return `DistributedElasticLoopTrainer(DistributedSFTTrainer)`. Requires Halo on PYTHONPATH."""
+def build_elastic_trainer_cls(elastic_config: ElasticLoopConfig | None = None) -> type[Any]:
+    """Return `DistributedElasticLoopTrainer(DistributedSFTTrainer)`. Requires Halo on PYTHONPATH.
+
+    `elastic_config` binds a default, so the class can stand in for `DistributedSFTTrainer` in a script that
+    constructs it without knowing about elastic depth (see `scripts/elastic_sft.py`)."""
     sft_mod = importlib.import_module("halo.trainers.sft")
     base_cls: type[Any] = sft_mod.DistributedSFTTrainer
+    bound = elastic_config
 
     class DistributedElasticLoopTrainer(base_cls):
         """SFT + zero-extra-VRAM loop-depth self-distillation for looped backbones (Inkling-2-Mini)."""
@@ -31,9 +35,12 @@ def build_elastic_trainer_cls() -> type[Any]:
         LOSS_IS_OWN_MEAN = True
         LOSS_READS_LOGITS = True
 
-        def __init__(self, *args: Any, elastic_config: ElasticLoopConfig, **kwargs: Any) -> None:
-            self.elastic_config = elastic_config
-            self._pass_schedule = PassSchedule(elastic_config)
+        def __init__(self, *args: Any, elastic_config: ElasticLoopConfig | None = None, **kwargs: Any) -> None:
+            cfg = elastic_config or bound
+            if cfg is None:
+                raise TypeError("DistributedElasticLoopTrainer needs elastic_config (or one bound at build time)")
+            self.elastic_config = cfg
+            self._pass_schedule = PassSchedule(cfg)
             self._micro_step = 0
             super().__init__(*args, **kwargs)
 

@@ -75,6 +75,23 @@ python experiments/loopwork/scripts/halo_rerun.py          # quick E0/E3/E5, pri
 python experiments/loopwork/scripts/halo_rerun.py --full   # paper scale (~1.25 GPU-hours)
 ```
 
+**On the public Halo image, unmodified.** Nothing is pip-installed and the image is not rebuilt; Modal
+jobs use `public.ecr.aws/whitecircle/halo:hopper-1.3.0` as shipped, with Loopwork on `PYTHONPATH`. No Halo
+file is edited either: elastic loop-depth training is a runtime subclass of Halo's `DistributedSFTTrainer`
+(`src/loopwork/elastic/halo_patch.py`), run through Halo's own `scripts/training/sft.py` by a launcher that
+swaps the trainer in:
+
+```bash
+# from the Halo fork root, inside the Halo image
+python experiments/loopwork/scripts/elastic_sft.py experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml
+torchrun --nproc_per_node 4 experiments/loopwork/scripts/elastic_sft.py \
+  experiments/loopwork/configs/inkling2-mini-ep4-expert-lora.yaml --expert_parallel_size=4
+uv run loopwork modal ep4 --trainer elastic-sft             # the same EP4 run on 4x H100 on Modal
+```
+
+Plain `halo launch sft` refuses these configs because of their `elastic_*` keys; the launcher reads
+those keys and passes the rest to Halo unchanged. Details: [`competition/SUBMISSION.md`](competition/SUBMISSION.md).
+
 | Stage | What it re-runs | Where it runs |
 |---|---|---|
 | `e0` | Looped-transformer loop-scaling + scaling-law suites (seeds 42–44) and dead-fish controls | local GPU/CPU, or Modal H100 (Halo image) |
@@ -93,7 +110,7 @@ Modal needs a payment method on file before it runs any GPU, even when credits p
 
 | Platform | What we used it for |
 |---|---|
-| White Circle Halo 1.3.0 | The container image GPU stages run in on Modal (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`) |
+| White Circle Halo 1.3.0 | The unmodified container image GPU stages run in on Modal (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), and its SFT script for elastic training |
 | Local AMD RX 6950 XT (ROCm) | The original E0/E3/E5 pilot runs in `runs/` (about 1.25 GPU-hours) |
 | Modal | GPU stages of `loopwork reproduce --on modal` (1× H100) and the CLM-8B vLLM server — wired up, not yet run: the workspace needs a card on file for GPUs |
 | Baseten Model APIs | Hosted decision models in E6/E7 (`joey-2b`, `elephant-9b`, `mammoth-27b`, `bison-31b`, `groundhog-26b`, `gpt-oss-120b`) |

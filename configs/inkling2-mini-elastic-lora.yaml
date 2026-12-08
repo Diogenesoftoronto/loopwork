@@ -2,6 +2,10 @@
 # Mirrors Halo 1.3.0's examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml (EP1, 1x H200 or 96GB+ card).
 # Student runs at k sampled uniformly from [1, 2, 3, 4]; teacher is the frozen base model at k=3
 # (LoRA adapter temporarily disabled in eval/no_grad mode -> 0 extra model VRAM).
+#
+# Launch inside the stock Halo 1.3.0 image, from the Halo fork root (`halo launch sft` would refuse the
+# elastic_* keys; Loopwork's launcher reads them and runs Halo's own scripts/training/sft.py):
+#   python experiments/loopwork/scripts/elastic_sft.py experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml
 
 model_name_or_path: thinkingmachines/Inkling-2-Mini
 pad_token: "<|endoftext|>"

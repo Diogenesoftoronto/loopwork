@@ -1,7 +1,9 @@
 """Modal plumbing shared by every job: images, the volume, prices, live commits.
 
 Every GPU job runs inside Halo's public image, so what we measure is what the judges rerun.
-Our own package is attached with `add_local_python_source`, never pip-installed into the image.
+The image is used unmodified: no `pip install`, no rebuilt layers, no edits to Halo's source.
+Our own package is attached with `add_local_python_source` (it lands on PYTHONPATH), and any
+change to Halo's behaviour is a runtime subclass (see `loopwork.elastic.halo_patch`).
 
 Volume layout (`halo-runs`, v2):
   /mnt/halo/hf             HF cache (models, datasets)
@@ -41,7 +43,6 @@ volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True, version=2)
 halo_image = (
     modal.Image.from_registry(f"public.ecr.aws/whitecircle/halo:hopper-{HALO_TAG}")
     .entrypoint([])
-    .run_commands(f"pip install --upgrade 'typing_extensions>=4.14' 'aiohttp>=3.12' 'whitehalo=={HALO_TAG}'")
     .env(_ENV)
     .add_local_python_source("loopwork")
 )

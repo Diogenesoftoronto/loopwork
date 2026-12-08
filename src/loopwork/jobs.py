@@ -101,23 +101,25 @@ def reproduce_gpu(stages: str, scale: str = "full") -> str:
 
 @gpu_app.function(image=halo_image, gpu="H100:4", volumes={MOUNT: volume}, cpu=32, memory=262144, timeout=6 * 3600)
 def halo_ep4_train(trainer_kind: str, config_yaml_text: str, extra_args: tuple[str, ...] = ()) -> int:
-    """Multi-GPU EP4 (4x H100 80GB) Halo launcher (`sft` or `grpo/offline`) with live volume commits."""
+    """Multi-GPU EP4 (4x H100 80GB) Halo launcher with live volume commits.
+
+    `trainer_kind` is a `halo launch` method (`sft`, `grpo/offline`) or `elastic-sft`: Halo's own SFT script with
+    the elastic trainer swapped in at runtime (`loopwork.elastic.launch`; the image is not modified)."""
     import subprocess
     from pathlib import Path
 
+    from loopwork.elastic.launch import find_sft_script
+
     cfg_path = Path("/tmp/loopwork_ep4_config.yaml")
     cfg_path.write_text(config_yaml_text)
-    cmd = [
-        "halo",
-        "launch",
-        trainer_kind,
-        str(cfg_path),
-        "--nproc",
-        "4",
-        "--expert_parallel_size",
-        "4",
-        *extra_args,
-    ]
+    ep = ["--expert_parallel_size", "4"]
+    if trainer_kind == "elastic-sft":
+        launcher = ["torchrun", "--nproc_per_node", "4", "-m", "loopwork.elastic.launch"]
+        cmd = [*launcher, str(cfg_path), *ep, *extra_args]
+        cwd = find_sft_script().parents[2]
+    else:
+        cmd = ["halo", "launch", trainer_kind, str(cfg_path), "--nproc", "4", *ep, *extra_args]
+        cwd = None
     with committing():
-        res = subprocess.run(cmd, check=True)
+        res = subprocess.run(cmd, check=True, cwd=cwd)
     return res.returncode

@@ -84,5 +84,8 @@ notes: >-
   run.command is the quick rerun of the GPU experiments (E0, E3, E5): no network, no tokens, only packages
   in the Halo image. The provider benchmarks (E6/E7) need API credentials, so they are rerun separately with
   `uv run loopwork reproduce --stages e6,e7` or in a Baseten Sandbox; see experiments/loopwork/README.md.
+  Halo itself is not edited and the public image is not rebuilt: the elastic trainer is a runtime subclass of
+  halo.trainers.sft.DistributedSFTTrainer, run through Halo's own scripts/training/sft.py by
+  experiments/loopwork/scripts/elastic_sft.py (see SUBMISSION.md, "Changes to Halo").
 limitations: ""
 extra: {model: "thinkingmachines/Inkling-2-Mini"}

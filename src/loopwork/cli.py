@@ -179,7 +179,9 @@ def cloud_ep4(
     config: Annotated[Path, typer.Option(help="Halo YAML config.")] = Path(
         "configs/inkling2-mini-ep4-expert-lora.yaml"
     ),
-    trainer: Annotated[str, typer.Option(help="Halo launch target: sft or grpo/offline.")] = "sft",
+    trainer: Annotated[
+        str, typer.Option(help="sft, grpo/offline, or elastic-sft (Loopwork trainer in Halo's SFT script).")
+    ] = "sft",
     detach: Annotated[bool, typer.Option()] = False,
 ) -> None:
     """Launch a 4x H100 (EP4) multi-GPU Halo training job on Modal."""
