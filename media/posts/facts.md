@@ -84,5 +84,6 @@ Brand: **Not Organic** (`notorganic`). Project: **Loopwork — Looping, Fast and
 
 ## Could not fully reconcile
 
+- Until commit 3a9997e the E7 zero-shot judge trained for 1,500 steps on a GPU but only 700 (at half the batch) on CPU, so CPU-only reruns scored 31–44%. With the fixed 1,500-step budget, CPU gives 93.8% (Auto-k, 1.38 passes, control 25.0%) and GPU 87.5% (2.12 passes, control 18.8%). The 87.5% in the posts is the GPU number.
 - An earlier E7 run `runs/202608-1458-e7-ood-doom-quake-itchio` reports the Loopwork models at 43.75% (equal to control). The published asset `space/assets/ood_itch_benchmark.json` and the later run `...-1509-...` report 87.5% and are what the paper cites. Posts use the published 1509 numbers.
 - The `README.md` Space copy names `DM4: The Bad Place`, while `build/q3_live_run/match_summary.json` records `q3dm17`. Posts say only "Quake III Arena" and cite the match file for numbers.

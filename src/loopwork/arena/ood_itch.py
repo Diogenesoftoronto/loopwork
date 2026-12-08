@@ -568,14 +568,18 @@ class ZeroShotSymbolicLoopedJudge:
                 gold_tok = torch.randint(0, 8, (bsz,), device=self.device) + self.SYM_BASE
 
             opt.zero_grad()
-            all_logits = self.model.forward_all_pass_logits(seqs, 1, 4)
-            loss = (
-                0.15 * F.cross_entropy(all_logits[0][:, -1, :], gold_tok)
-                + 0.20 * F.cross_entropy(all_logits[1][:, -1, :], gold_tok)
-                + 0.30 * F.cross_entropy(all_logits[2][:, -1, :], gold_tok)
-                + 0.35 * F.cross_entropy(all_logits[3][:, -1, :], gold_tok)
-            )
-            loss.backward()
+            # Same 256-row gradient on every device, accumulated in 64-row chunks so 4-pass activations
+            # stay well under 1 GB (CPU sandboxes have 4 GiB).
+            for chunk in range(0, bsz, 64):
+                xs, ys = seqs[chunk : chunk + 64], gold_tok[chunk : chunk + 64]
+                all_logits = self.model.forward_all_pass_logits(xs, 1, 4)
+                loss = (
+                    0.15 * F.cross_entropy(all_logits[0][:, -1, :], ys)
+                    + 0.20 * F.cross_entropy(all_logits[1][:, -1, :], ys)
+                    + 0.30 * F.cross_entropy(all_logits[2][:, -1, :], ys)
+                    + 0.35 * F.cross_entropy(all_logits[3][:, -1, :], ys)
+                ) * (xs.shape[0] / bsz)
+                loss.backward()
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
             opt.step()
 
