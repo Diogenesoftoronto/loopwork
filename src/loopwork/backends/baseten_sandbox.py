@@ -44,16 +44,21 @@ UV_VERSION = "0.13.5"
 
 
 def _script(ref: str, stages: str, quick: bool) -> str:
-    repro = f"uv run --frozen loopwork reproduce --stages {shlex.quote(stages)}" + (" --quick" if quick else "")
+    # The sandbox's root filesystem lives in its 4 GiB of RAM, so install only what the stages import:
+    # core deps + CPU torch (+ the dev group for matplotlib/typst when figures are rebuilt), no uv cache.
+    groups = "--no-default-groups --group torch-cpu" + (" --group dev" if "figures" in stages.split(",") else "")
+    repro = f"uv run --frozen --no-sync loopwork reproduce --stages {shlex.quote(stages)}" + (
+        " --quick" if quick else ""
+    )
     return " && ".join(
         [
             "set -euo pipefail",
-            "export PATH=$HOME/.local/bin:$PATH",
-            f"command -v uv >/dev/null || python3 -m pip install -q --user --break-system-packages uv=={UV_VERSION}",
-            "rm -rf /work && git clone -q " + REPO_URL + " /work",
+            "export PATH=$HOME/.local/bin:$PATH UV_NO_CACHE=1",
+            f"(command -v uv >/dev/null || python3 -m pip install -q --user --break-system-packages uv=={UV_VERSION})",
+            "rm -rf /work && git clone -q --filter=blob:none " + REPO_URL + " /work",
             "cd /work && git checkout -q " + shlex.quote(ref),
             "git log -1 --format='checkout %H %s'",
-            "uv sync --frozen -q --group torch-cpu",
+            f"uv sync --frozen -q {groups}",
             "rm -rf runs && mkdir runs",
             repro,
             "tar czf /tmp/results.tgz " + " ".join(RESULT_PATHS),
