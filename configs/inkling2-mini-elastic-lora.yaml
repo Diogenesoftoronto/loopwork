@@ -1,0 +1,51 @@
+# E2 Treatment: Elastic-depth LoRA SFT + zero-extra-VRAM self-distillation on Inkling-2-Mini.
+# Mirrors Halo 1.3.0's examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml (EP1, 1x H200 or 96GB+ card).
+# Student runs at k sampled uniformly from [1, 2, 3, 4]; teacher is the frozen base model at k=3
+# (LoRA adapter temporarily disabled in eval/no_grad mode -> 0 extra model VRAM).
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# Dataset (replaced with FwS-projected System-1 mix for E3)
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+test_size: 0.02
+dataset_num_proc: 8
+
+packing: false
+max_length: 2048
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 20
+num_train_epochs: 1.0
+seed: 42
+
+# Elastic loop-depth extension (consumed by loopwork.elastic.halo_patch)
+elastic_passes: [1, 2, 3, 4]
+elastic_teacher_passes: 3
+elastic_distill_alpha: 0.5
+elastic_loss_kind: reverse_kl
+elastic_temperature: 1.0
+
+enable_efficiency_metrics: true
+report_mfu_diagnostics: true
+logging_steps: 1
+eval_strategy: steps
+eval_steps: 100
+save_total_limit: 2
+report_to: none
+output_dir: /mnt/halo/checkpoints/e2-mini-elastic-lora

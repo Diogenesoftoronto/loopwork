@@ -86,7 +86,8 @@ def push(spec: JobSpec, *, tail: bool = False) -> str:
         [*cmd, *(["--tail"] if tail else [])], cwd=build, capture_output=not tail, text=True, check=False
     )
     if res.returncode:
-        raise RuntimeError(f"truss push failed ({res.returncode}):\n{res.stdout}\n{res.stderr}")
+        detail = f"\n{res.stdout}\n{res.stderr}" if not tail else " (see truss output above)"
+        raise RuntimeError(f"truss push failed with exit code {res.returncode}{detail}")
     return res.stdout or ""
 
 
