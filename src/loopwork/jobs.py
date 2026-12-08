@@ -71,6 +71,20 @@ def loop_sweep(run_id: str, cfg_json: str) -> str:
     return run_id
 
 
+@gpu_app.function(image=halo_image, gpu="H100", volumes={MOUNT: volume}, timeout=2 * 3600)
+def inkling_clm(head_steps: int = 300) -> str:
+    """E4: contrastive decision head on frozen Inkling-2-Mini vs bare Inkling (52.8 GB bf16 fits one H100)."""
+    import os
+    from pathlib import Path
+
+    os.environ["LOOPWORK_OUT"] = RUNS
+    os.environ.setdefault("LOOPWORK_HOST", "modal-H100")
+    from loopwork.clm.inkling import run_inkling_clm
+
+    with committing():
+        return run_inkling_clm(Path(RUNS), head_steps=head_steps)
+
+
 @gpu_app.function(image=halo_image, gpu="H100", volumes={MOUNT: volume}, timeout=6 * 3600)
 def reproduce_gpu(stages: str, scale: str = "full") -> str:
     """`loopwork reproduce --on modal`: E0/E3/E5 from scratch on one H100 in the Halo image."""

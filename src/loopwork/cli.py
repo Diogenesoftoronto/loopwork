@@ -157,6 +157,23 @@ def cloud_e1(
     console.print(f"done: runs/{run_id}")
 
 
+@cloud.command("clm-inkling")
+def cloud_clm_inkling(
+    head_steps: Annotated[int, typer.Option(help="AdamW steps per contrastive head.")] = 300,
+    detach: Annotated[bool, typer.Option(help="Return immediately; follow with `loopwork sync --watch`.")] = False,
+) -> None:
+    """E4: train the CLM head on frozen Inkling-2-Mini and score it against bare Inkling on E6/E7 (1x H100)."""
+    from loopwork.jobs import gpu_app, inkling_clm
+
+    with gpu_app.run(detach=detach):
+        if detach:
+            console.print(f"spawned {inkling_clm.spawn(head_steps).object_id}; follow with `loopwork sync --watch`")
+            return
+        run_id = inkling_clm.remote(head_steps)
+    sync(RUNS_DIR)
+    console.print(f"done: runs/{run_id}")
+
+
 @cloud.command("ep4")
 def cloud_ep4(
     config: Annotated[Path, typer.Option(help="Halo YAML config.")] = Path(

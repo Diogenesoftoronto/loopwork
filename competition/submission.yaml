@@ -4,7 +4,8 @@
 # an unknown key outside `extra`, a quoted number or a YAML error makes the whole file unreadable.
 #
 # Still open before final_review: true (see competition/SUBMISSION.md, "Open items"):
-#   - ft-inkling needs a trained Inkling-2-Mini adapter (finetune.*), which needs Modal GPUs (card on file).
+#   - ft-inkling: the checkpoint is the CLM head on frozen Inkling-2-Mini (`loopwork modal clm-inkling`,
+#     src/loopwork/clm/inkling.py), scored against bare Inkling on E6/E7. It needs a Modal GPU (card on file).
 #   - result.* holds the E5 numbers from the rerun below until the Inkling eval exists.
 #   - writeup, finetune.post, trajectories.
 
@@ -54,7 +55,7 @@ optimization:
 finetune:
   checkpoint: ""
   recipe: "experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml"
-  command: ""
+  command: "cd experiments/loopwork && uv run loopwork modal clm-inkling"
   dataset: ""
   dataset_code: ""
   generated_with: []
