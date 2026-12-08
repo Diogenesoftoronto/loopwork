@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Real Quake III Arena — ioquake3 WebGL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: #050811;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
+    }
+    #viewport-frame {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #050811;
+    }
+    #viewport-frame:focus {
+      outline: none;
+    }
+    #viewport {
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+    #q3-status-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(13, 21, 38, 0.92), rgba(5, 8, 17, 0.98));
+      z-index: 20;
+    }
+    #q3-status-overlay.hidden {
+      display: none;
+    }
+    .q3-badge {
+      color: #5eead4;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid rgba(20, 184, 166, 0.45);
+      background: rgba(20, 184, 166, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .q3-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 0 0 8px;
+    }
+    .q3-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      max-width: 520px;
+      line-height: 1.5;
+      margin: 0;
+    }
+    code {
+      background: #0f172a;
+      color: #fbbf24;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-frame" tabindex="0"></div>
+  <div id="q3-status-overlay">
+    <span class="q3-badge">ioquake3 1.36 · Emscripten WebGL Engine</span>
+    <h3 class="q3-title" id="q3OverlayTitle">Probing Local Quake III Arena Asset Manifest…</h3>
+    <p class="q3-sub" id="q3OverlaySub">
+      Checking <code>/assets/manifest.json</code> for local <code>pak0.pk3</code> + <code>pak8.pk3</code>…
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const mapName = params.get("map") || "q3dm17";
+      const playerName = params.get("name") || "^2Loopwork-Player";
+      const overlay = document.getElementById("q3-status-overlay");
+      const titleEl = document.getElementById("q3OverlayTitle");
+      const subEl = document.getElementById("q3OverlaySub");
+
+      function bootEngine() {
+        overlay.classList.add("hidden");
+        function resizeViewport() {
+          if (typeof ioq3 === "undefined" || !ioq3.canvas) return;
+          if (document.fullscreenElement || document.webkitFullscreenElement) return;
+          ioq3.setCanvasSize(ioq3.viewport.offsetWidth, ioq3.viewport.offsetHeight);
+        }
+        ioq3.viewport = document.getElementById("viewport-frame");
+        ioq3.elementPointerLock = true;
+        window.addEventListener("resize", resizeViewport);
+
+        const args = [
+          "+set", "fs_cdn", window.location.host,
+          "+set", "sv_pure", "0",
+          "+set", "com_introplayed", "1",
+          "+set", "cg_drawFPS", "1",
+          "+set", "r_mode", "-1",
+          "+set", "in_nograb", "0",
+          "+name", playerName,
+          "+map", mapName,
+          "+addbot", "sarge", "4",
+          "+addbot", "daemia", "4",
+          "+addbot", "major", "4"
+        ];
+        ioq3.callMain(args);
+      }
+
+      fetch("/assets/manifest.json", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((manifest) => {
+          if (Array.isArray(manifest) && manifest.length > 0) {
+            titleEl.textContent = `Loading WebGL Quake III Arena (${mapName.toUpperCase()})…`;
+            subEl.textContent = "Streaming official id Software pak0.pk3 + v1.32 QVM patch into WebGL…";
+            const script = document.createElement("script");
+            script.src = "ioquake3.js";
+            script.onload = bootEngine;
+            document.body.appendChild(script);
+          } else {
+            titleEl.textContent = "Start Local Space Server for Playable WebGL Quake III Arena";
+            subEl.innerHTML =
+              "Static HuggingFace Spaces cap individual files at 10 MB, so the 45 MB <code>pak0.pk3</code> " +
+              "is served dynamically by <code>uv run loopwork space</code> (<code>just space</code>). " +
+              "Switch to <strong>Live 4-Model Match Video</strong> above to watch the recorded 1280×720 OpenGL deathmatch right now!";
+          }
+        })
+        .catch(() => {
+          titleEl.textContent = "Start Local Space Server for Playable WebGL Quake III Arena";
+          subEl.innerHTML =
+            "Run <code>uv run loopwork space</code> locally with <code>build/q3ademo</code> to play live WebGL " +
+            "<code>Q3DM17: The Longest Yard</code> in your browser, or switch to <strong>Live 4-Model Match Video</strong> above.";
+        });
+    })();
+  </script>
+</body>
+</html>

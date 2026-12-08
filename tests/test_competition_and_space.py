@@ -59,13 +59,15 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
 
     n_files, total_bytes = sync_into_halo_checkout(REPO_ROOT, halo)
     assert n_files >= 35
-    assert total_bytes < 15_000_000  # well below Halo's 100 MB budget
+    assert total_bytes < 25_000_000  # well below Halo's 100 MB budget & 50 MB competition cap
     synced = halo / "experiments" / "loopwork"
     assert (synced / "paper" / "proposal.pdf").is_file()
     assert (synced / "paper" / "main.typ").is_file()
     assert (synced / "space" / "index.html").is_file()
     assert (synced / "space" / "arena.js").is_file()
     assert (synced / "space" / "vendor" / "doom.wasm").is_file()
+    assert (synced / "space" / "vendor" / "quake3" / "ioquake3.js").is_file()
+    assert (synced / "space" / "vendor" / "quake3" / "index.html").is_file()
     assert (synced / "space" / "vendor" / "chess.min.js").is_file()
     assert (synced / "space" / "vendor" / "underrun" / "index.html").is_file()
     assert (synced / "space" / "assets" / "ood_itch_benchmark.json").is_file()
@@ -118,6 +120,9 @@ def test_space_live_clm_engine_and_http_endpoints() -> None:
             assert p_data["ok"] is True
             pids = {p["id"] for p in p_data["providers"]}
             assert {"loopwork-auto", "subq-snap", "typesafe-jev", "baseten-mammoth-27b"}.issubset(pids)
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/assets/manifest.json", timeout=5) as resp:
+            mf_data = json.loads(resp.read().decode())
+            assert isinstance(mf_data, list)
         req_s1 = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/systemone",
             data=json.dumps(

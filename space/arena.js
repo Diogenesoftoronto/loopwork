@@ -2704,329 +2704,34 @@
     }
   }
 
-  function drawQuakeArena() {
-    if (!qkCtx) return;
-    const W = quakeCanvas.width;
-    const H = quakeCanvas.height;
-    const povW = 444;
-    const radX = povW + 6;
-    const radW = W - radX;
+  let quakeEngineMode = "video"; // "video" | "webgl"
 
-    qkCtx.fillStyle = "#050811";
-    qkCtx.fillRect(0, 0, W, H);
-
-    let cam = quakeMatch.fighters[0];
-    if (quakePovMode === "auto") {
-      cam = [...quakeMatch.fighters].sort((a, b) => b.frags - a.frags || b.damage - a.damage)[0] || cam;
+  function syncQuakeRealViewport() {
+    const vid = document.getElementById("quakeRealVideo");
+    const frame = document.getElementById("quakeWebglFrame");
+    const mapWrap = document.getElementById("quakeMapSelectWrap");
+    if (!vid || !frame) return;
+    if (quakeEngineMode === "webgl") {
+      vid.pause();
+      vid.style.display = "none";
+      frame.style.display = "block";
+      if (mapWrap) mapWrap.style.display = "flex";
+      const mapEl = document.getElementById("selQuakeWebglMap");
+      const mapName = mapEl ? mapEl.value : "q3dm17";
+      const targetSrc = `vendor/quake3/index.html?map=${encodeURIComponent(mapName)}`;
+      if (!frame.getAttribute("src") || !frame.getAttribute("src").includes(`map=${mapName}`)) {
+        frame.setAttribute("src", targetSrc);
+      }
     } else {
-      cam = quakeMatch.fighters[Number(quakePovMode)] || cam;
+      frame.style.display = "none";
+      vid.style.display = "block";
+      if (mapWrap) mapWrap.style.display = "none";
+      vid.play().catch(() => {});
     }
+  }
 
-    const horizon = Math.floor(H * 0.49);
-    const skyGrad = qkCtx.createLinearGradient(0, 0, 0, horizon);
-    skyGrad.addColorStop(0, "#090d1a");
-    skyGrad.addColorStop(1, "#182136");
-    qkCtx.fillStyle = skyGrad;
-    qkCtx.fillRect(0, 0, povW, horizon);
-
-    const floorGrad = qkCtx.createLinearGradient(0, horizon, 0, H);
-    floorGrad.addColorStop(0, "#171419");
-    floorGrad.addColorStop(1, "#2a242b");
-    qkCtx.fillStyle = floorGrad;
-    qkCtx.fillRect(0, horizon, povW, H - horizon);
-
-    const fov = 1.12;
-    const nCols = 110;
-    const colW = povW / nCols;
-    const zbuf = new Float32Array(nCols);
-
-    for (let c = 0; c < nCols; c++) {
-      const rel = c / (nCols - 1) - 0.5;
-      const rayAng = cam.angle + rel * fov;
-      const rawD = qkRaycast(cam.x, cam.y, Math.cos(rayAng), Math.sin(rayAng), 26.0);
-      const perpD = Math.max(0.25, rawD * Math.cos(rel * fov));
-      zbuf[c] = perpD;
-      const wallH = Math.min(H, (H * 0.9) / perpD);
-      const wy = horizon - wallH * 0.5;
-      const shade = Math.max(0.18, Math.min(1.0, 1.38 / (1.0 + 0.14 * perpD)));
-      const r = Math.floor(((c % 2 === 0 ? 114 : 98) * shade));
-      const g = Math.floor(((c % 2 === 0 ? 96 : 84) * shade));
-      const b = Math.floor(((c % 2 === 0 ? 80 : 72) * shade));
-      qkCtx.fillStyle = `rgb(${r},${g},${b})`;
-      qkCtx.fillRect(c * colW, wy, colW + 0.8, wallH);
-    }
-
-    const sprites = [];
-    for (let i = 0; i < quakeMatch.pickups.length; i++) {
-      const pk = quakeMatch.pickups[i];
-      if (pk.cd > 0) continue;
-      const dist = Math.hypot(pk.x - cam.x, pk.y - cam.y);
-      let ad = Math.atan2(pk.y - cam.y, pk.x - cam.x) - cam.angle;
-      while (ad > Math.PI) ad -= Math.PI * 2;
-      while (ad < -Math.PI) ad += Math.PI * 2;
-      if (Math.abs(ad) < fov * 0.6 && dist > 0.35) {
-        sprites.push({ dist, ad, type: "pickup", color: pk.color, label: pk.kind === "quad" ? "QUAD 3×" : "" });
-      }
-    }
-    for (let i = 0; i < quakeMatch.rockets.length; i++) {
-      const rk = quakeMatch.rockets[i];
-      const dist = Math.hypot(rk.x - cam.x, rk.y - cam.y);
-      let ad = Math.atan2(rk.y - cam.y, rk.x - cam.x) - cam.angle;
-      while (ad > Math.PI) ad -= Math.PI * 2;
-      while (ad < -Math.PI) ad += Math.PI * 2;
-      if (Math.abs(ad) < fov * 0.6 && dist > 0.3) {
-        sprites.push({ dist, ad, type: "rocket", color: "#fb923c" });
-      }
-    }
-    for (let i = 0; i < quakeMatch.fighters.length; i++) {
-      const f = quakeMatch.fighters[i];
-      if (f.slot === cam.slot) continue;
-      const dist = Math.hypot(f.x - cam.x, f.y - cam.y);
-      let ad = Math.atan2(f.y - cam.y, f.x - cam.x) - cam.angle;
-      while (ad > Math.PI) ad -= Math.PI * 2;
-      while (ad < -Math.PI) ad += Math.PI * 2;
-      if (Math.abs(ad) < fov * 0.58 && dist > 0.35) {
-        sprites.push({ dist, ad, type: "bot", bot: f });
-      }
-    }
-    sprites.sort((a, b) => b.dist - a.dist);
-
-    qkCtx.save();
-    qkCtx.beginPath();
-    qkCtx.rect(0, 0, povW, H);
-    qkCtx.clip();
-
-    for (let i = 0; i < sprites.length; i++) {
-      const s = sprites[i];
-      const sx = (0.5 + s.ad / fov) * povW;
-      const cIdx = Math.max(0, Math.min(nCols - 1, Math.floor((sx / povW) * nCols)));
-      if (s.dist > zbuf[cIdx] + 0.35) continue;
-
-      if (s.type === "bot") {
-        const bh = Math.min(H * 0.72, Math.max(18, (H * 0.74) / s.dist));
-        const bw = bh * 0.52;
-        const by = horizon - bh * 0.42;
-        if (s.bot.quadS > 0) {
-          qkCtx.strokeStyle = "#38bdf8";
-          qkCtx.lineWidth = 3;
-          qkCtx.strokeRect(sx - bw * 0.56, by - 3, bw * 1.12, bh + 6);
-        }
-        qkCtx.fillStyle = s.bot.color;
-        qkCtx.fillRect(sx - bw * 0.5, by, bw, bh);
-        qkCtx.fillStyle = "#f8fafc";
-        qkCtx.fillRect(sx - bw * 0.34, by + bh * 0.08, bw * 0.68, Math.max(4, bh * 0.16));
-        if (s.dist < 15.5) {
-          qkCtx.font = "bold 10px monospace";
-          qkCtx.fillStyle = "#ffffff";
-          qkCtx.textAlign = "center";
-          qkCtx.fillText(`${s.bot.name} (${Math.max(0, Math.round(s.bot.hp))})`, sx, Math.max(34, by - 6));
-        }
-      } else if (s.type === "rocket") {
-        const rad = Math.max(4, Math.min(18, 24 / s.dist));
-        qkCtx.fillStyle = "#fde047";
-        qkCtx.beginPath();
-        qkCtx.arc(sx, horizon, rad, 0, Math.PI * 2);
-        qkCtx.fill();
-      } else {
-        const rad = Math.max(5, Math.min(18, 28 / s.dist));
-        const py = Math.min(H - 36, horizon + 18 / Math.max(0.7, s.dist));
-        qkCtx.fillStyle = s.color;
-        qkCtx.beginPath();
-        qkCtx.moveTo(sx, py - rad);
-        qkCtx.lineTo(sx + rad, py);
-        qkCtx.lineTo(sx, py + rad);
-        qkCtx.lineTo(sx - rad, py);
-        qkCtx.closePath();
-        qkCtx.fill();
-        if (s.label && s.dist < 14) {
-          qkCtx.font = "bold 10px monospace";
-          qkCtx.fillStyle = "#7dd3fc";
-          qkCtx.textAlign = "center";
-          qkCtx.fillText(s.label, sx, py - rad - 5);
-        }
-      }
-    }
-
-    const cx = povW * 0.5;
-    if ((cam.weapon === "rail" && cam.weaponCd > 1.05) || (cam.weapon === "lg" && cam.weaponCd > 0.06)) {
-      qkCtx.strokeStyle = cam.weapon === "rail" ? "#2dd4bf" : "#60a5fa";
-      qkCtx.lineWidth = cam.weapon === "rail" ? 4 : 3;
-      qkCtx.beginPath();
-      qkCtx.moveTo(cx, H - 48);
-      qkCtx.lineTo(cx, horizon);
-      qkCtx.stroke();
-    }
-    qkCtx.fillStyle = cam.quadS > 0 ? "#0284c7" : "#334155";
-    qkCtx.strokeStyle = cam.color;
-    qkCtx.lineWidth = 2;
-    qkCtx.beginPath();
-    qkCtx.moveTo(cx - 26, H - 26);
-    qkCtx.lineTo(cx + 26, H - 26);
-    qkCtx.lineTo(cx + 11, H - 74);
-    qkCtx.lineTo(cx - 11, H - 74);
-    qkCtx.closePath();
-    qkCtx.fill();
-    qkCtx.stroke();
-
-    qkCtx.strokeStyle = "#5eead4";
-    qkCtx.lineWidth = 1.4;
-    qkCtx.beginPath();
-    qkCtx.moveTo(cx - 8, horizon);
-    qkCtx.lineTo(cx + 8, horizon);
-    qkCtx.moveTo(cx, horizon - 8);
-    qkCtx.lineTo(cx, horizon + 8);
-    qkCtx.stroke();
-
-    qkCtx.fillStyle = "rgba(9, 13, 22, 0.86)";
-    qkCtx.fillRect(0, 0, povW, 25);
-    qkCtx.fillRect(0, H - 26, povW, 26);
-    qkCtx.font = "bold 11px monospace";
-    qkCtx.textAlign = "left";
-    qkCtx.fillStyle = cam.color;
-    qkCtx.fillText(
-      `3D POV: ${cam.name} [${cam.weapon.toUpperCase()}] · ${Math.round(cam.latencyMs)}ms${cam.quadS > 0 ? " · ⚡3× QUAD" : ""}`,
-      8,
-      16
-    );
-    qkCtx.fillStyle = "#f1f5f9";
-    qkCtx.fillText(
-      `HP ${Math.max(0, Math.round(cam.hp))}   ARM ${Math.round(cam.armor)}   FRAGS ${cam.frags}/15   ${cam.action}`,
-      8,
-      H - 9
-    );
-
-    if (quakeMatch.bannerTtl > 0 && quakeMatch.bannerText) {
-      qkCtx.fillStyle = "rgba(15, 23, 42, 0.82)";
-      qkCtx.fillRect(24, 38, povW - 48, 26);
-      qkCtx.strokeStyle = "#38bdf8";
-      qkCtx.strokeRect(24, 38, povW - 48, 26);
-      qkCtx.fillStyle = "#fef08a";
-      qkCtx.textAlign = "center";
-      qkCtx.font = "bold 11.5px monospace";
-      qkCtx.fillText(quakeMatch.bannerText, cx, 55);
-    }
-    qkCtx.restore();
-
-    qkCtx.fillStyle = "#0b111e";
-    qkCtx.fillRect(radX, 0, radW, H);
-    qkCtx.strokeStyle = "#24324d";
-    qkCtx.strokeRect(radX, 0, radW, H);
-
-    qkCtx.fillStyle = "#94a3b8";
-    qkCtx.font = "bold 10.5px monospace";
-    qkCtx.textAlign = "left";
-    qkCtx.fillText("DM4 TACTICAL RADAR & AIM-LAG GHOSTS", radX + 10, 17);
-
-    const pad = 12;
-    const mapY = 28;
-    const mapH = H - mapY - 38;
-    const sx = (radW - pad * 2) / QK_W;
-    const sy = mapH / QK_H;
-    const ox = radX + pad;
-    const oy = mapY;
-
-    qkCtx.strokeStyle = "#162136";
-    qkCtx.lineWidth = 1;
-    for (let gx = 0; gx <= QK_W; gx += 4) {
-      qkCtx.beginPath();
-      qkCtx.moveTo(ox + gx * sx, oy);
-      qkCtx.lineTo(ox + gx * sx, oy + QK_H * sy);
-      qkCtx.stroke();
-    }
-    for (let gy = 0; gy <= QK_H; gy += 4) {
-      qkCtx.beginPath();
-      qkCtx.moveTo(ox, oy + gy * sy);
-      qkCtx.lineTo(ox + QK_W * sx, oy + gy * sy);
-      qkCtx.stroke();
-    }
-
-    for (let i = 0; i < QK_PILLARS.length; i++) {
-      const p = QK_PILLARS[i];
-      qkCtx.fillStyle = "#334155";
-      qkCtx.strokeStyle = "#64748b";
-      qkCtx.fillRect(ox + (p.x - p.hw) * sx, oy + (p.y - p.hh) * sy, p.hw * 2 * sx, p.hh * 2 * sy);
-      qkCtx.strokeRect(ox + (p.x - p.hw) * sx, oy + (p.y - p.hh) * sy, p.hw * 2 * sx, p.hh * 2 * sy);
-    }
-
-    for (let i = 0; i < quakeMatch.pickups.length; i++) {
-      const pk = quakeMatch.pickups[i];
-      const px = ox + pk.x * sx;
-      const py = oy + pk.y * sy;
-      qkCtx.beginPath();
-      qkCtx.arc(px, py, 5.5, 0, Math.PI * 2);
-      if (pk.cd <= 0) {
-        qkCtx.fillStyle = pk.color;
-        qkCtx.fill();
-      } else {
-        qkCtx.strokeStyle = "#475569";
-        qkCtx.stroke();
-      }
-    }
-
-    for (let i = 0; i < quakeMatch.beams.length; i++) {
-      const b = quakeMatch.beams[i];
-      if (b.kind === "explosion") {
-        qkCtx.strokeStyle = "#fb923c";
-        qkCtx.lineWidth = 2.5;
-        qkCtx.beginPath();
-        qkCtx.arc(ox + b.x0 * sx, oy + b.y0 * sy, 18, 0, Math.PI * 2);
-        qkCtx.stroke();
-      } else {
-        qkCtx.strokeStyle = b.color;
-        qkCtx.lineWidth = b.kind === "rail" ? 2.8 : 1.8;
-        qkCtx.beginPath();
-        qkCtx.moveTo(ox + b.x0 * sx, oy + b.y0 * sy);
-        qkCtx.lineTo(ox + b.x1 * sx, oy + b.y1 * sy);
-        qkCtx.stroke();
-      }
-    }
-
-    for (let i = 0; i < quakeMatch.rockets.length; i++) {
-      const r = quakeMatch.rockets[i];
-      qkCtx.fillStyle = "#fde047";
-      qkCtx.beginPath();
-      qkCtx.arc(ox + r.x * sx, oy + r.y * sy, 3.5, 0, Math.PI * 2);
-      qkCtx.fill();
-    }
-
-    for (let i = 0; i < quakeMatch.fighters.length; i++) {
-      const f = quakeMatch.fighters[i];
-      const fx = ox + f.x * sx;
-      const fy = oy + f.y * sy;
-
-      if (f.latencyMs > 200 && quakeMatch.posHistory.length > 3) {
-        const tgt = qkSelectTarget(f, quakeMatch.fighters);
-        const ghost = qkLaggedPos(tgt.slot, f.latencyMs);
-        qkCtx.save();
-        qkCtx.setLineDash([3, 3]);
-        qkCtx.strokeStyle = f.color;
-        qkCtx.beginPath();
-        qkCtx.arc(ox + ghost.x * sx, oy + ghost.y * sy, 9, 0, Math.PI * 2);
-        qkCtx.stroke();
-        qkCtx.restore();
-      }
-
-      qkCtx.fillStyle = f.color;
-      qkCtx.beginPath();
-      qkCtx.arc(fx, fy, 7, 0, Math.PI * 2);
-      qkCtx.fill();
-      qkCtx.strokeStyle = "#ffffff";
-      qkCtx.lineWidth = 1.6;
-      qkCtx.stroke();
-
-      qkCtx.beginPath();
-      qkCtx.moveTo(fx, fy);
-      qkCtx.lineTo(fx + Math.cos(f.angle) * 12, fy + Math.sin(f.angle) * 12);
-      qkCtx.stroke();
-
-      qkCtx.font = "bold 9.5px monospace";
-      qkCtx.fillStyle = f.color;
-      qkCtx.fillText(`${f.frags}`, fx + 9, fy + 3);
-    }
-
-    qkCtx.fillStyle = "#64748b";
-    qkCtx.font = "10px monospace";
-    qkCtx.fillText("Dashed ring = CoT 1038ms stale enemy aim ghost", radX + 10, H - 12);
+  function drawQuakeArena() {
+    // Authentic 3D OpenGL Quake III Arena video & WebGL ioquake3.js replace the old 2.5D raycaster.
   }
 
   function renderQuakeTelemetry() {
@@ -3198,15 +2903,54 @@
     const el = document.getElementById(id);
     if (el) el.addEventListener("change", () => resetQuakeMatch(true));
   });
-  document.getElementById("btnQuakeReset").addEventListener("click", () => resetQuakeMatch(true));
+  document.getElementById("btnQuakeReset").addEventListener("click", () => {
+    resetQuakeMatch(true);
+    if (quakeEngineMode === "video") {
+      const vid = document.getElementById("quakeRealVideo");
+      if (vid) {
+        vid.currentTime = 0;
+        vid.play().catch(() => {});
+      }
+    } else {
+      const frame = document.getElementById("quakeWebglFrame");
+      const mapEl = document.getElementById("selQuakeWebglMap");
+      if (frame) frame.setAttribute("src", `vendor/quake3/index.html?map=${encodeURIComponent(mapEl ? mapEl.value : "q3dm17")}&t=${Date.now()}`);
+    }
+  });
   document.getElementById("btnQuakeTourney").addEventListener("click", () => {
     runQuakeEloTournament();
-    pushLog(document.getElementById("quakeLog"), "Completed 15-match pairwise Quake Arena ELO tournament!", "teal");
+    pushLog(document.getElementById("quakeLog"), "Completed 15-match pairwise Quake III Arena ELO tournament!", "teal");
   });
+  document.querySelectorAll("#quakeEngineModeGroup .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      quakeEngineMode = btn.dataset.qmode || "video";
+      document.querySelectorAll("#quakeEngineModeGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      syncQuakeRealViewport();
+    });
+  });
+  const selQ3Map = document.getElementById("selQuakeWebglMap");
+  if (selQ3Map) {
+    selQ3Map.addEventListener("change", () => {
+      quakeEngineMode = "webgl";
+      syncQuakeRealViewport();
+    });
+  }
   document.querySelectorAll("#quakePovGroup .seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       quakePovMode = btn.dataset.qpov;
       document.querySelectorAll("#quakePovGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      if (btn.dataset.qseek !== undefined) {
+        quakeEngineMode = "video";
+        document.querySelectorAll("#quakeEngineModeGroup .seg-btn").forEach((b) =>
+          b.classList.toggle("active", b.dataset.qmode === "video")
+        );
+        syncQuakeRealViewport();
+        const vid = document.getElementById("quakeRealVideo");
+        if (vid) {
+          vid.currentTime = Number(btn.dataset.qseek) || 0;
+          vid.play().catch(() => {});
+        }
+      }
     });
   });
   document.querySelectorAll("#quakePresetGroup .seg-btn").forEach((btn) => {
@@ -3279,8 +3023,21 @@
       pacman: "pacCanvas",
       chess: "chessCanvas",
     };
-    let srcCanvas = document.getElementById(canvasMap[activeTab] || "quakeCanvas");
-    if (activeTab === "itchio") {
+    let srcCanvas = document.getElementById(canvasMap[activeTab] || "doomCanvas");
+    if (activeTab === "quake") {
+      const q3Frame = document.getElementById("quakeWebglFrame");
+      const q3Vid = document.getElementById("quakeRealVideo");
+      if (quakeEngineMode === "webgl" && q3Frame) {
+        try {
+          const q3C = q3Frame.contentDocument && q3Frame.contentDocument.querySelector("canvas");
+          if (q3C) srcCanvas = q3C;
+        } catch (_e) {
+          // ignore cross-origin
+        }
+      } else if (q3Vid && q3Vid.videoWidth > 0) {
+        srcCanvas = q3Vid;
+      }
+    } else if (activeTab === "itchio") {
       const urFrame = document.getElementById("underrunFrame");
       try {
         if (urFrame && urFrame.contentDocument) {
@@ -3292,9 +3049,11 @@
       }
     }
     if (srcCanvas) {
-      const scale = Math.min(820 / srcCanvas.width, 636 / srcCanvas.height);
-      const dw = srcCanvas.width * scale;
-      const dh = srcCanvas.height * scale;
+      const srcW = srcCanvas.videoWidth || srcCanvas.width || 1280;
+      const srcH = srcCanvas.videoHeight || srcCanvas.height || 720;
+      const scale = Math.min(820 / srcW, 636 / srcH);
+      const dw = srcW * scale;
+      const dh = srcH * scale;
       const dx = 18 + (820 - dw) * 0.5;
       const dy = 64 + (636 - dh) * 0.5;
       stCtx.strokeStyle = "#334155";

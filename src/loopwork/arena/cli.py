@@ -158,3 +158,41 @@ def cmd_record_video(
             f"  #{s['rank']} {s['name']:<22} Frags={s['frags']:2d}  Deaths={s['deaths']:2d}  "
             f"Dmg={s['damage_dealt']:5.0f}  AvgLatency={s['mean_latency_ms']:.1f}ms  Live={s['live_api']}"
         )
+
+
+@app.command("quake3-live")
+def cmd_quake3_live(
+    fighters: str = "loopwork-auto,baseten-mammoth-27b,baseten-joey-2b,baseten-cot-120b",
+    *,
+    map_name: str = "q3dm17",
+    duration_s: float = 34.0,
+    fps: int = 30,
+    mp4: Path = Path("demos/twitter_real_quake3_arena_h264.mp4"),
+    webm: Path = Path("space/assets/quake_arena_demo.webm"),
+    baseten_key_file: Annotated[Path | None, typer.Option()] = None,
+) -> None:
+    """Run a LIVE 4-model deathmatch inside real 3D OpenGL Quake III Arena (ioquake3) and record H.264 MP4 + WebM."""
+    from loopwork.arena.quake3_live import run_live_quake3_match_and_record
+
+    reg = DecisionProviderRegistry(baseten_key_file=baseten_key_file)
+    pids = [p.strip() for p in fighters.split(",") if p.strip()]
+    out = run_live_quake3_match_and_record(
+        reg,
+        pids,
+        map_name=map_name,
+        duration_s=duration_s,
+        fps=fps,
+        mp4_path=mp4,
+        webm_path=webm,
+    )
+    console.print(
+        f"[green]✓[/] Real Quake III Arena ({out['map_label']}) recorded {out['frames']} frames "
+        f"({out['duration_s']}s @ {fps}fps) -> MP4={out['mp4_bytes'] / 1e6:.2f} MB, "
+        f"WebM={out['webm_bytes'] / 1e6:.2f} MB"
+    )
+    for s in out["standings"]:
+        console.print(
+            f"  #{s['rank']} {s['name']:<22} Frags={s['frags']:2d}  Deaths={s['deaths']:2d}  "
+            f"Pickups={s['pickups']:2d}  Decisions={s['decisions']:3d}  "
+            f"AvgLatency={s['mean_latency_ms']:.1f}ms  Live={s['live_api']}"
+        )

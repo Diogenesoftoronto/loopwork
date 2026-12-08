@@ -92,19 +92,19 @@
       </button>
     </nav>
 
-    <!-- ===================== TAB 01: 4-MODEL QUAKE DEATHMATCH ARENA ===================== -->
+    <!-- ===================== TAB 01: REAL QUAKE III ARENA (`ioquake3` OpenGL + WebGL) ===================== -->
     <section class="arena-panel active" id="panel-quake">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">QUAKE ARENA DEATHMATCH (<code>DM4: The Bad Place</code> · 4-Model Free-For-All)</h2>
+              <h2 class="card-title">REAL QUAKE III ARENA (<code>ioquake3 1.36</code> · <code>Q3DM17: The Longest Yard</code>)</h2>
               <p class="card-subtitle">
-                Four decision engines battle simultaneously with <strong>Railgun</strong>, <strong>Rocket Launcher</strong>, <strong>Lightning Gun</strong>, and <strong>3× Quad Damage</strong>. Each model's real inference latency (<code>ms</code>) physically delays its aim &amp; dodging!
+                Authentic 1999 id Software <strong>Quake III Arena</strong> 3D engine—zero synthetic raycasters. Watch 4 live AI decision engines (<strong>Loopwork Auto-k</strong>, <strong>Baseten Mammoth-27B</strong>, <strong>Baseten Joey-2B</strong>, <strong>GPT-OSS-120B CoT</strong>) battle in real 3D OpenGL, or boot the playable <strong>WebGL <code>ioquake3.js</code></strong> engine right in this tab!
               </p>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn primary" id="btnQuakeReset">New Deathmatch</button>
+              <button class="btn primary" id="btnQuakeReset">Replay Live Match</button>
               <button class="btn amber" id="btnQuakeTourney">⚡ 15-Match ELO Tournament</button>
             </div>
           </div>
@@ -158,27 +158,56 @@
 
           <div class="controls-row" style="margin-bottom:8px;">
             <div class="control-group">
-              <label>3D First-Person Camera POV</label>
-              <div class="seg-group" id="quakePovGroup">
-                <button class="seg-btn active" data-qpov="auto">Auto-Leader</button>
-                <button class="seg-btn" data-qpov="0">Slot 1</button>
-                <button class="seg-btn" data-qpov="1">Slot 2</button>
-                <button class="seg-btn" data-qpov="2">Slot 3</button>
-                <button class="seg-btn" data-qpov="3">Slot 4</button>
+              <label>Real Quake III Engine Mode</label>
+              <div class="seg-group" id="quakeEngineModeGroup">
+                <button class="seg-btn active" data-qmode="video">Live 4-Model 3D Match (Q3DM17)</button>
+                <button class="seg-btn" data-qmode="webgl">Playable WebGL ioquake3.js</button>
               </div>
             </div>
             <div class="control-group">
-              <label>Preset Matchups</label>
+              <label>1st-Person Camera POV / Arena Map</label>
+              <div class="seg-group" id="quakePovGroup">
+                <button class="seg-btn active" data-qpov="0" data-qseek="0.5">Loopwork POV</button>
+                <button class="seg-btn" data-qpov="1" data-qseek="12.2">Mammoth-27B POV</button>
+                <button class="seg-btn" data-qpov="3" data-qseek="19.2">GPT-120B Deathcam</button>
+                <button class="seg-btn" data-qpov="0" data-qseek="26.2">Rocket Finale</button>
+              </div>
+            </div>
+            <div class="control-group" id="quakeMapSelectWrap" style="display:none;">
+              <label>WebGL Map</label>
+              <select id="selQuakeWebglMap" style="background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:4px 8px; font-size:12px;">
+                <option value="q3dm17" selected>Q3DM17: The Longest Yard</option>
+                <option value="q3dm7">Q3DM7: Temple of Retribution</option>
+                <option value="q3dm1">Q3DM1: Arena Gate</option>
+                <option value="q3tourney2">Q3Tourney2: Proving Grounds</option>
+              </select>
+            </div>
+            <div class="control-group" id="quakePresetWrap">
+              <label>Telemetry Roster</label>
               <div class="seg-group" id="quakePresetGroup">
-                <button class="seg-btn active" data-qpre="flagship">Loopwork vs Mammoth vs Snap vs CoT</button>
-                <button class="seg-btn" data-qpre="systemone">All SystemOne (Loopwork / Mammoth / Jev / Snap)</button>
-                <button class="seg-btn" data-qpre="baseten">Baseten Family vs Loopwork</button>
+                <button class="seg-btn active" data-qpre="flagship">Flagship Live 4</button>
+                <button class="seg-btn" data-qpre="systemone">All SystemOne</button>
+                <button class="seg-btn" data-qpre="baseten">Baseten Family</button>
               </div>
             </div>
           </div>
 
-          <div class="canvas-wrap" style="background:#050811;">
-            <canvas id="quakeCanvas" width="780" height="420" tabindex="0" style="outline:none;"></canvas>
+          <div class="canvas-wrap" style="background:#050811; position:relative;">
+            <video
+              id="quakeRealVideo"
+              src="assets/quake_arena_demo.webm"
+              autoplay
+              loop
+              muted
+              playsinline
+              controls
+              style="width:100%; max-height:444px; display:block; border-radius:6px; background:#050811;"
+            ></video>
+            <iframe
+              id="quakeWebglFrame"
+              title="Real WebGL Quake III Arena (ioquake3.js)"
+              style="width:100%; height:444px; border:0; display:none; border-radius:6px; background:#050811;"
+            ></iframe>
           </div>
 
           <div class="kpi-strip">

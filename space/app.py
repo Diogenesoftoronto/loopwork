@@ -15,8 +15,10 @@ import argparse
 import hashlib
 import json
 import mimetypes
+import re
 import shutil
 import time
+import zlib
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -142,6 +144,38 @@ class LiveCLMEngine:
         }
 
 
+def _discover_local_q3_paks(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], dict[tuple[str, int], Path]]:
+    """Build an `ioquake3.js`-compatible `/assets/manifest.json` index from local gitignored `build/` paks."""
+    candidates: list[tuple[str, Path]] = [
+        ("baseq3/pak0.pk3", repo_root / "build" / "q3ademo" / "demoq3" / "pak0.pk3"),
+    ]
+    patch_base = repo_root / "build" / "q3patch" / "quake3-latest-pk3s" / "baseq3"
+    for idx in range(1, 9):
+        p = patch_base / f"pak{idx}.pk3"
+        if p.is_file():
+            candidates.append((f"baseq3/pak{idx}.pk3", p))
+
+    manifest: list[dict[str, Any]] = []
+    lookup: dict[tuple[str, int], Path] = {}
+    for logical_name, path in candidates:
+        if not path.is_file():
+            continue
+        raw = path.read_bytes()
+        crc = zlib.crc32(raw) & 0xFFFFFFFF
+        manifest.append(
+            {
+                "name": logical_name,
+                "compressed": len(raw),
+                "checksum": crc,
+            }
+        )
+        lookup[(logical_name, crc)] = path
+    return manifest, lookup
+
+
+_Q3_ASSET_RE = re.compile(r"^/assets/(.+/)?(\d+)-([^/]+\.pk3)$")
+
+
 def make_handler(
     engine: LiveCLMEngine,
     static_dir: Path = SPACE_DIR,
@@ -151,6 +185,15 @@ def make_handler(
     arena_reg = registry or DecisionProviderRegistry(
         loopwork_engine=LoopworkSystemOneEngine(device=str(engine.device), train_steps=80)
     )
+    q3_cache: dict[str, Any] = {"ready": False, "manifest": [], "lookup": {}}
+
+    def _get_q3_assets() -> tuple[list[dict[str, Any]], dict[tuple[str, int], Path]]:
+        if not q3_cache["ready"]:
+            mf, lk = _discover_local_q3_paks()
+            q3_cache["manifest"] = mf
+            q3_cache["lookup"] = lk
+            q3_cache["ready"] = True
+        return q3_cache["manifest"], q3_cache["lookup"]
 
     class ArenaHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -182,6 +225,35 @@ def make_handler(
 
             if path_part == "/api/providers":
                 self._send_json({"ok": True, "providers": arena_reg.status_catalog()})
+                return
+
+            if path_part == "/assets/manifest.json":
+                manifest, _ = _get_q3_assets()
+                raw_mf = json.dumps(manifest).encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(raw_mf)))
+                self.end_headers()
+                self.wfile.write(raw_mf)
+                return
+
+            m_pak = _Q3_ASSET_RE.match(path_part)
+            if m_pak is not None:
+                _, lookup = _get_q3_assets()
+                prefix = m_pak.group(1) or ""
+                crc_val = int(m_pak.group(2))
+                fname = m_pak.group(3)
+                pak_file = lookup.get((f"{prefix}{fname}", crc_val))
+                if pak_file is None or not pak_file.is_file():
+                    self._send_json({"ok": False, "error": "pak not found"}, HTTPStatus.NOT_FOUND)
+                    return
+                pak_bytes = pak_file.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(pak_bytes)))
+                self.end_headers()
+                self.wfile.write(pak_bytes)
                 return
 
             rel = "index.html" if path_part in {"", "/"} else path_part.lstrip("/")
