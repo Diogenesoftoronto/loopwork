@@ -45,7 +45,7 @@ function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("halo_theme", theme);
   const icon = document.getElementById("theme-icon");
-  if (icon) icon.textContent = theme === "dark" ? "☀" : "☾";
+  if (icon) icon.dataset.mode = theme === "dark" ? "to-light" : "to-dark";
 }
 
 function getVisibleRuns() {

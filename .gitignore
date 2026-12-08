@@ -12,3 +12,5 @@ dashboard/export/
 __marimo__/
 build/
 demos/
+# 1080p60 upload masters are large and reproducible with `just media`
+media/video/

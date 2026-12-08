@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Halo — Looped-Depth Research Observatory</title>
+  <title>Loopwork Observatory · Not Organic Research</title>
+  <link rel="icon" type="image/png" href="./static/brand/notorganic-icon.png" />
   <link rel="stylesheet" href="./static/vendor/uPlot.min.css" />
   <link rel="stylesheet" href="./static/styles.css" />
   <!-- HALO_STATIC_HOOK -->
@@ -12,10 +13,8 @@
   <header class="masthead">
     <div class="masthead-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">◎</span>
-        <div>
-          <h1 class="brand-title">Halo <span class="brand-sub">Looped-Depth Observatory</span></h1>
-        </div>
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-title">Not Organic <span class="brand-sub">Loopwork Observatory</span></h1>
       </div>
 
       <div class="masthead-right">
@@ -43,7 +42,10 @@
         </div>
 
         <button type="button" class="icon-btn" id="theme-toggle" title="Toggle dark/light theme" aria-label="Toggle theme">
-          <span id="theme-icon">☀</span>
+          <svg id="theme-icon" class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g>
+            <path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>
+          </svg>
         </button>
       </div>
     </div>

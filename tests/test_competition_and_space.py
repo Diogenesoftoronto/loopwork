@@ -59,7 +59,8 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
 
     n_files, total_bytes = sync_into_halo_checkout(REPO_ROOT, halo)
     assert n_files >= 35
-    assert total_bytes < 25_000_000  # well below Halo's 100 MB budget & 50 MB competition cap
+    # Space media kit (720p previews + Quake cut) included; still well below the 50 MB competition cap
+    assert total_bytes < 35_000_000
     synced = halo / "experiments" / "loopwork"
     assert (synced / "paper" / "proposal.pdf").is_file()
     assert (synced / "paper" / "main.typ").is_file()
@@ -114,7 +115,8 @@ def test_space_live_clm_engine_and_http_endpoints() -> None:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as resp:
             html = resp.read().decode()
             assert "Looping, Fast and Slow" in html
-            assert "Quake Arena DM" in html
+            assert "Quake III Arena" in html
+            assert 'id="panel-media"' in html
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/providers", timeout=5) as resp:
             p_data = json.loads(resp.read().decode())
             assert p_data["ok"] is True

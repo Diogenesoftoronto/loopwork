@@ -17,6 +17,7 @@ import json
 import mimetypes
 import re
 import shutil
+import subprocess
 import time
 import zlib
 from http import HTTPStatus
@@ -53,7 +54,57 @@ def sync_space_assets(repo_root: Path = REPO_ROOT, space_dir: Path = SPACE_DIR) 
             dst = assets / src.name
             shutil.copy2(src, dst)
             copied.append(dst)
+    copied.extend(sync_media_kit(repo_root, assets / "media"))
     return copied
+
+
+def sync_media_kit(repo_root: Path, dest: Path) -> list[Path]:
+    """Copy `media/` posts and stills into the Space, plus light 720p previews of each cut.
+
+    The upload masters in `media/` stay full quality (1080p60 video, PNG stills). The
+    Space ships through the Halo sync, which caps each file at 9.5 MB and the whole
+    tree at 50 MB, so stills become JPEGs and each cut is re-encoded small.
+    """
+    from PIL import Image
+
+    media = repo_root / "media"
+    out: list[Path] = []
+    for src in sorted((media / "posts").glob("*")):
+        if src.suffix in {".json", ".md"}:
+            dst = dest / "posts" / src.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            out.append(dst)
+    stills = ("og-1200x630", "x-1600x900", "linkedin-1200x627", "youtube-thumb-1280x720", "square-1080")
+    for name in stills:
+        src = media / "images" / f"{name}.png"
+        if src.exists():
+            dst = dest / "images" / f"{name}.jpg"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            Image.open(src).convert("RGB").save(dst, quality=90, subsampling=0, optimize=True, progressive=True)
+            out.append(dst)
+    masters = sorted((media / "video").glob("loopwork-*.mp4"))
+    if masters:
+        from loopwork.arena.broadcast import _ffmpeg_with_x264
+
+        ff = _ffmpeg_with_x264()
+        for src in masters:
+            dst = dest / "video" / src.name
+            if dst.exists() and dst.stat().st_mtime >= src.stat().st_mtime:
+                out.append(dst)
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            landscape = "16x9" in src.name
+            scale = "scale=-2:720" if landscape else "scale=720:-2"
+            cap = "1100k" if landscape else "900k"
+            subprocess.run(
+                [*ff, "-v", "error", "-y", "-i", str(src), "-vf", f"fps=30,{scale}:flags=lanczos",
+                 "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", cap, "-bufsize", "2M",
+                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(dst)],
+                check=True,
+            )  # fmt: skip
+            out.append(dst)
+    return out
 
 
 class LiveCLMEngine:

@@ -1,0 +1,350 @@
+[
+  {
+    "platform": "X",
+    "slug": "x",
+    "format": "Post + 7-post thread",
+    "limits": "280 chars/post",
+    "asset": "media/video/loopwork-16x9.mp4",
+    "aspect": "16:9",
+    "posts": [
+      {
+        "label": "Main post",
+        "text": "Loopwork: a looped MoE that chooses how many passes to spend per decision. Easy call: 1 loop, half the core compute. Hard call: loop again. Pilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop. Elastic training held 78.4%."
+      },
+      {
+        "label": "Thread 1/7",
+        "text": "1/ We built Loopwork: a looped mixture-of-experts that decides how many recurrent passes to spend on each decision. Fast when the situation is easy, slow when it's hard. One checkpoint, k=1 to 8 loops."
+      },
+      {
+        "label": "Thread 2/7",
+        "text": "2/ Inkling-2-Mini loops its middle 12 layers 3x by default: 48 layer calls per token. At k=1 it's 24, half the core compute. The knob works. The model trained only at k=3 does not."
+      },
+      {
+        "label": "Thread 3/7",
+        "text": "3/ Pilot result: the fixed 3-loop model peaked at 83.4% at 3 loops, then fell to 34.8% at 1 loop and 48.4% at 6. Training every pass lifted 1 loop to 78.4% and held 78.6% at 8, twice the depth it saw."
+      },
+      {
+        "label": "Thread 4/7",
+        "text": "4/ Then a cheap, critic-free 1-GPU Loop-GRPO pass on top: 69.8% on 1-loop 2-hop reasoning vs 19.7% for fixed-k=3 RL and 63.3% for cold-start RL. It also curbs forgetting."
+      },
+      {
+        "label": "Thread 5/7",
+        "text": "5/ Zero-shot on 4 unseen itch.io games plus DOOM/Quake, with zero game training: Auto-k scored 87.5% at 2.12 passes on average, 9.15 ms median. A shuffled-rule control scored 18.8%."
+      },
+      {
+        "label": "Thread 6/7",
+        "text": "6/ What it is not: a finished product. In our live Quake III match Auto-k placed 2nd: 1 frag, 1 death, 275 decisions at 44.9 ms mean. Mammoth-27B won with 1 frag, 0 deaths at 171 ms. Fast decisions, not a win."
+      },
+      {
+        "label": "Thread 7/7",
+        "text": "7/ Paper, playable arena and code: proposal PDF and HF Space links in the reply. Built on Halo 1.3.0 and Inkling-2-Mini. Published by Not Organic."
+      }
+    ],
+    "alt": "32-second captioned 16:9 video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
+    "notes": "Post the main post with the 16:9 video; reply with the thread. Best time: weekday morning US Eastern. Links in the final reply, not the main post."
+  },
+  {
+    "platform": "LinkedIn",
+    "slug": "linkedin",
+    "format": "Single post",
+    "limits": "3000 chars; target 1300-2000",
+    "asset": "media/video/loopwork-4x5.mp4",
+    "aspect": "4:5",
+    "posts": [
+      {
+        "label": "Post",
+        "text": "Most deployed models \"think harder\" by writing more tokens. For a decision that has to land in 30 milliseconds, that is the wrong currency.\n\nLoopwork is our entry in the White Circle Halo competition: a looped mixture-of-experts (Inkling-2-Mini, 26.4B) post-trained so that one checkpoint works at 1, 2, 3 or 4+ recurrent passes, spending fewer loops on easy decisions and more on hard ones. At one loop the model runs 24 layer calls instead of 48: half the core compute.\n\nThe problem was real. A model trained only at its native 3 loops peaked at 83.4% and crashed to 34.8% when asked to answer at 1 loop. Supervising every pass lifted 1-loop accuracy to 78.4% and held 78.6% at 8 loops, twice the depth seen in training. A short, critic-free 1-GPU Loop-GRPO pass then reached 69.8% on 1-loop 2-hop reasoning, against 19.7% for fixed-k=3 RL.\n\nWe test it where decisions are real: Quake III, 1993 DOOM in WASM, Tetris, Pac-Man, bullet chess with a 5-second clock, and four unseen itch.io games. Zero-shot on the neutral-action OOD suite, Auto-k averaged 2.12 passes at 87.5%, 9.15 ms median, against 18.8% for a shuffled-rule control.\n\nCandor matters. In our live Quake III match, Auto-k finished 2nd. It made 275 decisions at 44.9 ms mean latency; Baseten's Mammoth-27B took the match with 1 frag and 0 deaths at 171 ms. Fast is not the same as winning.\n\nThe proposal PDF and the playable arena are linked below. Built on Halo 1.3.0.\n\n#AIResearch #MachineLearning #MoE"
+      }
+    ],
+    "alt": "32-second 4:5 captioned video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
+    "notes": "Hook is the first two lines, before 'see more'. No emoji. 3 hashtags max. Link in the first comment if reach matters."
+  },
+  {
+    "platform": "Bluesky",
+    "slug": "bluesky",
+    "format": "Thread of 3",
+    "limits": "300 chars/post",
+    "asset": "media/video/loopwork-16x9.mp4",
+    "aspect": "16:9",
+    "posts": [
+      {
+        "label": "Post 1/3",
+        "text": "1/ Loopwork: a looped MoE that picks how many passes to spend per decision. Easy: 1 loop, half the core compute. Hard: loop again. Pilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop. Elastic training held 78.4%."
+      },
+      {
+        "label": "Post 2/3",
+        "text": "2/ Zero-shot on unseen itch.io games plus DOOM/Quake, no game training: Auto-k scored 87.5% at 2.12 passes on average, 9.15 ms median. Shuffled-rule control: 18.8%."
+      },
+      {
+        "label": "Post 3/3",
+        "text": "3/ Not a sweep. In a live Quake III match Auto-k placed 2nd (1 frag, 1 death, 44.9 ms). Mammoth-27B won at 171 ms. Fast decisions, honest result. Paper and demo: https://huggingface.co/spaces/diogenesoftoronto/loopwork"
+      }
+    ],
+    "alt": "32-second captioned 16:9 video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
+    "notes": "Attach the video to post 1. Always fill alt text. Link in post 3."
+  },
+  {
+    "platform": "Threads",
+    "slug": "threads",
+    "format": "Single post",
+    "limits": "500 chars",
+    "asset": "media/video/loopwork-9x16.mp4",
+    "aspect": "9:16",
+    "posts": [
+      {
+        "label": "Post",
+        "text": "Most models think harder by writing more tokens. Loopwork thinks harder by looping its middle layers more times: one checkpoint, 1–8 passes, half the core compute at 1 loop. Pilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop; elastic training held 78.4%. Zero-shot on unseen itch.io games and DOOM/Quake: 87.5% at 2.12 average passes, 9.15 ms median. In a live Quake III match we placed 2nd, not 1st. Honest result, fast decisions."
+      }
+    ],
+    "alt": "32-second vertical captioned video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
+    "notes": "Keep the link out of the body; add 'Paper + playable arena: https://huggingface.co/spaces/diogenesoftoronto/loopwork' as a reply if needed."
+  },
+  {
+    "platform": "Mastodon",
+    "slug": "mastodon",
+    "format": "Single post",
+    "limits": "500 chars",
+    "asset": "media/video/loopwork-16x9.mp4",
+    "aspect": "16:9",
+    "posts": [
+      {
+        "label": "Post",
+        "text": "Most models think harder by writing more tokens. Loopwork thinks harder by looping its middle layers more times: one checkpoint, 1–8 passes, half the core compute at 1 loop.\n\nPilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop. Elastic training held 78.4% at 1 loop and 78.6% at 8.\n\nZero-shot on unseen itch.io games and DOOM/Quake: 87.5% at 2.12 average passes, 9.15 ms median. In a live Quake III match we placed 2nd, not 1st.\n\n#LoopedTransformers #MoE #MachineLearning #HaloAI"
+      }
+    ],
+    "alt": "32-second captioned 16:9 video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
+    "notes": "CamelCase hashtags for screen readers. Alt text is mandatory. 500 chars is the common instance default."
+  },
+  {
+    "platform": "Reddit · r/MachineLearning",
+    "slug": "reddit-ml",
+    "format": "Text post + author comment",
+    "limits": "Title tag [P] or [R] required",
+    "asset": "media/images/fig1-elastic-frontier.png",
+    "aspect": "1600×543 figure",
+    "posts": [
+      {
+        "label": "Title",
+        "text": "[P] Loopwork: elastic loop counts for a looped MoE decision engine"
+      },
+      {
+        "label": "Body",
+        "text": "We post-trained a looped mixture-of-experts (Inkling-2-Mini, 26.4B, 12 middle layers looped, pretrained at 3 passes) so that a single checkpoint is usable at k=1..4+ passes and can choose k per decision. The goal is System-1 decisions (pick an action, rate risk, gate a prompt) without emitting tokens.\n\nThe main finding is that the native loop depth is brittle. A model trained only at k=3 peaks at 83.4% at k=3 but drops to 34.8% at k=1 and 48.4% at k=6 on our pilot suite. Supervising all passes during distillation gives 78.4% at k=1 and 78.6% at k=8 (unseen depth). Adding critic-free, 1-GPU offline GRPO with a loop-latency penalty lifts 1-loop 2-hop to 69.8%, vs 19.7% for fixed-k=3 RL and 63.3% for cold-start multi-k RL.\n\nWe also compare a contrastive decision head (zero-token Choice/Noul/Score) against live decision-model APIs. Caveat: the eval suites are small (16–24 scenarios), the pilot models are 0.23M–11.1M params, and the flagship post-training run is the plan, not a finished 26B result. Negative controls (shuffled labels, frozen core, coin-flip rewards) are in the paper.\n\nProposal PDF: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf. Repo: https://github.com/Diogenesoftoronto/loopwork."
+      },
+      {
+        "label": "First comment",
+        "text": "Details and caveats:\n\n- Pilot E0: 15 multi-seed runs on a local AMD RX 6950 XT, five System-1 tasks (modadd, khop2, parity, assoc, pattern). Shuffled-label control stayed at 15.1% chance across k=1..8.\n- E5: 17 runs, 3 seeds, identical 750-step budget from the same k=3 base. \"Concert\" = 240 steps elastic distillation then Loop-GRPO.\n- E6 decision arena: 24 scenarios across Quake, DOOM and a guardrail domain. Loopwork Auto-k 95.8% at 1.92 mean passes / 9.45 ms; Baseten Mammoth-27B 100% at 142.7 ms; GPT-OSS-120B CoT 100% at 1028.7 ms.\n- E7 OOD: 16 scenarios, 10 on four unseen MIT itch.io games, neutral action keys. Auto-k 87.5% at 2.12 passes / 9.15 ms; shuffled-rule control 18.8%.\n- Live Quake III match: Auto-k placed 2nd (1 frag, 1 death, 44.9 ms mean), Mammoth-27B won (1 frag, 0 deaths, 171 ms). We are reporting it as-is.\n- Not yet proven: that these gains survive at 26.4B with full expert LoRA, and that the auto-k router is better than a fixed k on every task. The proposal lists falsification gates for both."
+      }
+    ],
+    "alt": "Figure from the Loopwork proposal. Left: accuracy against loop passes k=1 to 8. The fixed 3-loop baseline peaks at 83.4% at k=3 and falls to 34.8% at k=1; elastic deep supervision stays flat near 78–79% from k=1 to k=8, above a frozen-core control and a shuffled-label dead-fish control near 15%. Right: single-pass accuracy per task, with elastic training highest on most tasks.",
+    "notes": "Technical, no marketing. Lead with method and caveats. Answer control questions in the comments."
+  },
+  {
+    "platform": "Reddit · r/LocalLLaMA",
+    "slug": "reddit-localllama",
+    "format": "Text post + author comment",
+    "limits": "No tag required",
+    "asset": "media/images/fig1-elastic-frontier.png",
+    "aspect": "1600×543 figure",
+    "posts": [
+      {
+        "label": "Title",
+        "text": "Loopwork: one looped MoE checkpoint at 1–8 passes, half the compute at 1 loop"
+      },
+      {
+        "label": "Body",
+        "text": "We are post-training a looped MoE (Inkling-2-Mini, 26.4B) so you can run the same checkpoint at different loop counts instead of retraining per depth. At k=1 it does 24 layer calls per token instead of 48, so half the core compute; k=2 is 36.\n\nThe interesting bit for local use: a stock 3-loop model is bad at other depths. Ours collapsed to 34.8% at 1 loop. Elastic distillation brought that to 78.4%, and 78.6% at 8 loops, twice the depth seen in training. On a small decision suite, Auto-k matched fixed k=3 accuracy (95.8%) at 1.92 average passes and 9.45 ms mean latency. A 4-model live Quake III match had us 2nd, not 1st, so treat this as a promising pilot rather than a win.\n\nEverything runs on Halo 1.3.0; the local pilot models are tiny (0.23M–11.1M), so this is not yet a \"run 26B on your laptop\" claim.\n\nSpace: https://huggingface.co/spaces/diogenesoftoronto/loopwork. Repo: https://github.com/Diogenesoftoronto/loopwork."
+      },
+      {
+        "label": "First comment",
+        "text": "The 26.4B numbers in the proposal are a post-training plan with falsification gates, not completed runs. The completed results are the small looped pilot, the sampler verification (5.28× faster than MCMC), the decision arena (24 scenarios) and the OOD suite (16 scenarios). Happy to answer on the elastic distillation objective or the offline GRPO setup."
+      }
+    ],
+    "alt": "Figure from the Loopwork proposal. Left: accuracy against loop passes k=1 to 8. The fixed 3-loop baseline peaks at 83.4% at k=3 and falls to 34.8% at k=1; elastic deep supervision stays flat near 78–79% from k=1 to k=8, above a frozen-core control and a shuffled-label dead-fish control near 15%. Right: single-pass accuracy per task, with elastic training highest on most tasks.",
+    "notes": "Be explicit that this is a pilot, not a 26B laptop claim. Local-compute framing lands best."
+  },
+  {
+    "platform": "Reddit · r/reinforcementlearning",
+    "slug": "reddit-rl",
+    "format": "Text post + author comment",
+    "limits": "No tag required",
+    "asset": "media/images/fig4-rl-concert.png",
+    "aspect": "figure",
+    "posts": [
+      {
+        "label": "Title",
+        "text": "Critic-free offline GRPO with a loop-latency tax for elastic-depth decision models"
+      },
+      {
+        "label": "Body",
+        "text": "We compare three post-training recipes for a looped transformer that can run at different recurrent depths (k=1..4):\n\n1. Fixed-k=3 GRPO: sharpens k=3 (76.9% → 80.2%) but leaves k=1 broken at 33.1%.\n2. Cold-start multi-k GRPO: recovers k=1 (78.0%) but degrades at unseen k=8 (72.6%).\n3. Elastic self-distillation, then Loop-GRPO: 69.8% on 1-loop 2-hop, flat k=8 (78.5%), and +1.9 pts retention on an unrewarded held-out task vs distillation alone.\n\nThe RL stage uses Halo's OfflineGRPOTrainer: group-relative baseline with G=8, a reward of accuracy + a safety score − λ(k−1), zero rollout server, zero critic, chunked fp32 log-probs to fit one GPU. The point we care about is that RL alone and distillation alone each fail differently; sequencing them helps.\n\nCaveats: small models (2.06M trainable params in the E5 runs), short budgets, and a loop-latency penalty that trades accuracy for compute by design. Coin-flip reward and fixed-k controls are in the paper.\n\nPaper: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf. Code: https://github.com/Diogenesoftoronto/loopwork."
+      },
+      {
+        "label": "First comment",
+        "text": "The loop-latency tax is λ(k−1) with λ=0.025 in these runs. When an easy prompt is solved at every depth, k=1 gets the highest group advantage; when only k≥3 solves a multi-hop prompt, advantage concentrates on deeper loops. The E5 figure is 17 runs across 3 seeds."
+      }
+    ],
+    "alt": "Figure from the Loopwork proposal comparing traditional fixed-depth GRPO, elastic self-distillation alone, and elastic distillation followed by compute-aware Loop-GRPO on one-loop accuracy (E5, 17 GPU runs).",
+    "notes": "Focus on the RL recipe and the loop-latency reward, not the games. Include the coin-flip control caveat."
+  },
+  {
+    "platform": "Hacker News",
+    "slug": "hackernews",
+    "format": "Show HN post + author comment",
+    "limits": "Title 80 chars",
+    "asset": "media/images/og-1200x630.png",
+    "aspect": "1200:630",
+    "posts": [
+      {
+        "label": "Title",
+        "text": "Show HN: Loopwork – a looped MoE that spends fewer passes on easy decisions"
+      },
+      {
+        "label": "First comment",
+        "text": "Hi HN, I'm one of the Loopwork team. We're in the White Circle Halo competition, building on Halo 1.3.0 and Inkling-2-Mini, a 26.4B looped mixture-of-experts whose middle 12 layers run three times by default.\n\nThe idea: a looped model already has a compute knob. We post-train it so one checkpoint works at 1, 2, 3 or 4+ passes and can spend fewer loops on easy decisions and more on hard ones. At one loop it runs 24 layer calls per token instead of 48.\n\nWhat we actually have so far: small local pilot models (0.23M to 11.1M params), not finished 26B runs. In the pilot, a model trained only at 3 loops peaked at 83.4% there and fell to 34.8% at 1 loop. Training all passes during distillation reached 78.4% at 1 loop and held 78.6% at 8 loops, a depth it never saw. A critic-free offline GRPO pass on one GPU then reached 69.8% on 1-loop 2-hop, vs 19.7% for fixed-k=3 RL.\n\nWe also run real games: Quake III via ioquake3, 1993 DOOM as WASM, four MIT itch.io games, Tetris, Pac-Man, and bullet chess with a 5-second clock. On a 16-scenario OOD suite with neutral action keys and zero game training, elastic Auto-k scored 87.5% at 2.12 average passes and 9.15 ms median; a shuffled-rule control scored 18.8%.\n\nWhat is not proven: that the gains hold at 26.4B with expert LoRA, that auto-k beats a fixed k everywhere, and that any of this beats a state-of-the-art decision API on real tasks. The proposal lists falsification gates for each.\n\nIn our live Quake III match, our model placed 2nd, not 1st. It made 275 decisions at 44.9 ms mean latency; Mammoth-27B won at 171 ms. Fast decisions, not a win.\n\nPaper (PDF) and the playable arena are in the links. Happy to answer questions about the elastic distillation objective, the sampler, or the game evals."
+      }
+    ],
+    "alt": "A frame from the live Quake III Arena match under a dark green gradient, with the Not Organic Loopwork mark and the title “Looping, fast and slow”, subtitled “Four AI models, one real Quake III match”.",
+    "notes": "Plain text, no superlatives. Post the author comment immediately after submitting. Expect scrutiny on the small eval sizes; concede them."
+  },
+  {
+    "platform": "YouTube",
+    "slug": "youtube",
+    "format": "Long-form + Short",
+    "limits": "Title 70 chars",
+    "asset": "media/video/loopwork-16x9.mp4",
+    "aspect": "16:9",
+    "posts": [
+      {
+        "label": "Title",
+        "text": "Loopwork: Looping Fast and Slow in a Decision Engine"
+      },
+      {
+        "label": "Description",
+        "text": "A looped mixture-of-experts can already run its middle layers more than once. We post-train it so one checkpoint chooses how many passes to spend per decision: fast when the task is easy, slow when it is hard. At one loop that is 24 layer calls per token instead of 48, half the core compute.\n\nIn our pilot, a model trained only at 3 loops fell from 83.4% to 34.8% at 1 loop. Training every pass kept 78.4% at 1 loop and 78.6% at 8. In real games (Quake III, 1993 DOOM, four unseen itch.io games, Tetris, Pac-Man, 5-second bullet chess) elastic Auto-k averaged 2.12 passes at 87.5% zero-shot. In a live Quake III match we placed 2nd, not 1st. We say so.\n\nChapters\n0:00 Four models, one live Quake III match\n0:10 Mammoth-27B takes the first frag\n0:15 GPT-OSS-120B (1.4 s per decision) falls into the void\n0:18 Loopwork answers with a rocket\n0:23 Decisions made: 275 vs 120 vs 117 vs 17\n0:28 Play the demo, read the proposal\n\nProposal PDF: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf\nPlayable arena: https://huggingface.co/spaces/diogenesoftoronto/loopwork"
+      },
+      {
+        "label": "Tags",
+        "text": "looped transformer, mixture of experts, elastic compute, adaptive computation, decision model, reinforcement learning, GRPO, Quake III, DOOM, machine learning research"
+      },
+      {
+        "label": "Shorts title",
+        "text": "One model, many loop counts #shorts"
+      },
+      {
+        "label": "Shorts description",
+        "text": "Same checkpoint, 1 to 8 passes. Easy decision: 1 loop, half the compute. Hard decision: loop again. Pilot: 78.4% at 1 loop vs 34.8% for a fixed 3-loop model. Zero-shot in unseen games: 87.5% at 2.12 passes. Live Quake III match: 2nd place, fastest decisions. #shorts"
+      }
+    ],
+    "alt": "32-second captioned 16:9 video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo. Thumbnail: A frame from the live Quake III Arena match under a dark green gradient, with the Not Organic Loopwork mark and the title “Looping, fast and slow”, subtitled “Four AI models, one real Quake III match”.",
+    "notes": "Long-form 16:9 (32 s) with chapters; Shorts uses the 9:16 cut (32 s). Thumbnail: media/images/youtube-thumb-1280x720.png."
+  },
+  {
+    "platform": "TikTok / Reels / Shorts",
+    "slug": "tiktok-reels-shorts",
+    "format": "Vertical video captions",
+    "limits": "Caption 150 chars",
+    "asset": "media/video/loopwork-9x16.mp4",
+    "aspect": "9:16",
+    "posts": [
+      {
+        "label": "On-screen hook (first 1.5 s)",
+        "text": "It decides how hard to think."
+      },
+      {
+        "label": "TikTok caption",
+        "text": "Same model, 1 to 8 loops. Easy: 1 loop, half the compute. Hard: loop again. We also lost the Quake match. #AI #MachineLearning #MoE"
+      },
+      {
+        "label": "Instagram Reels caption",
+        "text": "One checkpoint, many loops. 78.4% at 1 loop where fixed 3-loop got 34.8%. Also: 2nd in Quake III. #AI #MachineLearning #MoE #DeepLearning"
+      },
+      {
+        "label": "YouTube Shorts caption",
+        "text": "Same model, 1–8 passes. Easy: 1 loop. Hard: loop again. 87.5% zero-shot in unseen games at 2.12 passes. #Shorts #AI #MachineLearning #MoE"
+      },
+      {
+        "label": "Cover frame",
+        "text": "1 checkpoint. 1–8 loops."
+      }
+    ],
+    "alt": "32-second vertical captioned video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
+    "notes": "Hook must be readable in the first 1.5 s inside the safe zone. 3-5 hashtags. Cover: media/images/square-1080.png."
+  },
+  {
+    "platform": "Instagram",
+    "slug": "instagram",
+    "format": "Feed video + 5-slide carousel",
+    "limits": "Caption 2200 chars",
+    "asset": "media/video/loopwork-4x5.mp4",
+    "aspect": "4:5",
+    "posts": [
+      {
+        "label": "Feed caption",
+        "text": "One checkpoint, many loop counts. Loopwork is a looped mixture-of-experts that chooses how many passes to spend per decision: one loop when the call is easy (half the core compute), more when it is hard.\n\nIn our pilot, a fixed 3-loop model fell from 83.4% to 34.8% at one loop. Elastic training held 78.4% at one loop and 78.6% at eight. Zero-shot in four unseen itch.io games and DOOM/Quake: 87.5% at 2.12 average passes, 9.15 ms median.\n\nAnd the honest part: in a live Quake III match we placed 2nd, not 1st. Fast decisions, not a win. Paper and playable arena in bio.\n\n#AIResearch #MachineLearning #MoE #DeepLearning #GameAI"
+      },
+      {
+        "label": "Carousel slide 1",
+        "text": "One model, many loop counts — Easy decisions exit early. Hard ones loop again."
+      },
+      {
+        "label": "Carousel slide 2",
+        "text": "The knob nobody tuned — Inkling-2-Mini loops 12 layers 3× by default: 48 layer calls."
+      },
+      {
+        "label": "Carousel slide 3",
+        "text": "Turn it down and it breaks — A fixed 3-loop model drops from 83.4% to 34.8% at 1 loop."
+      },
+      {
+        "label": "Carousel slide 4",
+        "text": "Train every pass, stay flexible — Elastic training: 78.4% at 1 loop, 78.6% at 8."
+      },
+      {
+        "label": "Carousel slide 5",
+        "text": "Games, not just benchmarks — 87.5% zero-shot at 2.12 passes. Quake match: 2nd, not 1st."
+      }
+    ],
+    "alt": "32-second 4:5 captioned video of a live Quake III Arena match between four AI decision models: Loopwork Auto-k, Baseten Mammoth-27B, Baseten Joey-2B and GPT-OSS-120B with chain-of-thought. A scoreboard shows frags, deaths and average decision time (45 ms, 171 ms, 111 ms and 1,362 ms) and a kill feed names each frag. Captions explain that Loopwork picks one to four loops per decision. It ends on a bar chart of decisions made in the match (Loopwork 275, Mammoth 120, Joey 117, GPT-OSS 17), notes that Mammoth-27B won 1–0, and links the demo.",
+    "notes": "Feed video is 4:5; carousel squares use media/images/square-1080.png. Alt text on every slide. 5 hashtags max."
+  },
+  {
+    "platform": "Hugging Face",
+    "slug": "huggingface",
+    "format": "Space card + community post",
+    "limits": "Space blurb ~60 words",
+    "asset": "media/images/og-1200x630.png",
+    "aspect": "1200:630",
+    "posts": [
+      {
+        "label": "Space card blurb",
+        "text": "Loopwork: a looped mixture-of-experts that chooses how many passes to spend per decision. Same checkpoint, 1–8 loops: half the core compute at one loop, more loops when the call is hard. Play the Quake, DOOM and itch.io arena, or benchmark decision models side by side. Built on Halo 1.3.0 with Inkling-2-Mini."
+      },
+      {
+        "label": "Community post title",
+        "text": "Looping, Fast and Slow: making a looped MoE elastic"
+      },
+      {
+        "label": "Community post",
+        "text": "A looped transformer repeats its middle layers. That is a free compute knob in principle, and a broken one in practice: a model trained at three loops peaked at 83.4% there and collapsed to 34.8% at one loop. Our fix is to supervise every pass during distillation, so one checkpoint stays usable from 1 to 8 loops: 78.4% at 1 loop, 78.6% at 8, a depth never seen in training. A cheap 1-GPU offline GRPO pass then lifts 1-loop 2-hop reasoning to 69.8% (fixed-k=3 RL: 19.7%).\n\nThe arena here is the fun part. You can watch elastic Auto-k, Baseten decision models, and a slow CoT baseline play real Quake III, 1993 DOOM in WASM, Tetris, Pac-Man, 5-second bullet chess, and four MIT itch.io games. Zero-shot on the neutral-action OOD suite, Auto-k scored 87.5% at 2.12 average passes and 9.15 ms median; a shuffled-rule control scored 18.8%.\n\nWhat we are not claiming: that this is a finished 26B result. The completed numbers come from small local pilot models, a 24-scenario decision arena and a 16-scenario OOD suite. The 26.4B post-training plan, with its falsification gates, is in the proposal PDF. In a live Quake III match our model placed 2nd, not 1st; it made 275 decisions at 44.9 ms while the winner averaged 171 ms. Fast decisions, honest result.\n\nProposal: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf. Repo: https://github.com/Diogenesoftoronto/loopwork."
+      }
+    ],
+    "alt": "A frame from the live Quake III Arena match under a dark green gradient, with the Not Organic Loopwork mark and the title “Looping, fast and slow”, subtitled “Four AI models, one real Quake III match”.",
+    "notes": "Link the proposal PDF from the Space files. Zero-cold-start Space."
+  },
+  {
+    "platform": "Discord / Slack",
+    "slug": "discord-slack",
+    "format": "Announcement",
+    "limits": "Keep under ~2000 chars",
+    "asset": "media/images/og-1200x630.png",
+    "aspect": "1200:630",
+    "posts": [
+      {
+        "label": "Announcement",
+        "text": "Loopwork — Looping, Fast and Slow\n\nWe post-trained a looped MoE (Inkling-2-Mini, 26.4B on Halo 1.3.0) so one checkpoint works at 1–8 recurrent passes and spends fewer loops on easy decisions. At 1 loop that is 24 layer calls instead of 48: half the core compute.\n\nPilot numbers: a fixed 3-loop model peaked at 83.4% and fell to 34.8% at 1 loop. Elastic training held 78.4% at 1 loop and 78.6% at 8. A 1-GPU Loop-GRPO pass reached 69.8% on 1-loop 2-hop (vs 19.7% fixed-k=3 RL). Zero-shot on unseen itch.io games + DOOM/Quake: 87.5% at 2.12 passes, 9.15 ms median; shuffled-rule control 18.8%.\n\nHonest note: in a live Quake III match we placed 2nd (1 frag, 1 death, 44.9 ms), not 1st (Mammoth-27B won at 171 ms).\n\nPaper: https://github.com/Diogenesoftoronto/loopwork/blob/master/paper/proposal.pdf · Space: https://huggingface.co/spaces/diogenesoftoronto/loopwork · Repo: https://github.com/Diogenesoftoronto/loopwork"
+      }
+    ],
+    "alt": "A frame from the live Quake III Arena match under a dark green gradient, with the Not Organic Loopwork mark and the title “Looping, fast and slow”, subtitled “Four AI models, one real Quake III match”.",
+    "notes": "Post in a research/showcase channel. Links resolve to the public repo and Space."
+  }
+]

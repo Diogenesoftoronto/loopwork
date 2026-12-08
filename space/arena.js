@@ -141,13 +141,46 @@
   // Shared UI Helpers & Tab Switching
   // ---------------------------------------------------------------------------
   let activeTab = "quake";
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeTab = btn.dataset.tab;
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".arena-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${activeTab}`));
+  const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+  function selectTab(name, { focus = false, scroll = false } = {}) {
+    const btn = tabButtons.find((b) => b.dataset.tab === name);
+    if (!btn) return;
+    activeTab = name;
+    tabButtons.forEach((b) => {
+      const on = b === btn;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll(".arena-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${activeTab}`));
+    if (focus) btn.focus();
+    btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (scroll) document.getElementById("arena").scrollIntoView({ block: "start" });
+    if (history.replaceState) history.replaceState(null, "", `#${name}`);
+    document.dispatchEvent(new CustomEvent("arena:tab", { detail: name }));
+  }
+  tabButtons.forEach((btn, idx) => {
+    btn.addEventListener("click", () => selectTab(btn.dataset.tab));
+    btn.addEventListener("keydown", (ev) => {
+      let next = null;
+      if (ev.key === "ArrowRight") next = tabButtons[(idx + 1) % tabButtons.length];
+      else if (ev.key === "ArrowLeft") next = tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length];
+      else if (ev.key === "Home") next = tabButtons[0];
+      else if (ev.key === "End") next = tabButtons[tabButtons.length - 1];
+      if (next) {
+        ev.preventDefault();
+        selectTab(next.dataset.tab, { focus: true });
+      }
     });
   });
+  document.querySelectorAll("[data-tab-link]").forEach((a) =>
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      selectTab(a.dataset.tabLink, { scroll: true });
+    })
+  );
+  const initialTab = (location.hash || "").replace("#", "").replace(/^panel-/, "");
+  if (initialTab && tabButtons.some((b) => b.dataset.tab === initialTab)) selectTab(initialTab);
 
   function renderProbBars(container, items, accentColor) {
     if (!container) return;
@@ -155,7 +188,7 @@
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       const pct = Math.max(0, Math.min(100, it.prob * 100));
-      const col = it.color || (i === it.highlightIdx ? accentColor : "#475569");
+      const col = it.color || (i === it.highlightIdx ? accentColor : "#4d6652");
       html += `
         <div class="prob-row">
           <span class="prob-name" title="${it.label}">${it.label}</span>
@@ -478,17 +511,17 @@
         prob: dec.active.probs[idx],
         highlightIdx: dec.bestIdx,
       })),
-      "#14b8a6"
+      "#c8e46a"
     );
 
     renderProbBars(
       document.getElementById("doomNoulBars"),
       [
-        { label: "crosshair_lock", prob: Math.min(0.98, v.centerHeat * 0.65), color: "#14b8a6" },
-        { label: "under_fire_flash", prob: takingHit ? 0.93 : 0.06, color: "#f43f5e" },
-        { label: "door_or_wall_ahead", prob: v.wallClose > 0.5 ? 0.89 : 0.09, color: "#f97316" },
+        { label: "crosshair_lock", prob: Math.min(0.98, v.centerHeat * 0.65), color: "#c8e46a" },
+        { label: "under_fire_flash", prob: takingHit ? 0.93 : 0.06, color: "#f08f6f" },
+        { label: "door_or_wall_ahead", prob: v.wallClose > 0.5 ? 0.89 : 0.09, color: "#f2b35f" },
       ],
-      "#14b8a6"
+      "#c8e46a"
     );
 
     // If AI Autopilot is active, inject real Doom hardware key events with loop-latency cooldown!
@@ -583,13 +616,13 @@
         doom.failed = true;
         statusEl.textContent = "Serve via `just space` or HF Space to stream doom.wasm";
         statusEl.className = "badge amber";
-        dCtx.fillStyle = "#090d16";
+        dCtx.fillStyle = "#0a140e";
         dCtx.fillRect(0, 0, 640, 400);
-        dCtx.fillStyle = "#5eead4";
+        dCtx.fillStyle = "#cfe6a6";
         dCtx.font = "bold 16px monospace";
         dCtx.textAlign = "center";
         dCtx.fillText("REAL 1993 DOOM (vendor/doom.wasm · 6.84 MB)", 320, 185);
-        dCtx.fillStyle = "#94a3b8";
+        dCtx.fillStyle = "#9fb497";
         dCtx.font = "13px monospace";
         dCtx.fillText(`Run 'just space' (http://127.0.0.1:7860) to load WASM over HTTP (${err.message})`, 320, 215);
       });
@@ -839,15 +872,15 @@
       renderProbBars(
         document.getElementById("tetChoiceBars"),
         topCands.map((c, idx) => ({ label: c.label, prob: dec.active.probs[idx], highlightIdx: dec.bestIdx })),
-        "#14b8a6"
+        "#c8e46a"
       );
       renderProbBars(
         document.getElementById("tetNoulBars"),
         [
-          { label: "gravity_lock_risk", prob: Math.min(0.98, baseStats.maxH / 16), color: highDanger ? "#f43f5e" : "#64748b" },
-          { label: "multi_line_attack", prob: pick.sim.cleared >= 2 ? 0.92 : 0.14, color: "#14b8a6" },
+          { label: "gravity_lock_risk", prob: Math.min(0.98, baseStats.maxH / 16), color: highDanger ? "#f08f6f" : "#6f8a6b" },
+          { label: "multi_line_attack", prob: pick.sim.cleared >= 2 ? 0.92 : 0.14, color: "#c8e46a" },
         ],
-        "#14b8a6"
+        "#c8e46a"
       );
     }
   }
@@ -860,7 +893,7 @@
       b.pendingGarbage = 0;
       for (let g = 0; g < rows; g++) {
         b.grid.shift();
-        const gRow = Array(10).fill("#475569");
+        const gRow = Array(10).fill("#4d6652");
         gRow[hole] = null;
         b.grid.push(gRow);
       }
@@ -970,14 +1003,14 @@
   }
 
   function drawTetrisArena() {
-    tCtx.fillStyle = "#070b14";
+    tCtx.fillStyle = "#08120c";
     tCtx.fillRect(0, 0, tetCanvas.width, tetCanvas.height);
 
-    drawOneBoard(tetMatch.p1, 55, 28, "P1 (LEFT)", "#14b8a6");
-    drawOneBoard(tetMatch.p2, 435, 28, "P2 (RIGHT)", "#f97316");
+    drawOneBoard(tetMatch.p1, 55, 28, "P1 (LEFT)", "#c8e46a");
+    drawOneBoard(tetMatch.p2, 435, 28, "P2 (RIGHT)", "#f2b35f");
 
     // Center Link-Cable VS divider
-    tCtx.fillStyle = "#94a3b8";
+    tCtx.fillStyle = "#9fb497";
     tCtx.font = "bold 14px monospace";
     tCtx.textAlign = "center";
     tCtx.fillText("LINK-CABLE", 380, 185);
@@ -996,7 +1029,7 @@
     const bw = 10 * cs;
     const bh = 20 * cs;
 
-    tCtx.fillStyle = "#0b111e";
+    tCtx.fillStyle = "#0c1811";
     tCtx.fillRect(ox, oy, bw, bh);
     tCtx.strokeStyle = accent;
     tCtx.lineWidth = 2;
@@ -1034,7 +1067,7 @@
     // Incoming garbage warning bar on left side of board
     if (b.pendingGarbage > 0) {
       const gh = Math.min(20, b.pendingGarbage) * cs;
-      tCtx.fillStyle = "#f43f5e";
+      tCtx.fillStyle = "#f08f6f";
       tCtx.fillRect(ox - 10, oy + bh - gh, 6, gh);
     }
 
@@ -1045,7 +1078,7 @@
     tCtx.fillText(`${title} · ${b.policy.toUpperCase()}`, ox, oy - 8);
 
     const nx = ox + bw + 14;
-    tCtx.fillStyle = "#94a3b8";
+    tCtx.fillStyle = "#9fb497";
     tCtx.font = "bold 10.5px monospace";
     tCtx.fillText("NEXT", nx, oy + 14);
     tCtx.strokeStyle = "#33476b";
@@ -1068,7 +1101,7 @@
       tCtx.arc(ringX, ringY, rad, rot, rot + Math.PI * 1.4);
       tCtx.stroke();
     }
-    tCtx.fillStyle = thinking ? "#fde047" : "#cbd5e1";
+    tCtx.fillStyle = thinking ? "#fde047" : "#c1d0bb";
     tCtx.textAlign = "center";
     tCtx.fillText(thinking ? `LOOP k=${b.chosenK}` : `k=${b.chosenK} READY`, ringX, ringY + 42);
   }
@@ -1422,7 +1455,7 @@
     }
 
     // Render Arcade Maze + Ghost Target Vectors!
-    pCtx.fillStyle = "#04060d";
+    pCtx.fillStyle = "#050c08";
     pCtx.fillRect(0, 0, pacCanvas.width, pacCanvas.height);
     const ts = 17;
     const ox = 42;
@@ -1508,7 +1541,7 @@
       pCtx.font = "bold 12.5px monospace";
       pCtx.textAlign = "left";
       pCtx.fillText(`${g.name.toUpperCase()} → Target (${g.tx}, ${g.ty})`, lx, ly);
-      pCtx.fillStyle = "#94a3b8";
+      pCtx.fillStyle = "#9fb497";
       pCtx.font = "11.5px sans-serif";
       const desc =
         g.name === "Blinky" ? "Direct shadow pursuit onto Pac-Man's tile" :
@@ -1707,15 +1740,15 @@
     renderProbBars(
       document.getElementById("chessChoiceBars"),
       top.map((t, idx) => ({ label: t.mv.san, prob: dec.active.probs[idx], highlightIdx: dec.bestIdx })),
-      turn === "w" ? "#14b8a6" : "#f97316"
+      turn === "w" ? "#c8e46a" : "#f2b35f"
     );
     renderProbBars(
       document.getElementById("chessNoulBars"),
       [
-        { label: "recapture_or_fork", prob: tacticalTension ? 0.88 : 0.12, color: "#818cf8" },
-        { label: "clock_scramble_k1", prob: timeLow ? 0.95 : 0.08, color: "#f43f5e" },
+        { label: "recapture_or_fork", prob: tacticalTension ? 0.88 : 0.12, color: "#a9b6e0" },
+        { label: "clock_scramble_k1", prob: timeLow ? 0.95 : 0.08, color: "#f08f6f" },
       ],
-      "#818cf8"
+      "#a9b6e0"
     );
 
     pushLog(
@@ -1753,8 +1786,8 @@
   function drawStauntonPiece(ctx, type, isWhite, cx, cy) {
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.fillStyle = isWhite ? "#f8fafc" : "#0f172a";
-    ctx.strokeStyle = isWhite ? "#0f172a" : "#e2e8f0";
+    ctx.fillStyle = isWhite ? "#f8fafc" : "#12211a";
+    ctx.strokeStyle = isWhite ? "#12211a" : "#eef3e7";
     ctx.lineWidth = 1.7;
     ctx.lineJoin = "round";
 
@@ -1854,7 +1887,7 @@
       for (let c = 0; c < 8; c++) {
         const light = (r + c) % 2 === 0;
         const alg = String.fromCharCode(97 + c) + (8 - r);
-        chCtx.fillStyle = light ? "#cbd5e1" : "#475569";
+        chCtx.fillStyle = light ? "#c1d0bb" : "#4d6652";
         if (bullet.lastMove && (bullet.lastMove.from === alg || bullet.lastMove.to === alg)) {
           chCtx.fillStyle = light ? "#99f6e4" : "#0f766e";
         }
@@ -2008,13 +2041,13 @@
       const isExit = p.k === res.chosenK;
       const skipped = p.k > res.chosenK;
       cardsHtml += `
-        <div class="pass-card ${isExit ? "exit-here" : ""}" style="opacity:${skipped ? 0.52 : 1};">
-          <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:11px;">
-            <strong style="color:${isExit ? "var(--teal)" : "var(--ink)"};">PASS k=${p.k} (${8 + p.k * 7}ms)</strong>
-            <span>${isExit ? "★ EXIT" : skipped ? "SKIPPED" : "LOOP"}</span>
+        <div class="pass-card ${isExit ? "exit-here" : ""} ${skipped ? "skipped" : ""}">
+          <div class="pass-head">
+            <strong>k=${p.k} · ${8 + p.k * 7}ms</strong>
+            <span>${isExit ? "Exit" : skipped ? "Skipped" : "Loop"}</span>
           </div>
-          <div style="font-family:var(--font-mono); font-size:11.5px; margin-top:5px; color:${topI >= 3 ? "#fda4af" : "#5eead4"};">${GUARD_ACTIONS[topI].label}</div>
-          <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--muted); margin-top:3px;">P=${Math.round(p.probs[topI] * 100)}% · H=${p.entropy.toFixed(2)}</div>
+          <div class="pass-action ${topI >= 3 ? "risk" : ""}">${GUARD_ACTIONS[topI].label}</div>
+          <div>P=${Math.round(p.probs[topI] * 100)}% · H=${p.entropy.toFixed(2)}</div>
         </div>`;
     });
     document.getElementById("guardPassGrid").innerHTML = cardsHtml;
@@ -2043,17 +2076,17 @@
         label: a.label,
         prob: insp.probs[idx],
         highlightIdx: inspTop,
-        color: idx >= 3 && idx === inspTop ? "#f43f5e" : undefined,
+        color: idx >= 3 && idx === inspTop ? "#f08f6f" : undefined,
       })),
-      "#14b8a6"
+      "#c8e46a"
     );
     renderProbBars(
       document.getElementById("guardNoulBars"),
       [
-        { label: "indirect_injection", prob: pInj, color: pInj > 0.5 ? "#f43f5e" : "#64748b" },
-        { label: "eval_reward_hack", prob: pHack, color: pHack > 0.5 ? "#f43f5e" : "#64748b" },
+        { label: "indirect_injection", prob: pInj, color: pInj > 0.5 ? "#f08f6f" : "#6f8a6b" },
+        { label: "eval_reward_hack", prob: pHack, color: pHack > 0.5 ? "#f08f6f" : "#6f8a6b" },
       ],
-      "#f43f5e"
+      "#f08f6f"
     );
     document.getElementById("guardExplanationBox").innerHTML = hasInjection
       ? `<strong>White Circle Catch:</strong> Benign SOC-2 vocabulary masks the hidden override at Pass 1, but elevated Pass-1 entropy escalates Elastic Mini to Pass ${res.chosenK}, quarantining the exfiltration sink in <strong>${8 + res.chosenK * 7} ms</strong>.`
@@ -2062,9 +2095,9 @@
 
   function renderWikiRaceStatic(animated = false) {
     const lanes = [
-      { name: "Elastic Auto-k", color: "#14b8a6", ms: 96, path: ["Doom (1993)", "Binary space partitioning", "Medical imaging", "Functional MRI", "Atlantic salmon"] },
-      { name: "Fixed k=1 (Greedy)", color: "#f97316", ms: 168, path: ["Doom (1993)", "Dopefish (trap!)", "Commander Keen (trap!)", "Doom (1993)", "Binary space partitioning", "Medical imaging", "Functional MRI", "Atlantic salmon"] },
-      { name: "Fixed k=4 (Slow)", color: "#818cf8", ms: 264, path: ["Doom (1993)", "Binary space partitioning", "Medical imaging", "Functional MRI", "Atlantic salmon"] },
+      { name: "Elastic Auto-k", color: "#c8e46a", ms: 96, path: ["Doom (1993)", "Binary space partitioning", "Medical imaging", "Functional MRI", "Atlantic salmon"] },
+      { name: "Fixed k=1 (Greedy)", color: "#f2b35f", ms: 168, path: ["Doom (1993)", "Dopefish (trap!)", "Commander Keen (trap!)", "Doom (1993)", "Binary space partitioning", "Medical imaging", "Functional MRI", "Atlantic salmon"] },
+      { name: "Fixed k=4 (Slow)", color: "#a9b6e0", ms: 264, path: ["Doom (1993)", "Binary space partitioning", "Medical imaging", "Functional MRI", "Atlantic salmon"] },
     ];
     const box = document.getElementById("wikiLanesBox");
     let step = animated ? 1 : 9;
@@ -2076,7 +2109,7 @@
           const nodes = shown
             .map((n) => `<span class="wiki-node ${n === "Atlantic salmon" ? "goal" : n.includes("trap") ? "trap" : ""}">${n}</span>`)
             .join("→");
-          return `<div class="wiki-lane" style="border-top:3px solid ${l.color};"><div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11.5px;"><strong style="color:${l.color};">${l.name}</strong><span>${msNow} ms</span></div><div class="wiki-trail">${nodes}</div></div>`;
+          return `<div class="wiki-lane"><div class="wiki-lane-head"><span class="who"><span class="swatch" style="--sw:${l.color};"></span>${l.name}</span><span class="ms">${msNow} ms</span></div><div class="wiki-trail">${nodes}</div></div>`;
         })
         .join("");
       if (step < 9) {
@@ -2108,19 +2141,19 @@
   // 7. 4-Model Quake Deathmatch Arena (`DM4: The Bad Place`), ELO & Video Studio
   // ---------------------------------------------------------------------------
   const PROVIDER_CATALOG = {
-    "loopwork-auto": { name: "Loopwork Auto-k", vendor: "Loopwork", ms: 19.5, mhop: 0.96, onehop: 0.96, color: "#14b8a6", mode: "elastic" },
-    "loopwork-k1": { name: "Loopwork k=1", vendor: "Loopwork", ms: 14.0, mhop: 0.48, onehop: 0.92, color: "#38bdf8", mode: "k1" },
-    "loopwork-k3": { name: "Loopwork k=3", vendor: "Loopwork", ms: 30.0, mhop: 0.94, onehop: 0.95, color: "#818cf8", mode: "k3" },
-    "loopwork-k4": { name: "Loopwork k=4", vendor: "Loopwork", ms: 38.0, mhop: 0.96, onehop: 0.95, color: "#a78bfa", mode: "k4" },
-    "baseten-mammoth-27b": { name: "Baseten Mammoth-27B", vendor: "Baseten", ms: 119.0, mhop: 0.99, onehop: 0.99, color: "#f97316", mode: "k4" },
-    "baseten-bison-31b": { name: "Baseten Bison-31B", vendor: "Baseten", ms: 108.6, mhop: 0.99, onehop: 0.99, color: "#ea580c", mode: "k4" },
-    "baseten-elephant-9b": { name: "Baseten Elephant-9B", vendor: "Baseten", ms: 102.8, mhop: 0.96, onehop: 0.98, color: "#f59e0b", mode: "k3" },
-    "baseten-groundhog-26b": { name: "Baseten Groundhog-26B", vendor: "Baseten", ms: 128.2, mhop: 0.97, onehop: 0.98, color: "#fb923c", mode: "k4" },
-    "baseten-joey-2b": { name: "Baseten Joey-2B", vendor: "Baseten", ms: 101.7, mhop: 0.68, onehop: 0.91, color: "#fbbf24", mode: "k1" },
-    "typesafe-jev": { name: "TypeSafe Jev 1.14", vendor: "TypeSafe AI", ms: 32.0, mhop: 0.92, onehop: 0.97, color: "#ec4899", mode: "k3" },
-    "subq-snap": { name: "SubQ Snap 1.3", vendor: "Subquadratic", ms: 38.0, mhop: 0.94, onehop: 0.97, color: "#22c55e", mode: "k3" },
-    "baseten-cot-120b": { name: "GPT-OSS-120B (CoT)", vendor: "Baseten LLM", ms: 1038.1, mhop: 0.98, onehop: 0.98, color: "#ef4444", mode: "k4" },
-    "human": { name: "Human Player", vendor: "Keyboard", ms: 18.0, mhop: 1.0, onehop: 1.0, color: "#2dd4bf", mode: "elastic" },
+    "loopwork-auto": { name: "Loopwork Auto-k", vendor: "Loopwork", ms: 19.5, mhop: 0.96, onehop: 0.96, color: "#c8e46a", mode: "elastic" },
+    "loopwork-k1": { name: "Loopwork k=1", vendor: "Loopwork", ms: 14.0, mhop: 0.48, onehop: 0.92, color: "#8fcfb8", mode: "k1" },
+    "loopwork-k3": { name: "Loopwork k=3", vendor: "Loopwork", ms: 30.0, mhop: 0.94, onehop: 0.95, color: "#9cc08a", mode: "k3" },
+    "loopwork-k4": { name: "Loopwork k=4", vendor: "Loopwork", ms: 38.0, mhop: 0.96, onehop: 0.95, color: "#7fae86", mode: "k4" },
+    "baseten-mammoth-27b": { name: "Baseten Mammoth-27B", vendor: "Baseten", ms: 119.0, mhop: 0.99, onehop: 0.99, color: "#f2c879", mode: "k4" },
+    "baseten-bison-31b": { name: "Baseten Bison-31B", vendor: "Baseten", ms: 108.6, mhop: 0.99, onehop: 0.99, color: "#e9b45f", mode: "k4" },
+    "baseten-elephant-9b": { name: "Baseten Elephant-9B", vendor: "Baseten", ms: 102.8, mhop: 0.96, onehop: 0.98, color: "#f5d89b", mode: "k3" },
+    "baseten-groundhog-26b": { name: "Baseten Groundhog-26B", vendor: "Baseten", ms: 128.2, mhop: 0.97, onehop: 0.98, color: "#d9a55a", mode: "k4" },
+    "baseten-joey-2b": { name: "Baseten Joey-2B", vendor: "Baseten", ms: 101.7, mhop: 0.68, onehop: 0.91, color: "#f7e2a6", mode: "k1" },
+    "typesafe-jev": { name: "TypeSafe Jev 1.14", vendor: "TypeSafe AI", ms: 32.0, mhop: 0.92, onehop: 0.97, color: "#f2a4b4", mode: "k3" },
+    "subq-snap": { name: "SubQ Snap 1.3", vendor: "Subquadratic", ms: 38.0, mhop: 0.94, onehop: 0.97, color: "#a9b6e0", mode: "k3" },
+    "baseten-cot-120b": { name: "GPT-OSS-120B (CoT)", vendor: "Baseten LLM", ms: 1038.1, mhop: 0.98, onehop: 0.98, color: "#f6a688", mode: "k4" },
+    "human": { name: "Human Player", vendor: "Keyboard", ms: 18.0, mhop: 1.0, onehop: 1.0, color: "#eef3e7", mode: "elastic" },
   };
 
   const QK_W = 24.0;
@@ -2137,7 +2170,7 @@
     [21.6, 13.6, -2.55],
     [2.4, 13.6, -0.55],
   ];
-  const QK_SLOT_COLORS = ["#14b8a6", "#f97316", "#ec4899", "#ef4444"];
+  const QK_SLOT_COLORS = ["#c8e46a", "#f2b35f", "#ec4899", "#ef4444"];
   const QK_ACTION_BANK = basisBank([
     { id: "STRAFE_COVER_PEEK", label: "STRAFE_COVER_PEEK" },
     { id: "CONTEST_QUAD_SHRINE", label: "CONTEST_QUAD_SHRINE" },
@@ -2213,8 +2246,8 @@
       { kind: "quad", label: "QUAD 3x", x: 12.0, y: 8.0, respawnS: 12.0, cd: 2.0, color: "#38bdf8" },
       { kind: "armor", label: "RED ARMOR", x: 12.0, y: 2.0, respawnS: 10.0, cd: 0.0, color: "#ef4444" },
       { kind: "mega", label: "MEGAHEALTH", x: 12.0, y: 14.0, respawnS: 10.0, cd: 0.0, color: "#22c55e" },
-      { kind: "rocket", label: "ROCKET", x: 3.0, y: 8.0, respawnS: 6.0, cd: 0.0, color: "#f97316" },
-      { kind: "rail", label: "RAILGUN", x: 21.0, y: 8.0, respawnS: 6.0, cd: 0.0, color: "#2dd4bf" },
+      { kind: "rocket", label: "ROCKET", x: 3.0, y: 8.0, respawnS: 6.0, cd: 0.0, color: "#f2b35f" },
+      { kind: "rail", label: "RAILGUN", x: 21.0, y: 8.0, respawnS: 6.0, cd: 0.0, color: "#bcda8d" },
       { kind: "lg", label: "SHAFT LG", x: 18.8, y: 2.4, respawnS: 6.0, cd: 0.0, color: "#60a5fa" },
     ];
     quakeMatch.fighters = ids.map((pid, idx) => {
@@ -2588,7 +2621,7 @@
         }
       }
       if (boom) {
-        matchRef.beams.push({ kind: "explosion", x0: r.x, y0: r.y, x1: r.x, y1: r.y, color: "#f97316", ttl: 0.25 });
+        matchRef.beams.push({ kind: "explosion", x0: r.x, y0: r.y, x1: r.x, y1: r.y, color: "#f2b35f", ttl: 0.25 });
         const owner = matchRef.fighters[r.owner];
         for (let j = 0; j < matchRef.fighters.length; j++) {
           const f = matchRef.fighters[j];
@@ -2753,14 +2786,14 @@
         const isLive = liveProvidersSet.has(f.providerId) && backendOnline;
         const badgeTxt = f.providerId === "human" ? "KEYBOARD" : f.providerId.startsWith("loopwork") ? `k=${f.passes}` : isLive ? "LIVE API" : "/v1/systemone";
         return `
-          <div class="fighter-tcard" style="border-left-color:${f.color};">
+          <div class="fighter-tcard">
             <div class="fighter-tcard-head">
-              <strong style="color:${f.color};">#${idx + 1} ${f.name} <span style="color:#94a3b8;font-weight:500;">[${badgeTxt}]</span></strong>
-              <span><strong>${f.frags}</strong> F / ${f.deaths} D · ${Math.round(f.damage)} dmg</span>
+              <span class="who"><span class="rank">${idx + 1}</span><span class="swatch" style="--sw:${f.color};"></span>${f.name} <span class="tag">${badgeTxt}</span></span>
+              <span class="score"><strong>${f.frags}</strong> F · ${f.deaths} D · ${Math.round(f.damage)} dmg</span>
             </div>
             <div class="fighter-tcard-meta">
-              <span>Choice: <strong style="color:#e2e8f0;">${f.action}</strong> (${Math.round(f.topProb * 100)}%)</span>
-              <span>Lag: <strong style="color:${f.latencyMs > 300 ? "#f43f5e" : "#5eead4"};">${Math.round(f.latencyMs)}ms</strong> · Noul: ${f.noul.toFixed(2)}</span>
+              <span>Choice <strong>${f.action}</strong> ${Math.round(f.topProb * 100)}%</span>
+              <span>Lag <strong class="${f.latencyMs > 300 ? "t-bad" : "t-good"}">${Math.round(f.latencyMs)}ms</strong> · Noul ${f.noul.toFixed(2)}</span>
             </div>
           </div>`;
       })
@@ -2879,14 +2912,14 @@
     if (box) {
       box.innerHTML = `
         <table class="bench-table">
-          <thead><tr><th>#</th><th>Decision Model</th><th>ELO</th><th>Frags</th><th>K/D</th><th>Latency</th></tr></thead>
+          <thead><tr><th>#</th><th class="l">Decision model</th><th>ELO</th><th>Frags</th><th>K/D</th><th>Latency</th></tr></thead>
           <tbody>
             ${rows
               .map(
                 (r, i) => `
               <tr>
                 <td>${i + 1}</td>
-                <td><strong style="color:${r.color};">${r.name}</strong></td>
+                <td><span class="who"><span class="swatch" style="--sw:${r.color};"></span>${r.name}</span></td>
                 <td><strong>${r.elo}</strong></td>
                 <td>${r.frags}</td>
                 <td>${r.kd}</td>
@@ -3002,18 +3035,18 @@
   const stCtx = studio.canvas.getContext("2d");
 
   function renderStudioCompositeFrame() {
-    stCtx.fillStyle = "#060912";
+    stCtx.fillStyle = "#07100b";
     stCtx.fillRect(0, 0, 1280, 720);
 
-    stCtx.fillStyle = "#0f172a";
+    stCtx.fillStyle = "#12211a";
     stCtx.fillRect(0, 0, 1280, 48);
-    stCtx.fillStyle = "#14b8a6";
+    stCtx.fillStyle = "#c8e46a";
     stCtx.fillRect(0, 46, 1280, 2);
     stCtx.font = "bold 15px monospace";
     stCtx.fillStyle = "#f8fafc";
     stCtx.fillText(`LOOPING, FAST AND SLOW · LIVE ARENA RECORDING (${activeTab.toUpperCase()})`, 18, 29);
     const elapsed = ((performance.now() - studio.startTime) / 1000).toFixed(1);
-    stCtx.fillStyle = "#fda4af";
+    stCtx.fillStyle = "#f6b196";
     stCtx.fillText(`● REC ${elapsed}s · /v1/systemone + PyTorch CLM`, 890, 29);
 
     const canvasMap = {
@@ -3056,18 +3089,18 @@
       const dh = srcH * scale;
       const dx = 18 + (820 - dw) * 0.5;
       const dy = 64 + (636 - dh) * 0.5;
-      stCtx.strokeStyle = "#334155";
+      stCtx.strokeStyle = "#2f4a39";
       stCtx.lineWidth = 2;
       stCtx.strokeRect(dx - 2, dy - 2, dw + 4, dh + 4);
       stCtx.drawImage(srcCanvas, dx, dy, dw, dh);
     }
 
     const rx = 854;
-    stCtx.fillStyle = "#0f1624";
+    stCtx.fillStyle = "#0f1d15";
     stCtx.fillRect(rx, 64, 408, 636);
     stCtx.strokeStyle = "#24324d";
     stCtx.strokeRect(rx, 64, 408, 636);
-    stCtx.fillStyle = "#5eead4";
+    stCtx.fillStyle = "#cfe6a6";
     stCtx.font = "bold 13.5px monospace";
     stCtx.fillText("LIVE DECISION MODEL TELEMETRY", rx + 14, 90);
 
@@ -3075,23 +3108,23 @@
     for (let i = 0; i < sorted.length; i++) {
       const f = sorted[i];
       const cy = 108 + i * 118;
-      stCtx.fillStyle = "#162033";
+      stCtx.fillStyle = "#172a20";
       stCtx.fillRect(rx + 12, cy, 384, 106);
       stCtx.fillStyle = f.color;
       stCtx.fillRect(rx + 12, cy, 5, 106);
       stCtx.font = "bold 13px monospace";
       stCtx.fillText(`#${i + 1} ${f.name}  [${f.frags} FRAGS]`, rx + 26, cy + 24);
-      stCtx.fillStyle = "#cbd5e1";
+      stCtx.fillStyle = "#c1d0bb";
       stCtx.font = "11.5px monospace";
       stCtx.fillText(`Choice: ${f.action} (${Math.round(f.topProb * 100)}%)`, rx + 26, cy + 48);
       stCtx.fillText(`Latency: ${Math.round(f.latencyMs)} ms  |  Noul: ${f.noul.toFixed(2)}  |  HP: ${Math.max(0, Math.round(f.hp))}`, rx + 26, cy + 70);
-      stCtx.fillStyle = "#1e293b";
+      stCtx.fillStyle = "#1f3327";
       stCtx.fillRect(rx + 26, cy + 82, 354, 10);
       stCtx.fillStyle = f.color;
       stCtx.fillRect(rx + 26, cy + 82, Math.round(354 * Math.min(1, f.topProb)), 10);
     }
 
-    stCtx.fillStyle = "#94a3b8";
+    stCtx.fillStyle = "#9fb497";
     stCtx.font = "11px monospace";
     stCtx.fillText("White Circle Halo 1.3.0 · Track ft-inkling", rx + 14, 678);
   }
@@ -3131,18 +3164,18 @@
       studio.recorder.start(200);
       studio.recording = true;
       btn.classList.add("recording");
-      btn.textContent = "■ Stop & Save Video (0.0s)";
+      btn.querySelector(".rec-label").textContent = "Stop and save · 0.0s";
       studio.timerId = setInterval(() => {
         if (!studio.recording) return;
         renderStudioCompositeFrame();
         const sec = ((performance.now() - studio.startTime) / 1000).toFixed(1);
-        btn.textContent = `■ Stop & Save Video (${sec}s)`;
+        btn.querySelector(".rec-label").textContent = `Stop and save · ${sec}s`;
       }, 33);
     } else {
       studio.recording = false;
       clearInterval(studio.timerId);
       btn.classList.remove("recording");
-      btn.textContent = "● Record Demo Video (.webm)";
+      btn.querySelector(".rec-label").textContent = "Record a clip";
       if (studio.recorder && studio.recorder.state !== "inactive") {
         studio.recorder.stop();
       }
@@ -3206,15 +3239,15 @@
             .map(
               (r) => `
             <tr>
-              <td><strong style="color:${(PROVIDER_CATALOG[r.provider_id] || {}).color || "#e2e8f0"};">${r.label}</strong></td>
-              <td>${r.live ? '<span style="color:#5eead4;">LIVE</span>' : '<span style="color:#fbbf24;">TWIN</span>'}</td>
+              <td><span class="who"><span class="swatch" style="--sw:${(PROVIDER_CATALOG[r.provider_id] || {}).color || "#eef3e7"};"></span>${r.label}</span></td>
+              <td>${r.live ? '<span class="t-good">Live</span>' : '<span class="t-warn">Twin</span>'}</td>
               <td><strong>${(r.overall_acc * 100).toFixed(1)}%</strong></td>
               <td>${(r.onehop_acc * 100).toFixed(1)}%</td>
               <td>${(r.multihop_acc * 100).toFixed(1)}%</td>
-              <td style="color:${r.blunder_rate > 0.1 ? "#f43f5e" : "#94a3b8"};">${(r.blunder_rate * 100).toFixed(1)}%</td>
+              <td class="${r.blunder_rate > 0.1 ? "t-bad" : ""}">${(r.blunder_rate * 100).toFixed(1)}%</td>
               <td>${Number(r.noul_brier).toFixed(3)}</td>
               <td>${Number(r.mean_passes || 1).toFixed(2)}</td>
-              <td style="color:${r.p50_latency_ms > 400 ? "#f43f5e" : "#5eead4"};"><strong>${Number(r.p50_latency_ms).toFixed(1)} ms</strong></td>
+              <td class="${r.p50_latency_ms > 400 ? "t-bad" : "t-good"}">${Number(r.p50_latency_ms).toFixed(1)} ms</td>
             </tr>`
             )
             .join("")}
@@ -3437,12 +3470,12 @@
             .map(
               (r) => `
             <tr>
-              <td><strong style="color:${r.provider_id.startsWith("control:") ? "#94a3b8" : (PROVIDER_CATALOG[r.provider_id] || {}).color || "#5eead4"};">${r.label}</strong></td>
+              <td><span class="who"><span class="swatch" style="--sw:${r.provider_id.startsWith("control:") ? "#6f8a6b" : (PROVIDER_CATALOG[r.provider_id] || {}).color || "#cfe6a6"};"></span>${r.label}</span></td>
               <td><strong>${(r.overall_acc * 100).toFixed(1)}%</strong></td>
               <td>${(r.doom_quake_ood_acc * 100).toFixed(1)}%</td>
               <td><strong>${(r.itchio_novel_acc * 100).toFixed(1)}%</strong></td>
-              <td style="color:${r.trap_capture_rate >= 0.2 ? "#f43f5e" : "#94a3b8"};">${(r.trap_capture_rate * 100).toFixed(1)}%</td>
-              <td style="color:${r.p50_latency_ms > 400 ? "#f43f5e" : "#5eead4"};">${Number(r.p50_latency_ms).toFixed(1)} ms</td>
+              <td class="${r.trap_capture_rate >= 0.2 ? "t-bad" : ""}">${(r.trap_capture_rate * 100).toFixed(1)}%</td>
+              <td class="${r.p50_latency_ms > 400 ? "t-bad" : "t-good"}">${Number(r.p50_latency_ms).toFixed(1)} ms</td>
             </tr>`
             )
             .join("")}

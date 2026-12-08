@@ -58,3 +58,8 @@ paper:
 # serve Loopwork Arena HuggingFace Space locally (live PyTorch CLM + 4 interactive demos)
 space port="7860":
     uv run python space/app.py --port {{port}}
+
+# render social video cuts (16:9, 9:16, 4:5), the Space cut and social stills, then sync the Space media kit
+media *aspects="all":
+    uv run python -m loopwork.arena.broadcast {{aspects}}
+    uv run python space/app.py --sync-only

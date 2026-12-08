@@ -1,28 +1,28 @@
 // Shared formatting, color ramps, EMA smoothing, @k grouping, and LCS diffing.
 
 export const RUN_PALETTE = [
-  "#60a9dc", // steel blue
-  "#dfa04e", // warm amber
-  "#4bc090", // emerald
-  "#d96d6d", // vermilion
-  "#9c84e0", // muted iris
-  "#58c4c9", // teal
-  "#d988b9", // dusty rose
-  "#a3bd5a", // olive lime
+  "#7fae4a", // leaf
+  "#d9a24a", // sun
+  "#7f8fcc", // dusk
+  "#d9785e", // clay
+  "#4f9a86", // creek
+  "#c77b95", // petal
+  "#a2a53a", // moss
+  "#9b86c9", // heather
 ];
 
 // Sequential perceptual ramp for per-loop-pass (@k1 -> @kN)
 const K_RAMP_STOPS = [
-  [79, 126, 168],  // cool slate blue (low k)
-  [54, 164, 168],  // crisp teal
-  [104, 198, 138], // sage emerald
-  [222, 182, 76],  // golden ochre
-  [230, 126, 66],  // warm terracotta
-  [217, 79, 79],   // signal coral (high k)
+  [79, 154, 134],  // creek (low k)
+  [127, 174, 74],  // leaf
+  [190, 196, 80],  // chartreuse
+  [217, 162, 74],  // sun
+  [217, 120, 94],  // clay
+  [190, 84, 84],   // ember (high k)
 ];
 
 export function kColor(idx, total) {
-  if (total <= 1) return "rgb(96, 169, 220)";
+  if (total <= 1) return "rgb(127, 174, 74)";
   const t = Math.max(0, Math.min(1, idx / (total - 1)));
   const scaled = t * (K_RAMP_STOPS.length - 1);
   const i = Math.min(K_RAMP_STOPS.length - 2, Math.floor(scaled));

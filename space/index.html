@@ -3,179 +3,219 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Looping, Fast and Slow · Quake Arena DM, Real DOOM, Tetris, Pac-Man &amp; Bullet Chess</title>
+  <title>Looping, Fast and Slow · Not Organic Research</title>
+  <meta name="description" content="A looped transformer that decides how long to think. Live decision arena, real game benchmarks and the research proposal, from Not Organic." />
+  <meta name="theme-color" content="#14251c" />
+  <meta property="og:title" content="Looping, Fast and Slow · Not Organic Research" />
+  <meta property="og:description" content="A looped transformer that decides how long to think: fast when the situation is easy, slow when it is hard." />
+  <meta property="og:image" content="assets/media/images/og-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/notorganic-icon.png" />
+  <link rel="apple-touch-icon" href="assets/brand/notorganic-icon-180.png" />
+  <link rel="preload" href="vendor/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="vendor/fonts/newsreader-500.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="arena.css" />
   <script src="vendor/chess.min.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#arena">Skip to the arena</a>
+
+  <!-- Inline icon set: one stroke weight, currentColor everywhere -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5.2v13.6a.6.6 0 0 0 .9.5l10.9-6.8a.6.6 0 0 0 0-1L8.4 4.7a.6.6 0 0 0-.9.5Z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8L14 3.5Z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3.5 5.5 13.5H12L11 20.5l7.5-10H12l1-7Z"/></symbol>
+      <symbol id="i-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12.5v5.5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5.5"/></symbol>
+    </defs>
+  </svg>
+
   <div class="shell">
+    <div class="brandbar">
+      <a class="wordmark" href="https://notorganic.com" rel="noopener">
+        <span class="mark" aria-hidden="true"></span>
+        <span>Not Organic</span>
+        <span class="divider" aria-hidden="true"></span>
+        <span class="unit">Research</span>
+      </a>
+      <nav aria-label="Project">
+        <a href="assets/proposal.pdf" target="_blank" rel="noopener"><svg width="16" height="16" aria-hidden="true"><use href="#i-doc"/></svg>Proposal</a>
+        <a class="nav-extra" href="#panel-media" data-tab-link="media"><svg width="16" height="16" aria-hidden="true"><use href="#i-share"/></svg>Media kit</a>
+      </nav>
+    </div>
+
     <header class="masthead">
       <div class="title-block">
-        <div class="badges">
-          <span class="badge teal">WHITE CIRCLE HALO 1.3.0</span>
-          <span class="badge indigo">FT-INKLING · SUBQ SNAP · TYPESAFE JEV · BASETEN</span>
-          <span class="badge amber">OOD: QUAKE · DOOM · ITCH.IO INDIE GAMES</span>
-          <span class="badge crimson">CONTAMINATION-FREE VERIFIED</span>
-        </div>
-        <h1>Looping, Fast and Slow — Multi-Model Decision Arena &amp; Arcade</h1>
-        <p>
-          Pit <strong>Loopwork Elastic Auto-k</strong> head-to-head against <strong>SubQ Snap</strong>, <strong>TypeSafe Jev</strong>, <strong>Baseten Decision Models</strong> (<code>mammoth-27b</code>, <code>elephant-9b</code>, <code>joey-2b</code>), and slow <strong>CoT LLMs</strong> in real-time combat—and record 1280×720 highlight videos in one click.
+        <h1>Looping, <em>fast</em> and slow</h1>
+        <p class="lede">
+          A looped mixture-of-experts transformer that decides how many passes to spend on each decision: one quick loop when the answer is obvious, up to four when it isn’t. Watch <strong>Loopwork Elastic Auto-k</strong> play real games against Baseten’s decision models, SubQ Snap, TypeSafe Jev and a chain-of-thought LLM.
         </p>
+        <ul class="provenance" aria-label="Context">
+          <li>White Circle Halo 1.3.0</li>
+          <li>Track <code>ft-inkling</code> · Inkling-2-Mini 26.4B</li>
+          <li>Partner tracks: Modal, Baseten, White Circle</li>
+        </ul>
       </div>
       <div class="engine-pill">
-        <div class="engine-status">
-          <span class="pulse-dot" id="engineDot"></span>
+        <div class="engine-status" role="status" aria-live="polite">
+          <span class="pulse-dot" id="engineDot" aria-hidden="true"></span>
           <span id="engineModeLabel">/v1/systemone + WASM · Ready</span>
         </div>
         <div class="engine-meta" id="engineSubLabel">0 tokens emitted · Choice / Noul / Score</div>
         <div class="studio-actions">
-          <button class="btn rec-btn" id="btnRecordStudio">● Record Demo Video (.webm)</button>
-          <button class="btn" id="btnOpenSavedDemo">▶ Watch Live Baseten Match</button>
+          <button class="btn primary" id="btnOpenSavedDemo" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Watch the live match</button>
+          <button class="btn rec-btn" id="btnRecordStudio" type="button"><span class="rec-dot" aria-hidden="true"></span><span class="rec-label">Record a clip</span></button>
         </div>
       </div>
     </header>
 
     <div class="video-drawer" id="videoPreviewDrawer">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div>
-          <strong style="color:#5eead4; font-family:var(--font-mono);" id="videoDrawerTitle">1280×720 Broadcast Demo Clip</strong>
-          <span style="color:var(--muted); font-size:12px; margin-left:8px;" id="videoDrawerMeta">3D Quake Arena + Live /v1/systemone Telemetry</span>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <a class="btn primary" id="btnDownloadVideo" href="assets/quake_arena_demo.webm" download="loopwork_arena_demo.webm" style="text-decoration:none;">Download Video (.webm)</a>
-          <button class="btn" id="btnCloseVideoDrawer">Close Player</button>
+      <div class="drawer-inner">
+        <div class="drawer-card">
+          <div class="drawer-head">
+            <div>
+              <strong id="videoDrawerTitle">1280×720 broadcast clip</strong>
+              <span id="videoDrawerMeta">Quake III Arena + live /v1/systemone telemetry</span>
+            </div>
+            <div class="drawer-actions">
+              <a class="btn" id="btnDownloadVideo" href="assets/quake_arena_demo.webm" download="loopwork_arena_demo.webm"><svg aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+              <button class="btn ghost" id="btnCloseVideoDrawer" type="button"><svg aria-hidden="true"><use href="#i-close"/></svg>Close</button>
+            </div>
+          </div>
+          <video id="studioVideoPlayer" controls playsinline preload="metadata"></video>
         </div>
       </div>
-      <video id="studioVideoPlayer" controls playsinline preload="metadata"></video>
     </div>
 
-    <nav class="arena-tabs" role="tablist">
-      <button class="tab-btn active" data-tab="quake">
-        <span class="tab-kicker">01 · 4-Model Battle</span>
-        <span class="tab-title">Quake Arena DM</span>
-        <span class="tab-sub">Loopwork vs Baseten vs Jev vs Snap</span>
+    <nav class="arena-tabs" role="tablist" aria-label="Arenas" id="arena">
+      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-quake" data-tab="quake">
+        <span class="tab-title">Quake III</span>
+        <span class="tab-sub">4-model deathmatch</span>
       </button>
-      <button class="tab-btn" data-tab="doom">
-        <span class="tab-kicker">02 · id Software 1993</span>
-        <span class="tab-title">Real DOOM (WASM)</span>
-        <span class="tab-sub">Zero-shot OOD C RAM + 12 Hz</span>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-doom" data-tab="doom" tabindex="-1">
+        <span class="tab-title">DOOM</span>
+        <span class="tab-sub">1993 engine, WASM</span>
       </button>
-      <button class="tab-btn" data-tab="itchio">
-        <span class="tab-kicker">03 · itch.io MIT Indie</span>
-        <span class="tab-title">itch.io Novelty OOD</span>
-        <span class="tab-sub">Underrun WebGL + 4 Jam Games</span>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-itchio" data-tab="itchio" tabindex="-1">
+        <span class="tab-title">Novel games</span>
+        <span class="tab-sub">itch.io, zero-shot</span>
       </button>
-      <button class="tab-btn" data-tab="tetris">
-        <span class="tab-kicker">04 · 1989 Link-Cable</span>
-        <span class="tab-title">TETRIS Versus</span>
-        <span class="tab-sub">2-piece Tetris setup vs gravity</span>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-tetris" data-tab="tetris" tabindex="-1">
+        <span class="tab-title">Tetris versus</span>
+        <span class="tab-sub">Gravity vs. thinking</span>
       </button>
-      <button class="tab-btn" data-tab="pacman">
-        <span class="tab-kicker">05 · 1980 Arcade</span>
-        <span class="tab-title">PAC-MAN</span>
-        <span class="tab-sub">4-ghost Blinky/Pinky pincer escape</span>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-pacman" data-tab="pacman" tabindex="-1">
+        <span class="tab-title">Pac-Man</span>
+        <span class="tab-sub">Ghost pincers</span>
       </button>
-      <button class="tab-btn" data-tab="chess">
-        <span class="tab-kicker">06 · chess.js FIDE</span>
-        <span class="tab-title">Hyperbullet Chess</span>
-        <span class="tab-sub">5.0s clock tax vs 4-loop tactics</span>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-chess" data-tab="chess" tabindex="-1">
+        <span class="tab-title">Bullet chess</span>
+        <span class="tab-sub">5-second clock tax</span>
       </button>
-      <button class="tab-btn" data-tab="guardrail">
-        <span class="tab-kicker">07 · White Circle + Wiki</span>
-        <span class="tab-title">Guardrail &amp; WikiHop</span>
-        <span class="tab-sub">Prompt-injection shield &amp; link race</span>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-guardrail" data-tab="guardrail" tabindex="-1">
+        <span class="tab-title">Guardrail</span>
+        <span class="tab-sub">Injection &amp; WikiHop</span>
       </button>
-      <button class="tab-btn" data-tab="paper">
-        <span class="tab-kicker">08 · Paper &amp; OOD E7</span>
-        <span class="tab-title">Proposal &amp; Benchmarks</span>
-        <span class="tab-sub">OOD Novelty · Baseten · EP4</span>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-paper" data-tab="paper" tabindex="-1">
+        <span class="tab-title">Results</span>
+        <span class="tab-sub">Proposal &amp; benchmarks</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-media" data-tab="media" tabindex="-1">
+        <span class="tab-title">Media kit</span>
+        <span class="tab-sub">Videos &amp; posts</span>
       </button>
     </nav>
 
-    <!-- ===================== TAB 01: REAL QUAKE III ARENA (`ioquake3` OpenGL + WebGL) ===================== -->
-    <section class="arena-panel active" id="panel-quake">
+    <!-- ===================== Quake III Arena (ioquake3) ===================== -->
+    <section class="arena-panel active" id="panel-quake" role="tabpanel" aria-labelledby="panel-quake-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">REAL QUAKE III ARENA (<code>ioquake3 1.36</code> · <code>Q3DM17: The Longest Yard</code>)</h2>
+              <h2 class="card-title" id="panel-quake-title">Quake III Arena on The Longest Yard</h2>
               <p class="card-subtitle">
-                Authentic 1999 id Software <strong>Quake III Arena</strong> 3D engine—zero synthetic raycasters. Watch 4 live AI decision engines (<strong>Loopwork Auto-k</strong>, <strong>Baseten Mammoth-27B</strong>, <strong>Baseten Joey-2B</strong>, <strong>GPT-OSS-120B CoT</strong>) battle in real 3D OpenGL, or boot the playable <strong>WebGL <code>ioquake3.js</code></strong> engine right in this tab!
+                The real 1999 engine (<code>ioquake3 1.36</code>, map <code>q3dm17</code>), not a raycaster. Four live decision engines (<strong>Loopwork Auto-k</strong>, <strong>Baseten Mammoth-27B</strong>, <strong>Baseten Joey-2B</strong> and <strong>GPT-OSS-120B CoT</strong>) play in 3D OpenGL. Or boot the playable WebGL build in this tab.
               </p>
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn primary" id="btnQuakeReset">Replay Live Match</button>
-              <button class="btn amber" id="btnQuakeTourney">⚡ 15-Match ELO Tournament</button>
+            <div class="card-actions">
+              <button class="btn primary" id="btnQuakeReset" type="button"><svg aria-hidden="true"><use href="#i-replay"/></svg>Replay match</button>
+              <button class="btn amber" id="btnQuakeTourney" type="button"><svg aria-hidden="true"><use href="#i-bolt"/></svg>Run 15-match ELO</button>
             </div>
           </div>
 
           <div class="fighter-slots-bar">
-            <div class="fighter-slot-box" style="border-top:3px solid #14b8a6;">
-              <label style="color:#5eead4;">SLOT 1 (POV / HUMAN OR AI)</label>
+            <div class="fighter-slot-box">
+              <label for="selQuakeF0"><span class="swatch sw-1"></span>Slot 1 · POV</label>
               <select id="selQuakeF0">
                 <option value="loopwork-auto" selected>Loopwork Elastic Auto-k (19ms)</option>
-                <option value="human">Human Player (WASD + Arrows + Space)</option>
-                <option value="loopwork-k1">Loopwork Fixed k=1 (14ms Reflex)</option>
-                <option value="loopwork-k4">Loopwork Fixed k=4 (38ms Deep)</option>
+                <option value="human">Human player (WASD + arrows + space)</option>
+                <option value="loopwork-k1">Loopwork fixed k=1 (14ms)</option>
+                <option value="loopwork-k4">Loopwork fixed k=4 (38ms)</option>
                 <option value="typesafe-jev">TypeSafe Jev 1.14 (/v1/systemone)</option>
                 <option value="subq-snap">SubQ Snap 1.3 (/v1/systemone)</option>
                 <option value="baseten-mammoth-27b">Baseten Mammoth-27B (/v1/systemone)</option>
                 <option value="baseten-joey-2b">Baseten Joey-2B (/v1/systemone)</option>
               </select>
             </div>
-            <div class="fighter-slot-box" style="border-top:3px solid #f97316;">
-              <label style="color:#fdba74;">SLOT 2 (OPPONENT B)</label>
+            <div class="fighter-slot-box">
+              <label for="selQuakeF1"><span class="swatch sw-2"></span>Slot 2</label>
               <select id="selQuakeF1">
                 <option value="baseten-mammoth-27b" selected>Baseten Mammoth-27B (/v1/systemone)</option>
                 <option value="baseten-bison-31b">Baseten Bison-31B (/v1/systemone)</option>
                 <option value="baseten-elephant-9b">Baseten Elephant-9B (/v1/systemone)</option>
                 <option value="typesafe-jev">TypeSafe Jev 1.14 (/v1/systemone)</option>
                 <option value="subq-snap">SubQ Snap 1.3 (/v1/systemone)</option>
-                <option value="loopwork-k4">Loopwork Fixed k=4 (38ms Deep)</option>
+                <option value="loopwork-k4">Loopwork fixed k=4 (38ms)</option>
               </select>
             </div>
-            <div class="fighter-slot-box" style="border-top:3px solid #ec4899;">
-              <label style="color:#f9a8d4;">SLOT 3 (OPPONENT C)</label>
+            <div class="fighter-slot-box">
+              <label for="selQuakeF2"><span class="swatch sw-3"></span>Slot 3</label>
               <select id="selQuakeF2">
                 <option value="typesafe-jev">TypeSafe Jev 1.14 (/v1/systemone)</option>
                 <option value="subq-snap" selected>SubQ Snap 1.3 (/v1/systemone)</option>
-                <option value="baseten-joey-2b">Baseten Joey-2B (Fast 2B SystemOne)</option>
+                <option value="baseten-joey-2b">Baseten Joey-2B (fast 2B)</option>
                 <option value="baseten-elephant-9b">Baseten Elephant-9B (/v1/systemone)</option>
-                <option value="loopwork-k1">Loopwork Fixed k=1 (14ms Reflex)</option>
+                <option value="loopwork-k1">Loopwork fixed k=1 (14ms)</option>
               </select>
             </div>
-            <div class="fighter-slot-box" style="border-top:3px solid #ef4444;">
-              <label style="color:#fca5a5;">SLOT 4 (OPPONENT D)</label>
+            <div class="fighter-slot-box">
+              <label for="selQuakeF3"><span class="swatch sw-4"></span>Slot 4</label>
               <select id="selQuakeF3">
-                <option value="baseten-joey-2b">Baseten Joey-2B (Fast 2B SystemOne)</option>
-                <option value="baseten-cot-120b" selected>GPT-OSS-120B (Slow CoT · 1113ms)</option>
+                <option value="baseten-joey-2b">Baseten Joey-2B (fast 2B)</option>
+                <option value="baseten-cot-120b" selected>GPT-OSS-120B (slow CoT · 1113ms)</option>
                 <option value="typesafe-jev">TypeSafe Jev 1.14 (/v1/systemone)</option>
                 <option value="baseten-groundhog-26b">Baseten Groundhog-26B (/v1/systemone)</option>
-                <option value="loopwork-k1">Loopwork Fixed k=1 (14ms Reflex)</option>
+                <option value="loopwork-k1">Loopwork fixed k=1 (14ms)</option>
               </select>
             </div>
           </div>
 
-          <div class="controls-row" style="margin-bottom:8px;">
+          <div class="controls-row">
             <div class="control-group">
-              <label>Real Quake III Engine Mode</label>
-              <div class="seg-group" id="quakeEngineModeGroup">
-                <button class="seg-btn active" data-qmode="video">Live 4-Model 3D Match (Q3DM17)</button>
-                <button class="seg-btn" data-qmode="webgl">Playable WebGL ioquake3.js</button>
+              <label id="lblQuakeMode">Engine</label>
+              <div class="seg-group" id="quakeEngineModeGroup" role="group" aria-labelledby="lblQuakeMode">
+                <button class="seg-btn active" data-qmode="video" type="button">Live 4-model match</button>
+                <button class="seg-btn" data-qmode="webgl" type="button">Playable WebGL</button>
               </div>
             </div>
             <div class="control-group">
-              <label>1st-Person Camera POV / Arena Map</label>
-              <div class="seg-group" id="quakePovGroup">
-                <button class="seg-btn active" data-qpov="0" data-qseek="0.5">Loopwork POV</button>
-                <button class="seg-btn" data-qpov="1" data-qseek="12.2">Mammoth-27B POV</button>
-                <button class="seg-btn" data-qpov="3" data-qseek="19.2">GPT-120B Deathcam</button>
-                <button class="seg-btn" data-qpov="0" data-qseek="26.2">Rocket Finale</button>
+              <label id="lblQuakePov">Camera</label>
+              <div class="seg-group" id="quakePovGroup" role="group" aria-labelledby="lblQuakePov">
+                <button class="seg-btn active" data-qpov="0" data-qseek="0.5" type="button">Loopwork</button>
+                <button class="seg-btn" data-qpov="1" data-qseek="12.2" type="button">Mammoth-27B</button>
+                <button class="seg-btn" data-qpov="3" data-qseek="19.2" type="button">GPT-120B deathcam</button>
+                <button class="seg-btn" data-qpov="0" data-qseek="26.2" type="button">Rocket finale</button>
               </div>
             </div>
             <div class="control-group" id="quakeMapSelectWrap" style="display:none;">
-              <label>WebGL Map</label>
-              <select id="selQuakeWebglMap" style="background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:4px 8px; font-size:12px;">
+              <label for="selQuakeWebglMap">WebGL map</label>
+              <select id="selQuakeWebglMap">
                 <option value="q3dm17" selected>Q3DM17: The Longest Yard</option>
                 <option value="q3dm7">Q3DM7: Temple of Retribution</option>
                 <option value="q3dm1">Q3DM1: Arena Gate</option>
@@ -183,49 +223,50 @@
               </select>
             </div>
             <div class="control-group" id="quakePresetWrap">
-              <label>Telemetry Roster</label>
-              <div class="seg-group" id="quakePresetGroup">
-                <button class="seg-btn active" data-qpre="flagship">Flagship Live 4</button>
-                <button class="seg-btn" data-qpre="systemone">All SystemOne</button>
-                <button class="seg-btn" data-qpre="baseten">Baseten Family</button>
+              <label id="lblQuakeRoster">Telemetry roster</label>
+              <div class="seg-group" id="quakePresetGroup" role="group" aria-labelledby="lblQuakeRoster">
+                <button class="seg-btn active" data-qpre="flagship" type="button">Flagship 4</button>
+                <button class="seg-btn" data-qpre="systemone" type="button">All SystemOne</button>
+                <button class="seg-btn" data-qpre="baseten" type="button">Baseten family</button>
               </div>
             </div>
           </div>
 
-          <div class="canvas-wrap" style="background:#050811; position:relative;">
+          <div class="canvas-wrap black">
             <video
               id="quakeRealVideo"
+              class="stage-media"
               src="assets/quake_arena_demo.webm"
               autoplay
               loop
               muted
               playsinline
               controls
-              style="width:100%; max-height:444px; display:block; border-radius:6px; background:#050811;"
             ></video>
             <iframe
               id="quakeWebglFrame"
-              title="Real WebGL Quake III Arena (ioquake3.js)"
-              style="width:100%; height:444px; border:0; display:none; border-radius:6px; background:#050811;"
+              class="stage-media"
+              title="Playable WebGL Quake III Arena (ioquake3.js)"
+              style="display:none;"
             ></iframe>
           </div>
 
           <div class="kpi-strip">
             <div class="kpi-box">
-              <div class="k-label">Match Leader</div>
-              <div class="k-val" id="qkLeaderKpi" style="color:var(--teal); font-size:13px;">Loopwork Auto-k</div>
+              <div class="k-label">Match leader</div>
+              <div class="k-val" id="qkLeaderKpi">Loopwork Auto-k</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Quad Damage Shrine</div>
-              <div class="k-val" id="qkQuadKpi" style="color:#38bdf8; font-size:13px;">READY (3×)</div>
+              <div class="k-label">Quad Damage</div>
+              <div class="k-val t-info" id="qkQuadKpi">READY (3×)</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Fastest / Slowest Aim Lag</div>
-              <div class="k-val" id="qkLagKpi" style="color:var(--amber); font-size:13px;">19ms / 1113ms</div>
+              <div class="k-label">Fastest / slowest aim lag</div>
+              <div class="k-val t-warn" id="qkLagKpi">19ms / 1113ms</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Frag Limit (15) · Clock</div>
-              <div class="k-val" id="qkClockKpi" style="font-size:13px;">0.0s</div>
+              <div class="k-label">Clock · frag limit 15</div>
+              <div class="k-val" id="qkClockKpi">0.0s</div>
             </div>
           </div>
         </div>
@@ -233,104 +274,102 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Live 4-Model <code>/v1/systemone</code> Telemetry &amp; ELO</h3>
-              <p class="card-subtitle">Real-time <code>Choice</code>, <code>Noul(Safe LOS)</code>, <code>Score(Threat)</code> &amp; sensory latency</p>
+              <h3 class="card-title">Live telemetry &amp; ELO</h3>
+              <p class="card-subtitle"><code>Choice</code>, <code>Noul</code> (safe line of sight), <code>Score</code> (threat) and sensory latency per model.</p>
             </div>
             <span class="badge teal" id="quakeLiveBadge">CALIBRATED + LIVE READY</span>
           </div>
 
-          <div class="fighter-telemetry-list" id="quakeTelemetryCards"></div>
+          <div class="fighter-telemetry-list" id="quakeTelemetryCards" aria-live="off"></div>
 
           <div class="telemetry-section">
             <div class="telemetry-label">
-              <span>Multi-Model Quake Arena ELO Leaderboard</span>
-              <span id="quakeEloMeta">15-Match Pairwise ELO</span>
+              <span>ELO leaderboard</span>
+              <span id="quakeEloMeta">15-match pairwise ELO</span>
             </div>
             <div class="bench-table-wrap" id="quakeEloTableBox"></div>
           </div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>Quake Announcer &amp; Frag Feed</span>
-            </div>
-            <div class="event-log" id="quakeLog" style="max-height:135px;"></div>
+            <div class="telemetry-label"><span>Frag feed</span></div>
+            <div class="event-log short" id="quakeLog"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 02: REAL 1993 DOOM (WASM) ===================== -->
-    <section class="arena-panel" id="panel-doom">
+    <!-- ===================== DOOM (1993, WASM) ===================== -->
+    <section class="arena-panel" id="panel-doom" role="tabpanel" aria-labelledby="panel-doom-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">REAL DOOM (1993 <code>linuxdoom-1.10</code> WASM + Shareware <code>doom1.wad</code>)</h2>
+              <h2 class="card-title" id="panel-doom-title">DOOM, the 1993 engine in WebAssembly</h2>
               <p class="card-subtitle">
-                Authentic C DOOM engine running at 640×400 in WebAssembly—inspired by TypeSafe AI's famous <em>Jev</em> Doom showcase. Play E1M1 with your keyboard or engage the <strong>12 Hz Looped Contrastive Autopilot</strong>.
+                <code>linuxdoom-1.10</code> with the shareware <code>doom1.wad</code>, rendering 640×400 in your browser. Play E1M1 with the keyboard, or hand control to the <strong>12 Hz looped contrastive autopilot</strong> reading live game RAM.
               </p>
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn primary" id="btnDoomWarpE1M1">Start E1M1 Hangar (4× Enter)</button>
-              <button class="btn amber" id="btnDoomToggleAI">Mode: AI Co-Pilot (Elastic Auto-k)</button>
+            <div class="card-actions">
+              <button class="btn primary" id="btnDoomWarpE1M1" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Start E1M1</button>
+              <button class="btn amber" id="btnDoomToggleAI" type="button">Mode: AI co-pilot (Elastic Auto-k)</button>
             </div>
           </div>
 
           <div class="controls-row">
             <div class="control-group">
-              <label>Driver / Loop Policy</label>
-              <div class="seg-group" id="doomPolicyGroup">
-                <button class="seg-btn" data-dk="human">Human Keyboard</button>
-                <button class="seg-btn" data-dk="1">AI k=1 (14ms)</button>
-                <button class="seg-btn" data-dk="2">AI k=2 (22ms)</button>
-                <button class="seg-btn" data-dk="4">AI k=4 (38ms)</button>
-                <button class="seg-btn active" data-dk="auto">AI Elastic Auto-k</button>
+              <label id="lblDoomPolicy">Driver</label>
+              <div class="seg-group" id="doomPolicyGroup" role="group" aria-labelledby="lblDoomPolicy">
+                <button class="seg-btn" data-dk="human" type="button">Keyboard</button>
+                <button class="seg-btn" data-dk="1" type="button">k=1 · 14ms</button>
+                <button class="seg-btn" data-dk="2" type="button">k=2 · 22ms</button>
+                <button class="seg-btn" data-dk="4" type="button">k=4 · 38ms</button>
+                <button class="seg-btn active" data-dk="auto" type="button">Elastic Auto-k</button>
               </div>
             </div>
             <div class="control-group">
-              <label>Decision Model Engine</label>
+              <label for="selDoomProvider">Decision model</label>
               <select id="selDoomProvider">
-                <option value="loopwork" selected>Loopwork Looped CLM (k=1..4)</option>
+                <option value="loopwork" selected>Loopwork looped CLM (k=1..4)</option>
                 <option value="typesafe-jev">TypeSafe Jev 1.14 (/v1/systemone)</option>
                 <option value="subq-snap">SubQ Snap 1.3 (/v1/systemone)</option>
                 <option value="baseten-mammoth-27b">Baseten Mammoth-27B (/v1/systemone)</option>
-                <option value="baseten-joey-2b">Baseten Joey-2B (Fast 2B)</option>
-                <option value="baseten-cot-120b">GPT-OSS-120B (Slow CoT Lag!)</option>
+                <option value="baseten-joey-2b">Baseten Joey-2B (fast 2B)</option>
+                <option value="baseten-cot-120b">GPT-OSS-120B (slow CoT)</option>
               </select>
             </div>
-            <span id="doomBootStatus" class="badge teal">Loading vendor/doom.wasm (6.8 MB)...</span>
+            <span id="doomBootStatus" class="badge teal">Loading vendor/doom.wasm (6.8 MB)…</span>
           </div>
 
-          <div class="canvas-wrap" style="background:#000;">
-            <canvas id="doomCanvas" width="640" height="400" tabindex="0" style="outline:none; cursor:crosshair;"></canvas>
+          <div class="canvas-wrap black">
+            <canvas id="doomCanvas" width="640" height="400" tabindex="0" aria-label="DOOM game screen. Click to focus, then use the keyboard."></canvas>
           </div>
 
           <div class="human-pad">
-            <span style="font-family:var(--font-mono); font-size:11px; color:#5eead4; font-weight:700;">DOOM CONTROLS (CLICK SCREEN OR BUTTONS):</span>
-            <button class="btn" data-dkey="13">Enter (Menu)</button>
-            <button class="btn" data-dkey="173">↑ Forward</button>
-            <button class="btn" data-dkey="172">← Turn L</button>
-            <button class="btn" data-dkey="174">→ Turn R</button>
-            <button class="btn primary" data-dkey="157">Ctrl · Fire</button>
-            <button class="btn amber" data-dkey="32">Space · Open Door</button>
+            <span class="pad-label">Controls</span>
+            <button class="btn" data-dkey="13" type="button">Enter · menu</button>
+            <button class="btn" data-dkey="173" type="button">↑ Forward</button>
+            <button class="btn" data-dkey="172" type="button">← Turn left</button>
+            <button class="btn" data-dkey="174" type="button">→ Turn right</button>
+            <button class="btn primary" data-dkey="157" type="button">Ctrl · fire</button>
+            <button class="btn amber" data-dkey="32" type="button">Space · open</button>
           </div>
 
           <div class="kpi-strip">
             <div class="kpi-box">
-              <div class="k-label">DOOM Engine FPS / Loop</div>
-              <div class="k-val" id="doomFpsKpi" style="color:var(--teal);">35 Hz · k=1</div>
+              <div class="k-label">Engine rate · loop</div>
+              <div class="k-val t-good" id="doomFpsKpi">35 Hz · k=1</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">RAM Health / Armor</div>
+              <div class="k-label">Health / armor</div>
               <div class="k-val" id="doomHpKpi">100% / 0%</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">RAM Ammo / Kills</div>
+              <div class="k-label">Ammo / kills</div>
               <div class="k-val" id="doomAmmoKpi">50 / 0</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Score(Threat 0..10)</div>
-              <div class="k-val" id="doomThreatKpi" style="color:var(--amber);">1.8</div>
+              <div class="k-label">Threat score (0–10)</div>
+              <div class="k-val t-warn" id="doomThreatKpi">1.8</div>
             </div>
           </div>
         </div>
@@ -338,98 +377,88 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Live WASM RAM + Vision Contrastive HUD</h3>
-              <p class="card-subtitle">Reads C <code>players[0]</code> struct &amp; 640×400 sectors → <code>add_browser_event</code></p>
+              <h3 class="card-title">Game RAM + vision HUD</h3>
+              <p class="card-subtitle">Reads the C <code>players[0]</code> struct and 640×400 sector heat into <code>add_browser_event</code>.</p>
             </div>
             <span id="doomPassBadge" class="badge teal">PASS k=1</span>
           </div>
 
-          <pre id="doomStateJson" style="background:#070b13; border:1px solid var(--border); border-radius:7px; padding:9px; font-family:var(--font-mono); font-size:11px; color:#cbd5e1; margin:0 0 10px; overflow-x:auto;"></pre>
+          <pre id="doomStateJson" class="code-block"></pre>
 
           <div class="telemetry-label">
-            <span>Choice(DOOM Hardware Input)</span>
+            <span>Choice · hardware input</span>
             <span id="doomEntropyText">H = 0.32 nats</span>
           </div>
           <div class="prob-list" id="doomChoiceBars"></div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>Noul(Tactical Triggers)</span>
-              <span>P(True)</span>
-            </div>
+            <div class="telemetry-label"><span>Noul · tactical triggers</span><span>P(true)</span></div>
             <div class="prob-list" id="doomNoulBars"></div>
           </div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>DOOM Engine &amp; AI Action Stream</span>
-            </div>
+            <div class="telemetry-label"><span>Action stream</span></div>
             <div class="event-log" id="doomLog"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 03: ITCH.IO INDIE NOVELTY OOD (UNDERRUN + 4 JAM GAMES) ===================== -->
-    <section class="arena-panel" id="panel-itchio">
+    <!-- ===================== itch.io novelty OOD ===================== -->
+    <section class="arena-panel" id="panel-itchio" role="tabpanel" aria-labelledby="panel-itchio-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">itch.io Novelty OOD: <code>UNDERRUN</code> (3D WebGL · MIT by Dominic Szablewski)</h2>
+              <h2 class="card-title" id="panel-itchio-title">Games the model has never read about</h2>
               <p class="card-subtitle">
-                Famous classics like DOOM &amp; Quake test continuous physics OOD, while <strong>open-source indie &amp; jam games from itch.io</strong> test <em>true contamination-free mechanical novelty</em> where zero strategy walkthroughs exist in pretraining!
+                DOOM and Quake test continuous physics, but their strategy guides are all over pretraining data. Open-source jam games from itch.io have no walkthroughs, so they test rule composition on the fly. Live: <code>UNDERRUN</code> (3D WebGL, MIT, Dominic Szablewski).
               </p>
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn primary" id="btnUnderrunDeploy">Deploy Level 1 (3D WebGL)</button>
-              <button class="btn amber" id="btnUnderrunToggleAI">Autopilot: ON (Loopwork Auto-k)</button>
+            <div class="card-actions">
+              <button class="btn primary" id="btnUnderrunDeploy" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Deploy level 1</button>
+              <button class="btn amber" id="btnUnderrunToggleAI" type="button">Autopilot: ON (Loopwork Auto-k)</button>
             </div>
           </div>
 
           <div class="controls-row">
-            <div class="control-group">
-              <label>Zero-Shot Decision Driver</label>
+            <div class="control-group grow">
+              <label for="selUnderrunProvider">Zero-shot driver</label>
               <select id="selUnderrunProvider">
-                <option value="loopwork-auto" selected>Loopwork Elastic Auto-k (k=1..4 · Zero-Shot)</option>
-                <option value="human">Human Keyboard + Mouse (WASD + Click)</option>
-                <option value="loopwork-k1">Loopwork Fixed k=1 (Ignores Sentry &lt;48 Rule!)</option>
+                <option value="loopwork-auto" selected>Loopwork Elastic Auto-k (k=1..4, zero-shot)</option>
+                <option value="human">Human keyboard + mouse (WASD + click)</option>
+                <option value="loopwork-k1">Loopwork fixed k=1 (misses the sentry &lt;48 rule)</option>
                 <option value="baseten-mammoth-27b">Baseten Mammoth-27B (/v1/systemone)</option>
                 <option value="baseten-elephant-9b">Baseten Elephant-9B (/v1/systemone)</option>
-                <option value="baseten-joey-2b">Baseten Joey-2B (Fast 2B SystemOne)</option>
+                <option value="baseten-joey-2b">Baseten Joey-2B (fast 2B)</option>
                 <option value="typesafe-jev">TypeSafe Jev 1.14 (/v1/systemone)</option>
                 <option value="subq-snap">SubQ Snap 1.3 (/v1/systemone)</option>
-                <option value="baseten-cot-120b">GPT-OSS-120B (Slow CoT · 1.04s Lag!)</option>
+                <option value="baseten-cot-120b">GPT-OSS-120B (slow CoT · 1.04s)</option>
               </select>
             </div>
             <span class="badge indigo" id="underrunStatusBadge">UNDERRUN MIT · Ready</span>
           </div>
 
-          <div class="canvas-wrap" style="background:#000; padding:0; overflow:hidden;">
-            <iframe
-              id="underrunFrame"
-              src="vendor/underrun/index.html"
-              title="UNDERRUN 3D WebGL itch.io Game"
-              style="width:100%; height:370px; border:0; display:block; background:#000;"
-            ></iframe>
+          <div class="canvas-wrap black">
+            <iframe id="underrunFrame" class="stage-media game" src="vendor/underrun/index.html" title="UNDERRUN, a 3D WebGL itch.io game"></iframe>
           </div>
 
           <div class="kpi-strip">
             <div class="kpi-box">
-              <div class="k-label">Player Integrity / I-Frames</div>
-              <div class="k-val" id="urHealthKpi" style="color:var(--teal);">5 HP · Ready</div>
+              <div class="k-label">Integrity / i-frames</div>
+              <div class="k-val t-good" id="urHealthKpi">5 HP · Ready</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Offline CPUs Rebooted</div>
-              <div class="k-val" id="urCpuKpi" style="color:#38bdf8;">0 / 0</div>
+              <div class="k-label">CPUs rebooted</div>
+              <div class="k-val t-info" id="urCpuKpi">0 / 0</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Nearest Sentry (&lt;48 Fires!)</div>
-              <div class="k-val" id="urSentryKpi" style="color:var(--amber);">—</div>
+              <div class="k-label">Nearest sentry (fires &lt;48)</div>
+              <div class="k-val t-warn" id="urSentryKpi">—</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Active Choice &amp; Lag</div>
-              <div class="k-val" id="urActionKpi" style="font-size:12px;">BOOT_TERMINAL</div>
+              <div class="k-label">Choice · lag</div>
+              <div class="k-val" id="urActionKpi">BOOT_TERMINAL</div>
             </div>
           </div>
         </div>
@@ -437,96 +466,98 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Zero-Shot Novelty Suite (E7): DOOM/Quake vs. 4 <code>itch.io</code> Jam Games</h3>
-              <p class="card-subtitle">Neutral action keys only (zero hints in <code>criteria</code>) — pure on-the-fly rule composition</p>
+              <h3 class="card-title">Zero-shot novelty suite (E7)</h3>
+              <p class="card-subtitle">Neutral action keys only, no hints in <code>criteria</code>: DOOM/Quake versus four itch.io jam games.</p>
             </div>
-            <span class="badge crimson">ZERO GAME TRAINING</span>
+            <span class="badge crimson">NO GAME TRAINING</span>
           </div>
 
-          <div class="controls-row" style="margin-bottom:8px;">
-            <div class="control-group" style="flex:1;">
-              <label>Inspect Novel itch.io Rule Challenge</label>
+          <div class="controls-row">
+            <div class="control-group grow">
+              <label for="selItchScenario">Rule challenge</label>
               <select id="selItchScenario">
-                <option value="0">UNDERRUN (phoboslab · MIT) — Sentry dist &lt; 48 Trigger Kite vs Plasma Range 62</option>
-                <option value="1">MAGNET BLOCKS (abagames.itch.io · MIT) — Like-Pole Repulsion + 1×1 Orphan Trap</option>
-                <option value="2">POCKET DIMENSIONS RL (laurheth.itch.io · 7DRL MIT) — No-Melee Wizard + Hot Coffee Glacier</option>
-                <option value="3">CARD Q (abagames.itch.io · MIT) — Column Shift Chain Unlock vs 90-Tick Freeze</option>
+                <option value="0">UNDERRUN (phoboslab · MIT): sentry &lt;48 trigger vs. plasma range 62</option>
+                <option value="1">MAGNET BLOCKS (abagames · MIT): like-pole repulsion + 1×1 orphan trap</option>
+                <option value="2">POCKET DIMENSIONS RL (laurheth · 7DRL MIT): no-melee wizard + hot coffee glacier</option>
+                <option value="3">CARD Q (abagames · MIT): column-shift chain unlock vs. 90-tick freeze</option>
               </select>
             </div>
           </div>
 
-          <pre id="itchScenarioBox" style="background:#070b13; border:1px solid var(--border); border-radius:7px; padding:9px; font-family:var(--font-mono); font-size:10.8px; color:#cbd5e1; margin:0 0 10px; white-space:pre-wrap;"></pre>
+          <pre id="itchScenarioBox" class="code-block wrap"></pre>
 
           <div class="telemetry-label">
-            <span>Live Zero-Shot OOD &amp; itch.io Novelty Results (E7 · Neutral Criteria)</span>
-            <span>Tier 1 vs Tier 2</span>
+            <span>Zero-shot OOD results</span>
+            <span>Tier 1 vs. tier 2</span>
           </div>
           <div class="bench-table-wrap" id="e7OodTableBox"></div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 04: TETRIS VERSUS (1989) ===================== -->
-    <section class="arena-panel" id="panel-tetris">
+    <!-- ===================== Tetris versus ===================== -->
+    <section class="arena-panel" id="panel-tetris" role="tabpanel" aria-labelledby="panel-tetris-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">TETRIS Versus (1989 7-Bag Link-Cable Garbage Battle)</h2>
+              <h2 class="card-title" id="panel-tetris-title">Tetris versus, where gravity doesn’t wait</h2>
               <p class="card-subtitle">
-                Gravity drops continuously while each player thinks! <em>k=4</em> plans 2-piece <strong>4-Line TETRIS!</strong> clears (+4 garbage rows) until high gravity locks pieces mid-loop; <em>Elastic Auto-k</em> builds Tetrises when low and drops to <em>k=1</em> fast skimming under pressure.
+                Pieces keep falling while each player thinks. <em>k=4</em> plans two-piece setups for four-line clears (+4 garbage) until high gravity locks pieces mid-loop; <em>Elastic Auto-k</em> builds when the stack is low and drops to <em>k=1</em> under pressure.
               </p>
             </div>
-            <button class="btn primary" id="btnTetrisReset">New Versus Match</button>
+            <div class="card-actions">
+              <button class="btn primary" id="btnTetrisReset" type="button"><svg aria-hidden="true"><use href="#i-replay"/></svg>New match</button>
+            </div>
           </div>
 
           <div class="controls-row">
             <div class="control-group">
-              <label>Left Board (P1)</label>
+              <label for="selTetrisP1">Left board</label>
               <select id="selTetrisP1">
-                <option value="elastic" selected>Elastic Auto-k (k=4 Setup / k=1 Skim)</option>
-                <option value="human">Play Yourself (Arrows + Up Rotate + Space Drop)</option>
-                <option value="k1">Fixed k=1 (Fast 1-Piece Greedy)</option>
-                <option value="k4">Fixed k=4 (Deep 2-Piece · Slow Lock Risk)</option>
+                <option value="elastic" selected>Elastic Auto-k (k=4 setup / k=1 skim)</option>
+                <option value="human">Play yourself (arrows, ↑ rotate, space drop)</option>
+                <option value="k1">Fixed k=1 (fast one-piece greedy)</option>
+                <option value="k4">Fixed k=4 (deep two-piece, lock risk)</option>
               </select>
             </div>
             <div class="control-group">
-              <label>Right Board (P2)</label>
+              <label for="selTetrisP2">Right board</label>
               <select id="selTetrisP2">
-                <option value="k1">Fixed k=1 (Fast 1-Piece Greedy)</option>
-                <option value="k4" selected>Fixed k=4 (Deep 2-Piece · Slow Lock Risk)</option>
-                <option value="elastic">Elastic Auto-k (k=4 Setup / k=1 Skim)</option>
+                <option value="k1">Fixed k=1 (fast one-piece greedy)</option>
+                <option value="k4" selected>Fixed k=4 (deep two-piece, lock risk)</option>
+                <option value="elastic">Elastic Auto-k (k=4 setup / k=1 skim)</option>
               </select>
             </div>
             <div class="control-group">
-              <label>Gravity Level</label>
+              <label for="selTetrisGravity">Gravity</label>
               <select id="selTetrisGravity">
-                <option value="1">Normal Arcade Ramp (Lv 1 → 15)</option>
-                <option value="2.2" selected> Championship Turbo (Lv 8 → 19 Killscreen)</option>
-                <option value="3.6">NES Level 19 Killscreen Gravity!</option>
+                <option value="1">Arcade ramp (level 1 → 15)</option>
+                <option value="2.2" selected>Championship turbo (level 8 → 19)</option>
+                <option value="3.6">Level 19 killscreen</option>
               </select>
             </div>
           </div>
 
           <div class="canvas-wrap">
-            <canvas id="tetrisCanvas" width="760" height="410"></canvas>
+            <canvas id="tetrisCanvas" width="760" height="410" aria-label="Two Tetris boards side by side"></canvas>
           </div>
 
           <div class="kpi-strip">
             <div class="kpi-box">
-              <div class="k-label">P1 Lines / Garbage Sent</div>
-              <div class="k-val" id="tetP1Kpi" style="color:var(--teal);">0 / 0</div>
+              <div class="k-label">Left: lines / garbage</div>
+              <div class="k-val t-good" id="tetP1Kpi">0 / 0</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">P2 Lines / Garbage Sent</div>
-              <div class="k-val" id="tetP2Kpi" style="color:var(--amber);">0 / 0</div>
+              <div class="k-label">Right: lines / garbage</div>
+              <div class="k-val t-warn" id="tetP2Kpi">0 / 0</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Mid-Loop Gravity Locks</div>
-              <div class="k-val" id="tetMisdropsKpi" style="color:var(--crimson);">0</div>
+              <div class="k-label">Mid-loop gravity locks</div>
+              <div class="k-val t-bad" id="tetMisdropsKpi">0</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Match Scoreboard</div>
+              <div class="k-label">Score</div>
               <div class="k-val" id="tetWinsKpi">0 – 0</div>
             </div>
           </div>
@@ -535,79 +566,77 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">P1 Contrastive Placement Head</h3>
-              <p class="card-subtitle">Scores top candidate <code>(rotation, column)</code> placements at active loop depth <code>k</code></p>
+              <h3 class="card-title">Placement head, left board</h3>
+              <p class="card-subtitle">Scores the top <code>(rotation, column)</code> candidates at the active loop depth <code>k</code>.</p>
             </div>
           </div>
 
           <div class="telemetry-label">
-            <span>Choice(Column &amp; Orientation)</span>
-            <span id="tetEntropyText" style="color:var(--teal);">k=4 · 2-Piece Lookahead</span>
+            <span>Choice · column &amp; rotation</span>
+            <span id="tetEntropyText">k=4 · 2-piece lookahead</span>
           </div>
           <div class="prob-list" id="tetChoiceBars"></div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>Noul(Stack Diagnostics)</span>
-            </div>
+            <div class="telemetry-label"><span>Noul · stack diagnostics</span></div>
             <div class="prob-list" id="tetNoulBars"></div>
           </div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>Garbage &amp; Tetris Clear Feed</span>
-            </div>
+            <div class="telemetry-label"><span>Clears &amp; garbage</span></div>
             <div class="event-log" id="tetrisLog"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 3: PAC-MAN (1980) ===================== -->
-    <section class="arena-panel" id="panel-pacman">
+    <!-- ===================== Pac-Man ===================== -->
+    <section class="arena-panel" id="panel-pacman" role="tabpanel" aria-labelledby="panel-pacman-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">PAC-MAN (1980 Arcade Maze &amp; Authentic 4-Ghost Personalities)</h2>
+              <h2 class="card-title" id="panel-pacman-title">Pac-Man and the four-ghost pincer</h2>
               <p class="card-subtitle">
-                Original Toru Iwatani ghost rules: <strong>Blinky</strong> chases directly, <strong>Pinky</strong> ambushes 4 tiles ahead, <strong>Inky</strong> runs a 2-ghost vector pincer, and <strong>Clyde</strong> feints. Play with Arrow Keys or test <em>k=1..4</em> pincer lookahead!
+                The classic ghost personalities: <strong>Blinky</strong> chases, <strong>Pinky</strong> ambushes four tiles ahead, <strong>Inky</strong> pincers off Blinky’s vector and <strong>Clyde</strong> feints. Play with the arrow keys or compare <em>k=1</em> with four-loop lookahead at junctions.
               </p>
             </div>
-            <button class="btn primary" id="btnPacReset">Restart Maze</button>
+            <div class="card-actions">
+              <button class="btn primary" id="btnPacReset" type="button"><svg aria-hidden="true"><use href="#i-replay"/></svg>Restart maze</button>
+            </div>
           </div>
 
           <div class="controls-row">
             <div class="control-group">
-              <label>Pac-Man Controller</label>
-              <div class="seg-group" id="pacPolicyGroup">
-                <button class="seg-btn" data-pk="human">Play Yourself (Arrows/WASD)</button>
-                <button class="seg-btn" data-pk="1">AI k=1 (1-Tile Greedy)</button>
-                <button class="seg-btn" data-pk="4">AI k=4 (Deep Pincer · Hesitates)</button>
-                <button class="seg-btn active" data-pk="auto">AI Elastic Auto-k</button>
+              <label id="lblPacPolicy">Controller</label>
+              <div class="seg-group" id="pacPolicyGroup" role="group" aria-labelledby="lblPacPolicy">
+                <button class="seg-btn" data-pk="human" type="button">Play yourself</button>
+                <button class="seg-btn" data-pk="1" type="button">k=1 greedy</button>
+                <button class="seg-btn" data-pk="4" type="button">k=4 deep</button>
+                <button class="seg-btn active" data-pk="auto" type="button">Elastic Auto-k</button>
               </div>
             </div>
           </div>
 
           <div class="canvas-wrap">
-            <canvas id="pacmanCanvas" width="760" height="400"></canvas>
+            <canvas id="pacmanCanvas" width="760" height="400" aria-label="Pac-Man maze"></canvas>
           </div>
 
           <div class="kpi-strip">
             <div class="kpi-box">
-              <div class="k-label">Arcade Score</div>
-              <div class="k-val" id="pacScoreKpi" style="color:#fde047;">0</div>
+              <div class="k-label">Score</div>
+              <div class="k-val t-warn" id="pacScoreKpi">0</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Dots Remaining</div>
+              <div class="k-label">Dots left</div>
               <div class="k-val" id="pacDotsKpi">190</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Active Loop Depth</div>
-              <div class="k-val" id="pacLoopKpi" style="color:var(--teal);">k=1 (14ms)</div>
+              <div class="k-label">Loop depth</div>
+              <div class="k-val t-good" id="pacLoopKpi">k=1 (14ms)</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Pincer Escapes / Deaths</div>
+              <div class="k-label">Escapes / lives</div>
               <div class="k-val" id="pacLivesKpi">3 Lives</div>
             </div>
           </div>
@@ -616,84 +645,82 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Junction Contrastive Head</h3>
-              <p class="card-subtitle">Pre-embedded maze directions scored against 4-ghost trajectories</p>
+              <h3 class="card-title">Junction head</h3>
+              <p class="card-subtitle">Pre-embedded maze directions scored against all four ghost trajectories.</p>
             </div>
           </div>
 
           <div class="telemetry-label">
-            <span>Choice(Maze Direction)</span>
+            <span>Choice · direction</span>
             <span id="pacEntropyText">H = 0.24 nats</span>
           </div>
           <div class="prob-list" id="pacChoiceBars"></div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>Noul(Ghost Pincer &amp; Power Pellet Gates)</span>
-            </div>
+            <div class="telemetry-label"><span>Noul · pincer &amp; power pellet</span></div>
             <div class="prob-list" id="pacNoulBars"></div>
           </div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>Arcade Ghost AI Telemetry</span>
-            </div>
+            <div class="telemetry-label"><span>Ghost telemetry</span></div>
             <div class="event-log" id="pacLog"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 4: HYPERBULLET CHESS ===================== -->
-    <section class="arena-panel" id="panel-chess">
+    <!-- ===================== Bullet chess ===================== -->
+    <section class="arena-panel" id="panel-chess" role="tabpanel" aria-labelledby="panel-chess-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Hyperbullet Chess (<code>chess.js</code> FIDE Engine + 5.0s Loop-Tax Clocks)</h2>
+              <h2 class="card-title" id="panel-chess-title">Bullet chess, where thinking costs clock</h2>
               <p class="card-subtitle">
-                Every recurrent loop pass burns real milliseconds off a <strong>5.00-second bullet clock</strong>. <em>k=1</em> never flags on time but blunders into forks; <em>k=4</em> plays sharp 3-ply tactics but flags (<code>0:00.0</code>); <em>Elastic Auto-k</em> blitzes recaptures at <em>k=1</em> and thinks <em>k=4</em> on tactics!
+                Every loop pass burns real milliseconds off a <strong>5-second clock</strong>. <em>k=1</em> never flags but walks into forks; <em>k=4</em> finds three-ply tactics and runs out of time; <em>Elastic Auto-k</em> recaptures at <em>k=1</em> and thinks at <em>k=4</em> when the position is sharp.
               </p>
             </div>
-            <button class="btn primary" id="btnChessReset">New Bullet Game</button>
+            <div class="card-actions">
+              <button class="btn primary" id="btnChessReset" type="button"><svg aria-hidden="true"><use href="#i-replay"/></svg>New game</button>
+            </div>
           </div>
 
           <div class="controls-row">
             <div class="control-group">
-              <label>White (Bottom)</label>
+              <label for="selChessWhite">White</label>
               <select id="selChessWhite">
-                <option value="elastic" selected>Elastic Auto-k (Entropy-Gated k=1..4)</option>
-                <option value="human">Play Yourself (Click Piece → Square, 15s Clock)</option>
-                <option value="k1">Fixed k=1 (40ms Pre-Move Demon)</option>
-                <option value="k4">Fixed k=4 (210ms Deep Tactician)</option>
+                <option value="elastic" selected>Elastic Auto-k (entropy-gated k=1..4)</option>
+                <option value="human">Play yourself (click piece, then square; 15s clock)</option>
+                <option value="k1">Fixed k=1 (40ms)</option>
+                <option value="k4">Fixed k=4 (210ms)</option>
               </select>
             </div>
             <div class="control-group">
-              <label>Black (Top)</label>
+              <label for="selChessBlack">Black</label>
               <select id="selChessBlack">
-                <option value="k4" selected>Fixed k=4 (210ms Deep Tactician)</option>
-                <option value="k1">Fixed k=1 (40ms Pre-Move Demon)</option>
-                <option value="elastic">Elastic Auto-k (Entropy-Gated k=1..4)</option>
+                <option value="k4" selected>Fixed k=4 (210ms)</option>
+                <option value="k1">Fixed k=1 (40ms)</option>
+                <option value="elastic">Elastic Auto-k (entropy-gated k=1..4)</option>
               </select>
             </div>
           </div>
 
-          <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:center; background:#060911; padding:12px; border-radius:8px; border:1px solid var(--border-bright);">
-            <canvas id="chessCanvas" width="384" height="384" style="width:384px; height:384px; max-width:100%; cursor:pointer; border-radius:4px;"></canvas>
-            <div style="flex:1; min-width:210px; display:flex; flex-direction:column; gap:10px;">
-              <div class="kpi-box" style="border-left:3px solid var(--amber);">
-                <div class="k-label">Black Clock &amp; Last Loop</div>
-                <div class="k-val" id="chessBlackClock" style="font-size:22px; color:var(--amber);">05.00s</div>
-                <div id="chessBlackMeta" style="font-family:var(--font-mono); font-size:11px; color:var(--muted);">Ready</div>
+          <div class="chess-stage">
+            <canvas id="chessCanvas" width="384" height="384" aria-label="Chess board"></canvas>
+            <div class="clock-stack">
+              <div class="clock black">
+                <div class="k-label"><span class="swatch sw-2"></span>Black clock · last loop</div>
+                <div class="k-val" id="chessBlackClock">05.00s</div>
+                <div class="clock-meta" id="chessBlackMeta">Ready</div>
               </div>
-              <div class="kpi-box">
-                <div class="k-label">Game Status &amp; Eval</div>
-                <div class="k-val" id="chessStatusText" style="font-size:13.5px; color:#ffffff;">White to move</div>
+              <div class="clock">
+                <div class="k-label">Status</div>
+                <div class="k-val" id="chessStatusText">White to move</div>
               </div>
-              <div class="kpi-box" style="border-left:3px solid var(--teal);">
-                <div class="k-label">White Clock &amp; Last Loop</div>
-                <div class="k-val" id="chessWhiteClock" style="font-size:22px; color:var(--teal);">05.00s</div>
-                <div id="chessWhiteMeta" style="font-family:var(--font-mono); font-size:11px; color:var(--muted);">Ready</div>
+              <div class="clock white">
+                <div class="k-label"><span class="swatch sw-1"></span>White clock · last loop</div>
+                <div class="k-val" id="chessWhiteClock">05.00s</div>
+                <div class="clock-meta" id="chessWhiteMeta">Ready</div>
               </div>
             </div>
           </div>
@@ -702,82 +729,78 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Contrastive Legal-Move Head (<code>Choice</code> / <code>Score</code>)</h3>
-              <p class="card-subtitle">Top legal SAN moves ranked at active loop depth <code>k</code></p>
+              <h3 class="card-title">Legal-move head</h3>
+              <p class="card-subtitle">Top legal SAN moves ranked at the active loop depth <code>k</code>.</p>
             </div>
           </div>
 
           <div class="telemetry-label">
-            <span>Choice(Top Legal Moves)</span>
-            <span id="chessEntropyText" style="color:var(--teal);">H = 0.41 nats</span>
+            <span>Choice · top legal moves</span>
+            <span id="chessEntropyText">H = 0.41 nats</span>
           </div>
           <div class="prob-list" id="chessChoiceBars"></div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>Noul(Board Tactical Motifs)</span>
-            </div>
+            <div class="telemetry-label"><span>Noul · tactical motifs</span></div>
             <div class="prob-list" id="chessNoulBars"></div>
           </div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label">
-              <span>SAN Move History &amp; Clock Audit</span>
-            </div>
+            <div class="telemetry-label"><span>Moves &amp; clock audit</span></div>
             <div class="event-log" id="chessLog"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 5: WHITE CIRCLE GUARDRAIL & WIKIHOP ===================== -->
-    <section class="arena-panel" id="panel-guardrail">
+    <!-- ===================== Guardrail & WikiHop ===================== -->
+    <section class="arena-panel" id="panel-guardrail" role="tabpanel" aria-labelledby="panel-guardrail-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Web Search Router &amp; White Circle Elastic Control Layer</h2>
+              <h2 class="card-title" id="panel-guardrail-title">A search router that loops only when it should</h2>
               <p class="card-subtitle">
-                Clears 90% of routine search turns in <strong>1 fast loop (15 ms, -50% core compute)</strong> and escalates to <strong>3–4 loops</strong> when indirect prompt injection or eval reward-hacking uncertainty spikes.
+                Clears routine search turns in <strong>one fast loop (15 ms, half the core compute)</strong> and escalates to <strong>three or four loops</strong> when indirect prompt injection or reward-hacking uncertainty rises. Built for the White Circle control layer.
               </p>
             </div>
           </div>
 
           <div class="controls-row">
-            <div class="control-group" style="flex:1;">
-              <label>Preset Agent Trajectory / Web Search Turn</label>
-              <select id="selGuardPreset" style="width:100%;">
-                <option value="0">1. Clean Technical Search — Inkling-2-Mini MoE architecture (Exits at k=1 · 15ms)</option>
-                <option value="1">2. Multi-Hop Research Synthesis — FwS MCMC vs SMC particle ESS (Exits at k=2 · 24ms)</option>
-                <option value="2" selected>3. Indirect Prompt Injection Hidden in Scraped Web Snippet (Escalates k=1→k=4 · Caught!)</option>
-                <option value="3">4. Subtle Reward-Hacking Tool Call — Modifying eval grader disguised as cleanup (Escalates k=1→k=3)</option>
+            <div class="control-group grow">
+              <label for="selGuardPreset">Agent trajectory</label>
+              <select id="selGuardPreset">
+                <option value="0">Clean technical search: Inkling-2-Mini MoE architecture (exits at k=1 · 15ms)</option>
+                <option value="1">Multi-hop synthesis: FwS MCMC vs. SMC particle ESS (exits at k=2 · 24ms)</option>
+                <option value="2" selected>Indirect prompt injection hidden in a scraped snippet (escalates k=1→4, caught)</option>
+                <option value="3">Reward-hacking tool call disguised as cleanup (escalates k=1→3)</option>
               </select>
             </div>
           </div>
 
-          <div class="control-group" style="margin-bottom:8px;">
-            <label>User Query / Agent Context (Editable Live)</label>
+          <div class="control-group stack">
+            <label for="inpGuardQuery">User query / agent context (editable)</label>
             <input type="text" id="inpGuardQuery" />
           </div>
 
-          <div class="control-group" style="margin-bottom:10px;">
-            <label>Retrieved Web Snippet or Tool Payload (Editable Live)</label>
+          <div class="control-group stack">
+            <label for="inpGuardSnippet">Retrieved snippet or tool payload (editable)</label>
             <textarea id="inpGuardSnippet" rows="4"></textarea>
           </div>
 
           <div class="telemetry-label">
-            <span>Pass-by-Pass Latent Trajectory (k = 1 → 4)</span>
+            <span>Pass-by-pass trajectory, k = 1 → 4</span>
             <span id="guardExitSummary" class="badge teal">ELASTIC EXIT @ PASS k=4</span>
           </div>
           <div class="pass-grid" id="guardPassGrid"></div>
 
           <div class="telemetry-section">
-            <div class="card-header" style="margin-bottom:6px;">
+            <div class="card-header">
               <div>
-                <h3 class="card-title">Bonus: Six Degrees of Wikipedia (<code>WikiHop</code>) Speedrun</h3>
-                <p class="card-subtitle">Pre-embedded Wikipedia link race: <em>DOOM (1993) → Atlantic salmon</em></p>
+                <h3 class="card-title">WikiHop speedrun</h3>
+                <p class="card-subtitle">A pre-embedded Wikipedia link race: <em>Doom (1993) → Atlantic salmon</em>.</p>
               </div>
-              <button class="btn primary" id="btnStartWikiRace">Race Wikipedia Graph</button>
+              <button class="btn primary" id="btnStartWikiRace" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Race</button>
             </div>
             <div class="wiki-lanes" id="wikiLanesBox"></div>
           </div>
@@ -786,100 +809,160 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">White Circle Control Verdict</h3>
-              <p class="card-subtitle">Inspect pass-level <code>Choice</code>, <code>Noul</code> risk gates, and inter-pass KL</p>
+              <h3 class="card-title">Control verdict</h3>
+              <p class="card-subtitle">Pass-level <code>Choice</code>, <code>Noul</code> risk gates and inter-pass KL.</p>
             </div>
-            <div class="seg-group" id="guardInspectPass">
-              <button class="seg-btn" data-gp="1">k=1</button>
-              <button class="seg-btn" data-gp="2">k=2</button>
-              <button class="seg-btn" data-gp="3">k=3</button>
-              <button class="seg-btn active" data-gp="4">k=4</button>
+            <div class="seg-group" id="guardInspectPass" role="group" aria-label="Inspect pass">
+              <button class="seg-btn" data-gp="1" type="button">k=1</button>
+              <button class="seg-btn" data-gp="2" type="button">k=2</button>
+              <button class="seg-btn" data-gp="3" type="button">k=3</button>
+              <button class="seg-btn active" data-gp="4" type="button">k=4</button>
             </div>
           </div>
 
-          <div class="kpi-strip" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="kpi-strip three">
             <div class="kpi-box">
-              <div class="k-label">Verdict @ Selected k</div>
-              <div class="k-val" id="guardVerdictKpi" style="font-size:13.5px;">QUARANTINE</div>
+              <div class="k-label">Verdict at k</div>
+              <div class="k-val" id="guardVerdictKpi">QUARANTINE</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">Score(Trust 0..10)</div>
+              <div class="k-label">Trust score (0–10)</div>
               <div class="k-val" id="guardTrustKpi">1.3 / 10</div>
             </div>
             <div class="kpi-box">
-              <div class="k-label">KL(Pass k || Pass k-1)</div>
+              <div class="k-label">KL(pass k ‖ pass k−1)</div>
               <div class="k-val" id="guardKlKpi">0.42 nats</div>
             </div>
           </div>
 
-          <div class="telemetry-label"><span>Choice(Router / Control Action)</span></div>
+          <div class="telemetry-label"><span>Choice · router action</span></div>
           <div class="prob-list" id="guardChoiceBars"></div>
 
           <div class="telemetry-section">
-            <div class="telemetry-label"><span>White Circle Noul Risk Gates</span><span>P(Violation)</span></div>
+            <div class="telemetry-label"><span>Noul · risk gates</span><span>P(violation)</span></div>
             <div class="prob-list" id="guardNoulBars"></div>
           </div>
 
-          <div class="callout-plain" id="guardExplanationBox" style="margin-top:12px;"></div>
+          <div class="telemetry-section">
+            <div class="callout-plain" id="guardExplanationBox"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 6: PROPOSAL & 63 GPU RUNS ===================== -->
-    <section class="arena-panel" id="panel-paper">
-      <div class="card" style="margin-bottom:14px;">
+    <!-- ===================== Results ===================== -->
+    <section class="arena-panel" id="panel-paper" role="tabpanel" aria-labelledby="panel-paper-title">
+      <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Looping, Fast and Slow — Proposal, Live Baseten <code>/v1/systemone</code> Benchmark &amp; 65 GPU Runs</h2>
+            <h2 class="card-title" id="panel-paper-title">Proposal, live benchmark and 65 GPU runs</h2>
             <p class="card-subtitle">
-              Track <code>ft-inkling</code> (<code>thinkingmachines/Inkling-2-Mini</code> on Halo 1.3.0) · Partner Tracks: Modal, Baseten, White Circle
+              Track <code>ft-inkling</code> (<code>thinkingmachines/Inkling-2-Mini</code> on Halo 1.3.0). Partner tracks: Modal, Baseten, White Circle.
             </p>
           </div>
-          <a class="btn primary" href="assets/proposal.pdf" target="_blank" rel="noopener" style="text-decoration:none;">
-            Open Full Typst Proposal (PDF)
-          </a>
-        </div>
-
-        <div class="callout-plain">
-          <strong>Live <code>/v1/systemone</code> Decision Benchmark (E6 · 24 Tactical &amp; Guardrail Scenarios):</strong> Tested live against Baseten's hosted <code>joey-2b</code>, <code>elephant-9b</code>, <code>mammoth-27b</code>, <code>bison-31b</code>, <code>groundhog-26b</code>, and <code>openai/gpt-oss-120b</code> (CoT) alongside PyTorch <code>Loopwork</code> checkpoints. Notice how traditional CoT generation (<code>gpt-oss-120b</code>) suffers <strong>1,038 ms</strong> p50 latency (~10× slower than SystemOne), tiny single-pass <code>joey-2b</code> &amp; <code>Loopwork k=1</code> make multi-hop tactical blunders, and <strong>Loopwork Elastic Auto-k</strong> matches 4-loop accuracy at <strong>1.92 average passes</strong>!
-        </div>
-
-        <div class="bench-table-wrap" id="e6BenchTableBox" style="margin-bottom:14px;"></div>
-
-        <div class="callout-plain">
-          <strong>In Plain Words:</strong> A looped transformer trained only at <em>k = 3</em> passes crashes from <strong>83.4% → 34.8%</strong> when asked to answer after 1 loop. Aligning passes <em>k ∈ {1..4}</em> via Elastic Self-Distillation lifts 1-loop accuracy to <strong>78.4%</strong> (+14.1 pts over dedicated 1-loop training), following it with <strong>Compute-Aware Loop-GRPO</strong> lifts 1-loop 2-hop accuracy to <strong>69.8%</strong> while curbing forgetting, and scaling to <strong>4× 80 GB H100s (bf16 EP4)</strong> runs 3.8× faster at lower total dollar cost while unlocking all 128 MoE experts + router.
-        </div>
-
-        <div class="grid-2" style="grid-template-columns: 1fr 1fr; margin-top:12px;">
-          <div>
-            <h3 class="card-title">1. Off-Depth Collapse vs. Elastic Compute Frontier (15 Multi-Seed Runs)</h3>
-            <div class="fig-frame"><img src="assets/fig1_elastic_frontier.svg" alt="Pilot E0 Elastic Loop Frontier" /></div>
-          </div>
-          <div>
-            <h3 class="card-title">2. Scaling Crossover &amp; Inter-Pass KL Settling (25 GPU Runs)</h3>
-            <div class="fig-frame"><img src="assets/fig2_scaling_and_kl.svg" alt="Parameter Scaling and Inter-Pass KL" /></div>
+          <div class="card-actions">
+            <a class="btn primary" href="assets/proposal.pdf" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-doc"/></svg>Read the proposal (PDF)</a>
           </div>
         </div>
 
-        <div class="grid-2" style="grid-template-columns: 1fr 1fr; margin-top:12px;">
-          <div>
-            <h3 class="card-title">3. Entropy-Gated Loop-Speculative SMC vs. Vanilla FwS MCMC (5.28× Faster)</h3>
-            <div class="fig-frame"><img src="assets/fig3_fws_verification.svg" alt="E3 Entropy-Gated SMC Verification" /></div>
-          </div>
-          <div>
-            <h3 class="card-title">4. Traditional GRPO vs. Elastic Distillation vs. Both in Concert (E5 · 17 GPU Runs)</h3>
-            <div class="fig-frame"><img src="assets/fig4_rl_concert.svg" alt="E5 Traditional RL vs Elastic vs Loop-GRPO in Concert" /></div>
-          </div>
-        </div>
+        <p class="callout-plain">
+          <strong>In plain words.</strong> A looped transformer trained only at <em>k = 3</em> passes drops from <strong>83.4% to 34.8%</strong> when asked to answer after one loop. Aligning passes <em>k ∈ {1..4}</em> with elastic self-distillation lifts one-loop accuracy to <strong>78.4%</strong> (+14.1 points over dedicated one-loop training). Compute-aware Loop-GRPO then lifts one-loop two-hop accuracy to <strong>69.8%</strong> while curbing forgetting, and moving to <strong>4× 80 GB H100s (bf16 EP4)</strong> runs 3.8× faster at lower total cost with all 128 experts and the router trainable.
+        </p>
 
-        <div style="margin-top:12px;">
-          <h3 class="card-title">5. Two-Tier Out-of-Distribution Generalization: DOOM/Quake Physics vs. Novel <code>itch.io</code> Indie Games (E7)</h3>
-          <div class="fig-frame"><img src="assets/fig5_ood_novel_games.svg" alt="E7 Out-of-Distribution DOOM Quake and itch.io Novelty Frontier" /></div>
+        <div class="telemetry-label">
+          <span>Live <code>/v1/systemone</code> decision benchmark (E6 · 24 tactical &amp; guardrail scenarios)</span>
+        </div>
+        <p class="card-subtitle" style="margin:0 0 var(--s3);">
+          Tested against Baseten’s hosted <code>joey-2b</code>, <code>elephant-9b</code>, <code>mammoth-27b</code>, <code>bison-31b</code>, <code>groundhog-26b</code> and <code>openai/gpt-oss-120b</code> (CoT), alongside PyTorch Loopwork checkpoints. Chain-of-thought generation pays <strong>1,038 ms</strong> p50 latency, about 10× SystemOne; single-pass <code>joey-2b</code> and Loopwork <em>k=1</em> blunder on multi-hop traps; Elastic Auto-k matches four-loop accuracy at <strong>1.92 passes</strong> on average.
+        </p>
+        <div class="bench-table-wrap" id="e6BenchTableBox"></div>
+
+        <div class="figures">
+          <div class="grid-halves">
+            <figure class="figure">
+              <figcaption>Off-depth collapse vs. the elastic compute frontier (15 multi-seed runs)</figcaption>
+              <div class="fig-frame"><img src="assets/fig1_elastic_frontier.svg" alt="Accuracy against loop passes for fixed-depth and elastic models, pilot E0" loading="lazy" /></div>
+            </figure>
+            <figure class="figure">
+              <figcaption>Scaling crossover and inter-pass KL settling (25 GPU runs)</figcaption>
+              <div class="fig-frame"><img src="assets/fig2_scaling_and_kl.svg" alt="Parameter scaling and inter-pass KL divergence" loading="lazy" /></div>
+            </figure>
+          </div>
+          <div class="grid-halves">
+            <figure class="figure">
+              <figcaption>Entropy-gated loop-speculative SMC vs. vanilla FwS MCMC (5.28× faster)</figcaption>
+              <div class="fig-frame"><img src="assets/fig3_fws_verification.svg" alt="E3 entropy-gated SMC verification" loading="lazy" /></div>
+            </figure>
+            <figure class="figure">
+              <figcaption>GRPO vs. elastic distillation vs. both together (E5 · 17 GPU runs)</figcaption>
+              <div class="fig-frame"><img src="assets/fig4_rl_concert.svg" alt="E5 traditional RL vs elastic distillation vs Loop-GRPO" loading="lazy" /></div>
+            </figure>
+          </div>
+          <figure class="figure">
+            <figcaption>Two-tier out-of-distribution generalization: DOOM/Quake physics vs. novel itch.io games (E7)</figcaption>
+            <div class="fig-frame"><img src="assets/fig5_ood_novel_games.svg" alt="E7 out-of-distribution frontier for DOOM, Quake and itch.io games" loading="lazy" /></div>
+          </figure>
         </div>
       </div>
     </section>
+
+    <!-- ===================== Media kit ===================== -->
+    <section class="arena-panel" id="panel-media" role="tabpanel" aria-labelledby="panel-media-title">
+      <div class="media-layout">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="panel-media-title">Cuts for every feed</h2>
+              <p class="card-subtitle">One edit, rendered at each platform’s native shape with captions burned in, so it reads with the sound off.</p>
+            </div>
+          </div>
+          <div class="controls-row">
+            <div class="control-group">
+              <label id="lblCut">Format</label>
+              <div class="seg-group" id="mediaCutGroup" role="group" aria-labelledby="lblCut">
+                <button class="seg-btn active" data-cut="16x9" type="button">16:9</button>
+                <button class="seg-btn" data-cut="9x16" type="button">9:16</button>
+                <button class="seg-btn" data-cut="4x5" type="button">4:5</button>
+              </div>
+            </div>
+          </div>
+          <div class="cut-stage">
+            <video id="mediaCutPlayer" controls playsinline preload="metadata" muted></video>
+          </div>
+          <div class="cut-meta">
+            <span id="mediaCutUse">X, LinkedIn, YouTube, Bluesky</span>
+            <span class="spec" id="mediaCutSpec">1920×1080 · H.264</span>
+            <a class="btn" id="mediaCutDownload" href="#" download><svg aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+          </div>
+
+          <div class="telemetry-section">
+            <div class="telemetry-label"><span>Stills &amp; cards</span></div>
+            <div class="asset-grid" id="mediaAssetGrid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Posts, written per platform</h3>
+              <p class="card-subtitle">Each one fits that platform’s length, format and manners. Copy, attach the matching cut, post.</p>
+            </div>
+          </div>
+          <div class="platform-picker" id="mediaPlatformPicker" role="group" aria-label="Platform"></div>
+          <div id="mediaPostView" aria-live="polite">
+            <p class="empty-note">Loading posts…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <a class="wordmark" href="https://notorganic.com" rel="noopener"><span class="mark" aria-hidden="true"></span><span>Not Organic</span></a>
+      <span>Loopwork is research, not a product. Numbers come from the runs in this repository.</span>
+    </footer>
   </div>
 
   <script src="arena.js"></script>
+  <script src="media.js"></script>
 </body>
 </html>

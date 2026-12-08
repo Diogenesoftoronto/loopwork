@@ -282,7 +282,7 @@ function renderRunRow(r, isSelected, isExpanded) {
         <input type="checkbox" class="run-select-cb" data-dir="${escHtml(r.dir_name)}" ${isSelected ? "checked" : ""} ${!r.has_metrics ? "disabled title='No metrics.jsonl'" : ""} />
       </td>
       <td><span class="status-pill ${escHtml(r.status)}"><span class="dot"></span>${escHtml(r.status)}</span></td>
-      <td><span class="exp-badge">${escHtml(r.experiment)}</span> <span class="muted mono" style="font-size:10.5px">${escHtml(r.kind)}</span></td>
+      <td><span class="exp-badge">${escHtml(r.experiment)}</span> <span class="run-kind">${escHtml(r.kind)}</span></td>
       <td>
         <div class="run-id-cell" data-dir="${escHtml(r.dir_name)}" title="Click to inspect config & latest scalars">
           ${isExpanded ? "▾" : "▸"} ${escHtml(r.run_id)}
