@@ -65,6 +65,8 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
     assert (synced / "paper" / "main.typ").is_file()
     assert (synced / "space" / "index.html").is_file()
     assert (synced / "space" / "arena.js").is_file()
+    assert (synced / "space" / "vendor" / "doom.wasm").is_file()
+    assert (synced / "space" / "vendor" / "chess.min.js").is_file()
 
 
 def test_sync_rejects_secrets_and_oversized_files(tmp_path: Path) -> None:
@@ -107,7 +109,10 @@ def test_space_live_clm_engine_and_http_endpoints() -> None:
             assert status_data["ok"] is True
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as resp:
             html = resp.read().decode()
-            assert "Loopwork Arena" in html
+            assert "Loopwork Nostalgia Arcade" in html
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/vendor/doom.wasm", timeout=5) as resp:
+            assert resp.headers.get("Content-Type") == "application/wasm"
+            assert int(resp.headers.get("Content-Length", "0")) > 5_000_000
     finally:
         srv.shutdown()
         srv.server_close()

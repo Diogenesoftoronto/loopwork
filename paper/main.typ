@@ -333,37 +333,37 @@ Fast ML competitions carry the exact same risk: a chart can look exciting becaus
   ],
 ) <tab:deadfish>
 
-= The Interactive HuggingFace Space: Watching Loops Fight Latency Live
+= The Interactive HuggingFace Space: Real Nostalgic Classics vs. Loop Latency
 
-Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 20 milliseconds of loop time for a smarter decision matters. Taking inspiration from TypeSafe's real-time *Jev Doom Demo* @typesafe2026jev, we built an interactive *Loopwork Arena HuggingFace Space* (`space/`) with four visual environments specifically designed to put *thinking depth ($k$) vs. wall-clock reaction latency* to the test:
+Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 25 milliseconds of loop time for a smarter decision matters. Rather than inventing synthetic toy games nobody has played before, we built the *Loopwork Nostalgia Arcade* (`space/`) around *four iconic classics everyone already knows*—including *actual 1993 DOOM in WebAssembly*—plus our White Circle web-search guardrail and Wikipedia speedrun:
 
 #grid(
   columns: (1fr, 1fr),
   column-gutter: 11pt,
   row-gutter: 10pt,
-  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-teal, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-teal)[1. LoopFighter: Latency vs. Depth Duel]
-    #v(3pt)
-    #set text(size: 8.7pt)
-    Pit *$k=1$ Reflex* (18 ms cooldown), *$k=4$ Deep Taktik* (48 ms cooldown), *Elastic Auto-$k$*, or a human player against each other in a live 2D tactical fighting game. At point-blank range, $k=4$ gets jabbed _while still looping_; against 2-step feints and traps, $k=1$ bites on the fake. Elastic Auto-$k$ exits at $k=1$ on obvious jabs and loops to $k=4$ on feints—winning the matchup.
-  ],
   block(width: 100%, fill: c-surface, stroke: 0.6pt + c-verm, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-verm)[2. System-1 Corridor ("Doom" Telemetry HUD)]
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-verm)[1. Real 1993 DOOM (`linuxdoom-1.10` WASM)]
     #v(3pt)
     #set text(size: 8.7pt)
-    A pseudo-3D raycasted corridor & tactical radar running at 10+ Hz. Structured state (projectiles, cover, ammo, line-of-sight) feeds the Contrastive Head, driving live `Choice` action bars, a `Noul` ambush detector, and a `Score` threat meter—zero text tokens generated.
+    Boots id Software's actual GPLv2 C engine + unmodified Shareware Episode 1 (`doom1.wad`, _E1M1 Hangar_) at 35 Hz in the browser. A TypeSafe *Jev*-style 12 Hz Contrastive Co-Pilot reads live WASM RAM (`players[0]` health, armor, ammo, X/Y) + viewport threat sectors to drive `Choice`, `Noul`, and `Score` hardware inputs—or hands keyboard control to you at any instant.
+  ],
+  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-teal, radius: 4pt, inset: 9.5pt)[
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-teal)[2. 1989 TETRIS Versus (Link-Cable Battle)]
+    #v(3pt)
+    #set text(size: 8.7pt)
+    Side-by-side 10×20 7-bag SRS Versus Tetris where gravity falls _while_ the model loops. At safe stack heights, $k=4$ plans 2-piece *4-Line TETRIS!* clears (+4 garbage rows onto $k=1$); at Level 15+ killscreen gravity, $k=4$ locks mid-loop while *Elastic Auto-$k$* drops to $k=1$ survival skimming (playable by humans!).
   ],
   block(width: 100%, fill: c-surface, stroke: 0.6pt + c-indigo, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-indigo)[3. WikiHop Speedrun (Six Degrees of Wikipedia)]
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-indigo)[3. 1980 Arcade PAC-MAN (4-Ghost Pincers)]
     #v(3pt)
     #set text(size: 8.7pt)
-    Race $k=1$ vs. $k=3$ vs. Elastic from a start Wikipedia article to a distant target concept against a live wall-clock timer. Outgoing links are pre-embedded as contrastive actions; $k=1$ clicks fast on surface word overlap and hits dead ends, while extra loops spot 2-hop conceptual bridges.
+    Authentic Toru Iwatani 4-ghost rules (*Blinky* direct chase, *Pinky* 4-tile front ambush, *Inky* 2-ghost vector pincer, *Clyde* feint). Shallow $k=1$ greedy reflexes walk into Pinky + Inky pincers; *Elastic Auto-$k$* zips down open halls at $k=1$ and runs 4-loop pincer lookahead at intersections.
   ],
   block(width: 100%, fill: c-surface, stroke: 0.6pt + c-crimson, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-crimson)[4. Web Search & White Circle Guardrail Router]
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-crimson)[4. Hyperbullet Chess + White Circle & WikiHop]
     #v(3pt)
     #set text(size: 8.7pt)
-    Streams live web-research tool calls alongside subtle indirect prompt injections retrieved from scraped pages. Shows how a White Circle-style guardrail using Elastic Mini clears clean search results in 1 fast loop while escalating suspicious multi-hop payloads to 4 loops.
+    Full FIDE Chess (`chess.js`) with a ruthless *5.00s bullet clock* where every loop pass burns real clock time ($k=1$ blunders into forks; $k=4$ flags at `0:00.0`; *Elastic Auto-$k$* blitzes recaptures at $k=1$ and loops on tactics)—paired with our *White Circle prompt-injection shield* and *Six Degrees of Wikipedia* race.
   ],
 )
 

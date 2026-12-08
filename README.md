@@ -13,13 +13,14 @@ Competition repository for the **White Circle Halo Competition**:
 - **Plain-English Research Proposal (Typst + PDF):**
   - Source: [`paper/main.typ`](paper/main.typ) & [`paper/template.typ`](paper/template.typ)
   - Compiled PDF: [`paper/proposal.pdf`](paper/proposal.pdf) (regenerate anytime with `just paper`)
-- **Interactive HuggingFace Space (`space/`):**
+- **Interactive HuggingFace Space — Loopwork Nostalgia Arcade (`space/`):**
   - Launch locally with live PyTorch `ContrastiveDecisionHead`: `just space` (or `uv run loopwork space --port 7860`)
-  - Deployable directly as a zero-cold-start HuggingFace Space (`space/README.md`, `space/index.html`, `space/arena.js`, `space/app.py`):
-    1. **LoopFighter Duel** — 60 FPS tactical fighting game pitting `Fixed k=1` (16 ms reflex) vs. `Fixed k=4` (64 ms deep read) vs. `Elastic Auto-k` vs. Human player.
-    2. **System-1 Corridor** — TypeSafe *Jev*-inspired 12 Hz 3D corridor & radar driving `Choice`, `Noul`, and `Score` probability bars with zero generated tokens.
-    3. **WikiHop Speedrun** — Six Degrees of Wikipedia wall-clock race over pre-embedded link vectors.
-    4. **Web Search & White Circle Guardrail Router** — 1-loop fast clearance on clean turns (`-50%` core compute) with automatic 4-loop escalation on indirect prompt injections and reward-hacking attempts.
+  - Deployable directly as a zero-cold-start HuggingFace Space (`space/README.md`, `space/index.html`, `space/arena.js`, `space/vendor/doom.wasm`, `space/app.py`):
+    1. **Real 1993 DOOM (`linuxdoom-1.10` WASM + Shareware `doom1.wad`)** — Play E1M1 Hangar in your browser or engage the TypeSafe *Jev*-style 12 Hz Looped Contrastive Autopilot reading live WASM RAM (`players[0]`) + sector threat heat with zero generated tokens.
+    2. **1989 TETRIS Versus Battle** — 2-player 7-bag SRS Link-Cable Garbage Duel where continuous gravity runs while `k=1` vs. `k=4` vs. `Elastic Auto-k` (or Human player!) think.
+    3. **1980 Arcade PAC-MAN** — Authentic Blinky / Pinky / Inky / Clyde target-tile personalities testing 1-loop reflexes vs. 4-loop pincer lookahead at intersections.
+    4. **Hyperbullet Chess (`chess.js` FIDE Engine + 5.0s Clocks)** — Every recurrent loop pass burns real milliseconds off a 5-second bullet chess clock.
+    5. **White Circle Search Guardrail + Six Degrees of Wikipedia (`WikiHop`)** — 1-loop fast clearance on clean turns (`-50%` core compute) with automatic 4-loop escalation on indirect prompt injections.
 - **Live Experiment & Dead-Fish Dashboard (`src/loopwork/dashboard/`):**
   - `just dash` (`http://127.0.0.1:8765`) — tails `runs/*/metrics.jsonl` and flags any treatment overlapping its negative control's 95% bootstrap CI.
 

@@ -168,6 +168,8 @@ def make_handler(engine: LiveCLMEngine, static_dir: Path = SPACE_DIR) -> type[Ba
                 return
 
             mime, _ = mimetypes.guess_type(str(target))
+            if target.suffix == ".wasm":
+                mime = "application/wasm"
             data = target.read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", mime or "application/octet-stream")
