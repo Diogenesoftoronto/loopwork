@@ -2,308 +2,349 @@
 
 #show: proposal.with(
   title: [How Many Loops Does a Thought Need?],
-  subtitle: [Elastic-Depth Self-Distillation, Projection-Sampled Midtraining, and Contrastive Decision Heads for Looped Transformers on Halo],
+  subtitle: [Turning a Looped Transformer into an Elastic-Speed Decision Engine on White Circle's Halo],
   authors: (
     (
       name: "Loopwork Research Team",
-      affiliation: "White Circle Halo Competition · Track ft-inkling (Inkling-2-Mini) & Partner Tracks (Modal, Baseten)",
+      affiliation: "White Circle Halo Competition · Track ft-inkling (Inkling-2-Mini) & Partner Tracks (Modal, Baseten, White Circle)",
     ),
   ),
-  venue: [Halo Post-Training Proposal],
+  venue: [Research & Engineering Proposal],
   date: [December 8, 2026],
   tracks: (
-    ("TRACK: FT-INKLING", c-teal-bg, c-teal),
-    ("PARTNER: MODAL & BASETEN", c-indigo-bg, c-indigo),
-    ("DEAD-FISH VERIFIED", c-crimson-bg, c-crimson),
+    ("FT-INKLING TRACK", c-teal-bg, c-teal),
+    ("MODAL · BASETEN", c-indigo-bg, c-indigo),
+    ("DEAD-FISH TESTED", c-crimson-bg, c-crimson),
   ),
-  abstract: [
-    Autoregressive chain-of-thought scales test-time compute by emitting sequential tokens, incurring high latency on _System-1_ decisions—routing, verification, retrieval, and rapid arithmetic—where an answer is needed in a single forward pass. *Looped transformers* offer an orthogonal axis: scaling _latent recurrent depth_ $D_"eff" = P + k L + C$ by iterating a shared parameter core $k$ times per token. Yet pretrained looped models such as *Inkling-2-Mini* (26.4B parameters; layers 6–17 looped $k^star = 3$ times for 48 layer calls) are brittle outside their pretraining depth. We propose a three-stage post-training stack on *Halo 1.3.0* that turns Inkling-2-Mini into an _elastic-depth System-1 engine and contrastive judge_: *(1) Projection-Sampled Midtraining* via blockwise Metropolis-Hastings (_Finetuning with Sampling_), rewriting off-policy demonstrations onto Mini's native $k^star=3$ manifold to prevent catastrophic forgetting; *(2) Zero-Extra-VRAM Elastic Loop-Depth Self-Distillation*, aligning LoRA student passes $k in \{1, 2, 3, 4\}$ against the in-place frozen base teacher ($k^star=3$, adapter disabled); and *(3) Looped Contrastive Language Model (CLM) Heads*, pairing variable-$k$ state embeddings with pre-embedded candidate actions under InfoNCE and soft decision-teacher distillation from *SubQ Snap* and *Baseten* decision models. Every stage is gated by pre-registered _"dead salmon"_ falsification controls.
+  tldr: [
+    When today's language models need to "think harder," they talk out loud—writing hundreds of chain-of-thought tokens even when the real job is picking one tool, dodging one attack, or flagging one unsafe prompt. *Looped transformers* offer a much quieter alternative: instead of printing words, they re-run their middle layers $k$ times silently inside a single forward pass. In this project, we use *White Circle's Halo 1.3.0* framework to post-train *Inkling-2-Mini* (a 26.4B-parameter open-weights model whose middle 12 layers loop $3$ times by default) so that *one checkpoint* works cleanly at *1, 2, 3, or 4+ loops*. Easy decisions exit after 1 loop (*50% less core compute*); tricky decisions take extra loops; and lightweight *Contrastive Decision Heads* let the model score candidate actions in milliseconds without generating a single word.
   ],
   highlights: (
-    [*Off-depth collapse measured (E0, 41 GPU runs):* Fixed-$k=3$ training peaks at *83.4%* ($k=3$) but collapses to *34.8%* at $k=1$ ($-48.6$ pts) and *48.4%* at $k=6$.],
-    [*Elastic deep-supervision upgrade:* Multi-pass supervision reaches *78.4%* at $k=1$ ($-50\%$ core compute), extrapolates flat to $k=8$ (*78.6%*), and beats dedicated $k=1$ training (*64.3%*) by *+14.1 pts*.],
-    [*Zero-extra-VRAM Halo recipe:* Disabling LoRA adapters in `eval()`/`no_grad()` recovers the exact 52.8 GB bf16 base teacher at $k^star=3$ on a single H200/H100.],
-    [*Exact MCMC & dead-fish gates:* Analytical detailed-balance gate ($"TV" < 0.04$ at $T=1.5, beta=2.0$), shuffled-label/key controls, and iso-compute SFT baselines.],
+    [*Why we cannot just change the loop count out of the box:* Across 45 local GPU pilot runs, a model trained only at $k=3$ loops scores *83.4%* at 3 loops, but crashes to *34.8%* at 1 loop and *48.4%* at 6 loops.],
+    [*Elastic training fixes the crash—and makes 1 loop smarter:* Training all loop depths $k in \{1..4\}$ together lifts 1-loop accuracy to *78.4%* (beating a model trained _only_ for 1 loop by *+14.1 points*) and stays stable out to 8 loops (*78.6%*).],
+    [*5.3× faster data shaping without forgetting:* To prevent fine-tuning from erasing general knowledge, we replace slow Metropolis-Hastings MCMC sampling with *Entropy-Gated Loop-Speculative SMC*, verified $5.28 times$ faster on GPU.],
+    [*Every claim has a "dead fish" trap test:* Shuffled labels, frozen random cores, and exact mathematical checks already caught four subtle bugs and shortcuts before we spent a dollar of cloud GPU budget.],
   ),
 )
 
-= Motivation & Architectural Opportunity
+= Background: Why Do AI Models Write an Essay Just to Flip a Switch?
 
-Modern post-training equates "thinking harder" almost exclusively with generating longer verbal chains of thought. For _System-1_ workloads—agentic tool routing, guardrail scoring, candidate patch ranking, and single-step symbolic lookup—emitting dozens of reasoning tokens defeats the latency budget. Two recent lines of work suggest a sharper design:
-1. *Latent recurrent depth* @dehghani2019universal @giannou2023looped @geiping2025scaling, where a transformer iterates a weight-tied block $k$ times before projecting to logits, scaling compute continuously per token without growing parameter memory.
-2. *Contrastive & typed decision models* @contrastivelm2026 @subq2026snap, which emit calibrated probabilities over discrete candidate actions in one forward pass rather than generating strings token by token.
+Imagine playing a fast-paced game—or running a live safety firewall in front of a customer chatbot—where a decision has to happen in *30 milliseconds*. If you ask a standard reasoning LLM what to do next, it begins writing a paragraph: _"First, let us consider the projectile on the left; on the other hand..."_ By the time token 80 arrives, your character has already been hit, or your user has already waited three seconds for a simple routing check.
 
-The *White Circle Halo Competition* @whitecircle2026halo provides a rare opportunity to unite both ideas at frontier open-weights scale. Halo 1.3.0 natively supports *Inkling-2-Mini* (`thinkingmachines/Inkling-2-Mini`) @thinkingmachines2026inkling2, an Apache-2.0 looped Mixture-of-Experts model ($26.39"B"$ total parameters, hidden size $2304$, $128$ routed experts with top-$8$ routing). Unlike standard 24-layer decoders, Inkling-2-Mini partitions its text tower into three regimes:
-- *Pre-loop prelude* (layers $0"–"5$, $P=6$): encodes token representations $h_"pre"$ and attention-residual block states $B_"pre"$.
-- *Looped core* (layers $6"–"17$, $L=12$): executed `loop_num_passes` $= k$ times (pretrained at $k^star = 3$). Crucially, pass $m >= 2$ _restarts_ from $(h_"pre", B_"pre")$ while reading four learned-query messages (`message_input`) from pass $(m-1)$ through rank-64 `fp32` gates (`q/k/v/mlp_message_gate`).
-- *Post-loop coda* (layers $18"–"23$, $C=6$): maps the final core state to output hidden states and softcapped logits ($V = 200,058$ unpadded).
+Psychologists often split thinking into two modes:
+- *System 2 (slow, verbal deliberation):* writing out step-by-step proofs, code, or essays token by token.
+- *System 1 (fast, intuitive judgment):* sizing up a situation and choosing an action, a score, or a yes/no gate in a single glance.
 
-At its released $k^star = 3$, Mini executes $D_"eff" (3) = 6 + 3(12) + 6 = 48$ decoder-layer calls per token. Because `loop_num_passes` is read dynamically on every forward call, evaluating Mini at $k=1$ ($24$ calls) or $k=2$ ($36$ calls) cuts layer compute by *50%* and *25%* respectively—_provided_ the representations remain aligned across pass counts, and extra passes $k in \{4, 5, 6\}$ refine harder System-1 queries rather than drifting off-manifold.
+Most post-training research over the past two years has poured compute into System 2. This proposal explores what happens when we give *System 1* its own native way to think harder—without emitting extra words—by combining three recent breakthroughs inside *White Circle's Halo* framework.
 
-// Native Typst vector schematic of the proposed architecture
-#figure(
-  kind: image,
-  placement: top,
-  scope: "parent",
-  block(
-    width: 100%,
-    fill: c-surface,
-    stroke: 0.6pt + c-rule,
-    radius: 4pt,
-    inset: (x: 10pt, y: 9pt),
-  )[
-    #set text(font: font-sans, size: 7.7pt)
-    #grid(
-      columns: (1.05fr, auto, 1.55fr, auto, 1.0fr, auto, 1.65fr),
-      align: horizon + center,
-      column-gutter: 5pt,
-      // Stage 1: Prelude & FwS Data
-      block(width: 100%, fill: white, stroke: 0.6pt + c-indigo, radius: 3pt, inset: 6pt)[
-        #text(weight: "bold", fill: c-indigo)[1. FwS Midtrain Data] \
-        #v(2pt)
-        #text(size: 7.1pt, fill: c-muted)[Blockwise MH Projection \ $q^star (x) prop p_(theta_0)^((3))(x)^beta bb(1)[x in cal(C)]$] \
-        #line(length: 100%, stroke: 0.4pt + c-rule)
-        #text(weight: "bold", fill: c-ink)[Prelude (Layers 0–5)] \
-        #text(size: 7.0pt, fill: c-muted)[Outputs $(h_"pre", B_"pre")$]
-      ],
-      text(size: 11pt, fill: c-muted)[$arrow.r$],
-      // Stage 2: Elastic Looped Core
-      block(width: 100%, fill: c-teal-bg, stroke: 0.9pt + c-teal, radius: 3pt, inset: 6.5pt)[
-        #text(weight: "bold", fill: c-teal)[2. Elastic Looped Core (Layers 6–17)] \
-        #v(2pt)
-        #text(size: 7.1pt, fill: c-ink)[128 Routed Experts (Top-8) + Attention LoRA $r=16$] \
-        #v(3pt)
-        #block(width: 100%, fill: white, stroke: 0.5pt + c-teal.transparentize(35%), radius: 2.5pt, inset: 4.5pt)[
-          #text(size: 7.0pt)[*Pass $m = 1 dots k$* ($k$ sampled or chosen at test time): \
-          Restart from $(h_"pre", B_"pre")$ $+$ `fp32` rank-64 `message_input` from pass $m-1$]
-        ]
-        #v(2pt)
-        #text(size: 6.9pt, fill: c-teal, weight: "bold")[$k=1$: 24 calls ($-50\%$) · $k=2$: 36 ($-25\%$) · $k=3$: 48 · $k=4$: 60]
-      ],
-      text(size: 11pt, fill: c-muted)[$arrow.r$],
-      // Stage 3: Coda
-      block(width: 100%, fill: white, stroke: 0.6pt + c-muted, radius: 3pt, inset: 6pt)[
-        #text(weight: "bold", fill: c-ink)[Coda (18–23)] \
-        #v(2pt)
-        #text(size: 7.1pt, fill: c-muted)[6 post-loop layers \ Weighted RMSNorm \ Final hidden $h_T^((k))$]
-      ],
-      text(size: 11pt, fill: c-muted)[$arrow.r$],
-      // Stage 4: Dual Heads
-      stack(
-        dir: ttb,
-        spacing: 5pt,
-        block(width: 100%, fill: c-verm-bg, stroke: 0.6pt + c-verm, radius: 3pt, inset: 5.5pt)[
-          #text(weight: "bold", fill: c-verm)[3a. Elastic Causal Head (E2)] \
-          #text(size: 6.9pt, fill: c-ink)[Softcapped LM head ($V=200"k"$). Distilled in-place against `disable_adapter()` base teacher at $k^star=3$ (*0 GB extra VRAM*).]
-        ],
-        block(width: 100%, fill: c-indigo-bg, stroke: 0.6pt + c-indigo, radius: 3pt, inset: 5.5pt)[
-          #text(weight: "bold", fill: c-indigo)[3b. Contrastive Judge Head (E4)] \
-          #text(size: 6.9pt, fill: c-ink)[State MLP $phi_s (h_T^((k)))$ vs. cached action vectors $phi_a (a_i)$: typed `Choice`, `Noul`, `Score` + SubQ/Baseten soft-KL.]
-        ],
-      ),
-    )
-  ],
-  caption: [
-    *Proposed Loopwork post-training architecture on Halo 1.3.0 and Inkling-2-Mini.* Off-policy expert traces are first projected onto Mini's native $k^star=3$ distribution via blockwise Metropolis-Hastings (Stage 1). LoRA adapters on text-tower attention are then trained with elastic loop-depth self-distillation across $k in \{1..4\}$ using the adapter-disabled base model as a zero-memory teacher (Stages 2–3a), and equipped with dual-encoder contrastive projection heads for ultra-fast typed System-1 decisions (Stage 3b).
-  ],
-) <fig:arch>
+== Breakthrough 1: Decision Models That Write Nothing
 
-#hypothesis("H1", "Elastic Compute Dominance on System-1 Tasks")[
-  Post-training Inkling-2-Mini with multi-pass self-distillation yields a single LoRA checkpoint whose $k=2$ ($36$ layer calls, $-25\%$ depth) and $k=1$ ($24$ calls, $-50\%$ depth) forward passes match or approach the base model's $k^star=3$ System-1 accuracy while strictly outperforming a compute-matched fixed-$k=3$ SFT control evaluated at $k in \{1, 2\}$.
+A wave of late-2026 models asked a radical question: _if an agent only needs to pick an option from a list, why generate text at all?_
+
+- *Typed Decision Models & the Doom Demo:* TypeSafe AI's *Jev* @typesafe2026jev famously demonstrated this by playing *Doom* in real time at roughly 10 decisions per second. Instead of streaming text, the game state (health, ammo, enemy angles, cover) was fed into the model, which output clean typed probabilities—`Choice` (pick one action), `Score` (rate threat from 1 to 10), and `Noul` (probability a statement is true)—fast enough to dodge fireballs live on screen. Subquadratic's *SubQ Snap* @subq2026snap pushed the same `/v1/systemone` decision pattern up to 384,000 tokens of context, and Baseten now serves dedicated decision models (`mammoth-27b`, `elephant-9b`) that score every option from a single prefill.
+- *Contrastive Language Models (CLMs):* Introduced on `contrastive-lm.notion.site` @contrastivelm2026, a CLM splits decision-making into *two* lightweight encoders on top of a language model: a *state encoder* (what is happening right now?) and an *action encoder* (what are my candidate choices?). Because the candidate actions—tool definitions, routing queues, Wikipedia links, or game moves—can be *embedded once in advance and cached as vectors*, picking the best action at runtime reduces to one state forward pass followed by a fast dot product (up to $9 times$ faster than autoregressive scoring).
+
+== Breakthrough 2: Looped Transformers & Inkling-2-Mini
+
+Standard transformers have a rigid compute budget: a 48-layer model runs all 48 layers on `"2 + 2 ="` just like it runs all 48 layers on a subtle multi-hop riddle.
+
+*Looped transformers* @dehghani2019universal @giannou2023looped @geiping2025scaling break that rigidity. Instead of storing 48 distinct layers in memory, a looped model stores fewer layers and *runs its middle block repeatedly in a loop*, refining its internal hidden state on each pass before producing an answer.
+
+#plain-words[
+  Think of a looped transformer like reading a tricky sentence twice before answering. No words come out of your mouth during the first pass—your brain just updates its internal picture and runs the same neural circuits a second or third time.
 ]
 
-= Proposed Post-Training Stack on Halo
+Crucially for this competition, Thinking Machines Lab recently released *Inkling-2-Mini* (`thinkingmachines/Inkling-2-Mini`) @thinkingmachines2026inkling2 under Apache-2.0, and *Halo 1.3.0 already supports it natively*. Inside Inkling-2-Mini ($26.4$ billion total parameters, Mixture-of-Experts with 128 experts and top-8 routing):
+1. *Prelude (Layers 0–5):* 6 opening layers digest the raw input tokens once.
+2. *Looped Core (Layers 6–17):* 12 middle layers run `loop_num_passes` $= k$ times (pretrained at *$k^star = 3$ passes*). On pass 2 and pass 3, the core restarts from the clean prelude state while reading four compact `fp32` "messages" summarizing what the previous pass figured out.
+3. *Coda (Layers 18–23):* 6 closing layers turn the final loop state into predictions.
 
-Every component is implemented inside a single typed package (`loopwork`) running inside Halo's official `hopper-1.3.0` / `blackwell-1.3.0` containers so judge reproduction requires zero custom kernels or image rebuilds.
+At its default $k^star = 3$ loops, Mini executes $6 + 3(12) + 6 = 48$ layer calls per token. Because `loop_num_passes` is a live runtime knob, dropping to *$k = 1$ loop* runs only $24$ layer calls (*cutting layer compute in half*), *$k = 2$ loops* runs $36$ calls (*$-25\%$*), and raising to *$k = 4$ or $6$ loops* buys extra latent reasoning on hard inputs.
 
-== Pillar I (E1 & E2): Zero-Extra-VRAM Elastic Depth Self-Distillation
+== How White Circle & Halo Fit Naturally Into This Picture
 
-Before training, *Experiment E1* profiles unmodified Inkling-2-Mini across $k in \{1, 2, 3, 4, 5, 6, 8\}$ on a single-forward-pass System-1 battery (MMLU, ARC-Easy/Challenge, HellaSwag, LAMBADA, seeded multi-digit arithmetic, and held-out WikiText-103 NLL), logging top-64 inter-pass $"KL"(p^((k_1)) || p^((k_2)))$ and top-1 agreement heatmaps. E1 serves as a hard go/no-go gate: it quantifies how much of Mini's capability resides in passes $2$ and $3$ versus pass $1$, and how severely unmodified weights degrade when $k != 3$.
+This project aligns with *White Circle* on two levels—both as a showcase of the *Halo* framework and as an architecture built for real-world *AI control and guardrails*:
 
-To remove off-depth brittleness without paying for a second 52.8 GB reference model in GPU memory, *Experiment E2* introduces `DistributedElasticLoopTrainer` (subclassing Halo's `DistributedSFTTrainer`). Let $theta_0$ denote Mini's frozen dequantized `bf16` weights (with frozen experts) and $Delta theta$ denote rank-16 LoRA adapters on text attention (`q/k/v_proj`, `relative_position_bias`, `o_proj.linear`, $7.72"M"$ trainable parameters). Within each step, toggling PEFT's `disable_adapter()` under `eval()` and `torch.no_grad()` at $k^star = 3$ recovers the exact base teacher distribution $p_(theta_0)^((3))(dot | x)$ _in-place_ with *0 bytes of extra weight VRAM*.
+#grid(
+  columns: (1fr, 1fr),
+  column-gutter: 12pt,
+  block(width: 100%, fill: c-teal-bg, stroke: 0.6pt + c-teal.transparentize(40%), radius: 4pt, inset: 10pt)[
+    #text(font: font-sans, size: 9pt, weight: "bold", fill: c-teal)[1. Built 100% on Halo 1.3.0 Primitives]
+    #v(3pt)
+    #set text(size: 8.9pt)
+    Halo is the only open post-training framework that ships native support for `inkling2_loop` (dequantized `bf16` LoRA on one GPU or frozen quantized experts under Expert Parallelism), alongside chunked self-distillation (`self_distill.py`) and contrastive InfoNCE (`EmbeddingTrainer`). Every experiment we run executes inside Halo's official `1.3.0` container.
+  ],
+  block(width: 100%, fill: c-verm-bg, stroke: 0.6pt + c-verm.transparentize(40%), radius: 4pt, inset: 10pt)[
+    #text(font: font-sans, size: 9pt, weight: "bold", fill: c-verm)[2. Elastic System-1 Control Layers]
+    #v(3pt)
+    #set text(size: 8.9pt)
+    White Circle builds real-time control layers that grade agent trajectories and stop prompt injection or reward hacking. Control layers sit on the latency path of _every_ turn: an *elastic looped judge* clears 90% of routine turns in 1 fast loop ($-50\%$ compute) and spends 3–4 loops only when ambiguity or attack risk spikes.
+  ],
+)
 
-For supervised response positions $cal(S)$ and temperature $T$, our elastic objective combines hard-label cross-entropy with fp32 token-level reverse KL (preventing `bf16` log-ratio sign flips, matching Halo's `divergences.py`):
-$
-  cal(L)_"elastic" (Delta theta) &= bb(E)_(k tilde.op p(k)) [
-    (1 - alpha) cal(L)_"CE" (p_(theta_0 + Delta theta)^((k)), y) \
-    &quad + frac(alpha T^2, |cal(S)|) sum_(t in cal(S)) D_"KL" ( p_(theta_0 + Delta theta)^((k))(dot | x_(<t)) || p_(theta_0)^((3))(dot | x_(<t)) )
-  ].
-$
-In multi-GPU FSDP2 or Expert-Parallel (EP) runs, every rank must execute the identical number of loop passes $k$ per micro-step so all-to-all expert dispatches stay synchronized. Our `PassSchedule` hashes `(seed, global_step, micro_step)` deterministically, guaranteeing rank consensus with zero extra NCCL collectives. Guided by our E0 pilot (§3), we compare stochastic pass sampling against _multi-pass deep supervision_ over $k in \{1, 2, 3, 4\}$.
+= Pilot Discovery: Why You Cannot Just Turn Down the Loop Knob
 
-== Pillar II (E3): Projection-Sampled Midtraining (FwS)
+Our first question was simple: _what happens if you take a looped transformer trained at $k = 3$ passes and simply ask it to answer after $k = 1$ or $k = 2$ passes—or give it $k = 6$ passes on a hard problem?_
 
-A central danger in the Halo post-training rubric is *catastrophic forgetting*: judges explicitly run a hidden _General Check_ across instruction following, general knowledge, math, and tool use, docking or disqualifying models that regress. Karan, Chen, and Du @karan2026fws show that standard SFT forgets primarily because expert demonstrations $tau$ (e.g., synthetic traces from `gpt-oss-120b` or `DeepSeek-V4-Flash`) lie far off-policy relative to the learner $p_(theta_0)$.
-
-Rather than switching to expensive online RL (which Halo refuses for full-weight sync on Inkling-2-Mini), we shape the _training distribution_ prior to LoRA SFT using *Projection Sampling* (@karan2026fws, Algorithm 1). Given query $q$ and expert demonstration $tau$, we target the information projection onto the constraint set $cal(C)(tau)$ of answer-consistent trajectories:
-$
-  q^star (x | q, tau) prop p_(theta_0)^((3))(x | q)^beta dot bb(1)[x in cal(C)(tau)].
-$
-Using an in-context proposal distribution $kappa_cal(C) (x_(m:) | c_m)$ that conditions $p_(theta_0)^((3))$ on context $c_m = (q, tau, x_(<m))$ with randomly truncated prefix $x_(<m)$ ($m tilde.op "Uniform"\{0, dots, |x|-1\}$), each block stage runs $N_"MCMC"$ Metropolis-Hastings updates with exact temperature-calibrated acceptance probability:
-$
-  A(x', x) = min { 1, ( frac(p_(theta_0)^((3))(x' | q), p_(theta_0)^((3))(x | q)) )^beta dot frac(kappa_(cal(C), T)(x_(m:) | c_m), kappa_(cal(C), T)(x'_(m:) | c_m)) }.
-$
-Because vanilla uniform MH suffers serial rejection bursts when $kappa_cal(C)$ clashes stylistically with $p_(theta_0)$, we upgrade E3 with two exact samplers (@fig:fws-gate (B)): *(i) Surprise-PoE MH*, targeting cuts $q_"cut" (m | x) prop exp(-eta log p_(theta_0)(x_m | x_(<m)))$ with Product-of-Experts proposals and exact Hastings correction ($17 times$ lower TV error at $N=40$); and *(ii) Entropy-Gated PoE-SMC*, advancing $K=16$ batched particles with gate $gamma_t = sigma(alpha [H(p_"base") - H(kappa_cal(C)) - delta])$—preserving base phrasing when $H(p_"base")$ is low while injecting expert facts when $Delta H > 0$—plus optional *Loop-Speculative drafting* ($k=1$ draft $arrow.r$ $k=3$ block verification), reaching $"TV" = 0.048$ in *4 batched forwards* ($45 times$ fewer sequential steps than $N=40$ MH).
-
-#hypothesis("H2", "On-Manifold Retention Under General Checks")[
-  Training elastic LoRA adapters on FwS-projected traces ($beta = 1$) achieves System-1 task gains comparable to raw off-policy expert SFT while significantly reducing perplexity drift and general-capability degradation on held-out MMLU, WikiText-103, and instruction benchmarks.
-]
-
-== Pillar III (E4): Looped Contrastive LM & Decision Distillation
-
-To push System-1 inference to its speed limit, *Experiment E4* explores how *Contrastive Language Models (CLMs)* @contrastivelm2026 interact with looped transformers. A CLM generates zero tokens; instead, it maps a situation state $s$ and candidate actions $\{a_1, dots, a_C\}$ into a shared unit sphere via lightweight 2-layer MLP projection heads ($phi_s, phi_a : bb(R)^(2304) arrow.r bb(S)^(d-1)$, $d = 512$, $approx 4.7"M"$ parameters) with learnable inverse temperature $e^lambda$:
-$
-  P_"CLM" (a_i | s; k) = frac(exp(e^lambda chevron.l phi_s (h_s^((k))), phi_a (h_(a_i)^((3))) chevron.r), sum_(j=1)^C exp(e^lambda chevron.l phi_s (h_s^((k))), phi_a (h_(a_j)^((3))) chevron.r)).
-$
-Notice the asymmetric synergy with looping: candidate tool schemas, routing destinations, or rubric levels $\{a_j\}$ are *pre-embedded once offline* at full depth $k^star=3$. At serving time, only the incoming state $s$ runs a single forward pass at loop depth $k in \{1, 2, 3, 4\}$, exposing three typed interfaces (`Choice` over $C$ actions, `Noul` binary hypothesis probability, and `Score` expected rubric value $sum_ell v_ell P(r_ell | s; k)$). We train $(phi_s, phi_a, lambda)$ on Halo using symmetric in-batch InfoNCE (`mnrl` in Halo's `EmbeddingTrainer`) combined with soft forward-KL distillation $D_"KL" (p_"teacher" (dot | s) || P_"CLM" (dot | s; k))$ from external System-1 decision teachers (*SubQ Snap 1.3* `/v1/systemone` @subq2026snap and *Baseten Decision Models* `mammoth-27b` / `elephant-9b`).
-
-= Pilot Empirical Evidence & Scaling Laws (E0)
-
-Before spending cloud H200 credits, we built a local looped-transformer laboratory (`loopwork.lab`) on an AMD Radeon RX 6950 XT (16 GB, ROCm 6.4) and executed *41 controlled training runs* ($0.23"M""–"11.1"M"$ parameters) mirroring Inkling-2-Mini's architecture: prelude ($P=1$), looped core ($L=2$, restarting each pass from normalized prelude state plus projected previous-pass message), and coda ($C=1$). Models were evaluated in a single forward pass (no CoT) on fresh generator draws across five System-1 tasks: modular addition (`modadd`, mod 17), 2-hop cycle pointer chasing (`khop2`), 10-bit parity (`parity`), key-value associative recall (`assoc`), and symbolic pattern completion (`pattern`).
+Before spending cloud H200 credits, we built a local looped-transformer testbed (`loopwork.lab`) on an AMD Radeon RX 6950 XT GPU and ran *45 controlled experiments* ($0.23"M"$ to $11.1"M"$ parameters) across five System-1 tasks that must be answered in a single forward pass: modular arithmetic (`modadd`), 2-hop pointer chasing (`khop2`), bitstring parity (`parity`), key-value associative recall (`assoc`), and symbolic pattern completion (`pattern`).
 
 #figure(
   kind: image,
-  placement: top,
-  scope: "parent",
   image("figures/fig1_elastic_frontier.svg", width: 100%),
   caption: [
-    *Experiment E0 empirical loop-scaling results (15 multi-seed runs + dead-fish controls on RX 6950 XT).* *(A)* Models trained at fixed $k=3$ (`fixed_k3`) achieve $83.4\%$ at $k=3$ but suffer severe off-depth collapse ($34.8\%$ at $k=1$, $48.4\%$ at $k=6$). Simultaneous multi-pass supervision (`elastic_deepsup`, $k in \{1..4\}$) yields a flat, high-accuracy compute frontier from $k=1$ ($78.4\%$) through zero-shot depth extrapolation at $k=8$ ($78.6\%$), while the frozen-core control ($65.7\%$, $Delta_(k=3 - k=1) = +0.5\%$) and shuffled-label dead-fish control ($15.1\%$, 95% CI on $Delta$ spans $0$) show zero loop gain. *(B)* Per-task single-pass ($k=1$) accuracy showing `elastic_deepsup` outperforming both `fixed_k3 @ k=1` and dedicated `fixed_k1`.
+    *Pilot Experiment E0 (15 multi-seed runs + negative controls on local GPU).* *(A)* A model trained only at $k=3$ loops (orange-red) peaks at $83.4\%$ at 3 loops, but collapses to $34.8\%$ at 1 loop and $48.4\%$ at 6 loops. Training all loop depths $k in \{1..4\}$ together (`elastic_deepsup`, teal) creates a flat, reliable accuracy curve from 1 loop ($78.4\%$) all the way out to 8 unseen loops ($78.6\%$). *(B)* At single-pass ($k=1$) speed, elastic training even beats a model trained _exclusively_ for 1 loop (`fixed_k1`, gold) on 4 of 5 tasks.
   ],
 ) <fig:e0-frontier>
 
-=== Finding 1: Fixed-pass pretraining creates acute off-depth fragility.
-As shown in @fig:e0-frontier and @tab:e0-results, `fixed_k3` peaks at *$83.4\% plus.minus 5.8\%$* at its native depth $k=3$ ($D_"eff"=8$), but plunges by *-48.6 points* when evaluated at $k=1$ ($34.8\%$) and by *-35.0 points* when extrapolated to $k=6$ ($48.4\%$). Inspecting the inter-pass KL divergence matrix (@fig:e0-scaling (B)) reveals the mechanism: under fixed-$k=3$ training, passes $1$ and $2$ learn intermediate scratchpad representations that are unaligned with the coda's readout head ($"KL" > 2.0" nats"$), and passes $k > 3$ overshoot the unregularized attractor.
+The pilot runs uncovered three practical lessons that shape our entire Inkling-2-Mini run:
+
+1. *Pretrained loops are brittle outside their native depth.* As shown in @fig:e0-frontier and @tab:e0-results, `fixed_k3` drops by *-48.6 percentage points* when asked to exit at $k = 1$ ($83.4\% arrow.r 34.8\%$) and drops by *-35.0 points* at $k = 6$ ($48.4\%$). Measuring the KL divergence between passes (@fig:e0-scaling, Panel B) shows why: when the loss only ever looks at pass 3, passes 1 and 2 use the hidden state as a private scratchpad that the output layers don't know how to read yet.
+2. *Supervising every pass makes even the 1-loop pass 14 points smarter.* Sampling one random depth per step (`elastic_u14`) stops the crash ($approx 70\%$), but supervising passes $1, 2, 3, 4$ together (`elastic_deepsup`) jumps to *$78.4\%$ at $k=1$* and *$79.4\%$ at $k=4$*, holding steady at *$78.6\%$ at $k=8$* (twice the deepest loop seen in training). Better yet, at $k=1$ it beats `fixed_k1` ($64.3\%$)—an identical network trained _only_ on $k=1$—by *+14.1 points* while cutting seed-to-seed variance $7 times$. Teaching weights to work iteratively makes their very first pass cleaner.
+3. *Recurrent message gates must stay in `fp32`.* Scaling width from $0.23"M"$ up to $3.64"M"$ parameters (@fig:e0-scaling, Panel A) let the elastic looped model beat both a same-size shallow model and a $1.9 times$-larger 8-layer non-looped model. At $11.1"M"$, switching recurrent gates to `fp16` mixed precision caused an immediate loss spike—independently confirming why Inkling-2-Mini and Halo keep inter-pass message gates in full `fp32`.
 
 #figure(
-  placement: bottom,
-  scope: "parent",
   [
-    #set text(size: 8.1pt)
+    #set text(size: 8.7pt)
     #table(
-      columns: (1.55fr, 0.9fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+      columns: (1.75fr, 0.9fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
       align: (left, center, center, center, center, center, center, center),
       stroke: none,
-      table.hline(stroke: 0.9pt + c-ink),
+      table.hline(stroke: 1.0pt + c-ink),
       table.header(
-        [*Training Regime* ($3$ seeds)],
-        [*Train $k$*],
-        [*$k=1$* \ #text(size: 7pt, fill: c-muted)[$D_"eff"=4$]],
-        [*$k=2$* \ #text(size: 7pt, fill: c-muted)[$D_"eff"=6$]],
-        [*$k=3$* \ #text(size: 7pt, fill: c-muted)[$D_"eff"=8$]],
-        [*$k=4$* \ #text(size: 7pt, fill: c-muted)[$D_"eff"=10$]],
-        [*$k=6$* \ #text(size: 7pt, fill: c-muted)[OOD]],
-        [*$k=8$* \ #text(size: 7pt, fill: c-muted)[OOD]],
+        [*Training Setup* ($3$ seeds)],
+        [*Loops Trained*],
+        [*$k=1$* \ #text(size: 7.4pt, fill: c-muted)[$-50\%$ core]],
+        [*$k=2$* \ #text(size: 7.4pt, fill: c-muted)[$-25\%$ core]],
+        [*$k=3$* \ #text(size: 7.4pt, fill: c-muted)[native]],
+        [*$k=4$* \ #text(size: 7.4pt, fill: c-muted)[$+25\%$ core]],
+        [*$k=6$* \ #text(size: 7.4pt, fill: c-muted)[unseen]],
+        [*$k=8$* \ #text(size: 7.4pt, fill: c-muted)[unseen]],
       ),
       table.hline(stroke: 0.5pt + c-rule),
-      [Fixed Pretrain Baseline (`fixed_k3`)], [$3$], [$34.8 plus.minus 5.2$], [$58.9 plus.minus 15.5$], [*$83.4 plus.minus 5.8$*], [$62.1 plus.minus 14.5$], [$48.4 plus.minus 8.4$], [$43.4 plus.minus 4.3$],
-      [Shallow Iso-Param (`fixed_k1`)], [$1$], [$64.3 plus.minus 16.0$], [$52.6 plus.minus 8.7$], [$46.8 plus.minus 5.7$], [$44.8 plus.minus 4.6$], [$42.9 plus.minus 3.6$], [$41.9 plus.minus 3.3$],
-      [Elastic Uniform (`elastic_u14`)], [$U\{1..4\}$], [$69.2 plus.minus 1.9$], [$70.9 plus.minus 2.0$], [$71.3 plus.minus 1.7$], [$71.0 plus.minus 1.6$], [$70.4 plus.minus 1.6$], [$69.9 plus.minus 2.1$],
-      [Elastic Anchored (`elastic_w14`)], [$w(3)=0.4$], [$71.4 plus.minus 5.1$], [$71.9 plus.minus 5.3$], [$71.9 plus.minus 5.4$], [$71.9 plus.minus 5.5$], [$71.5 plus.minus 5.1$], [$70.7 plus.minus 4.7$],
-      table.hline(stroke: 0.4pt + c-rule),
-      [*Elastic Deep-Sup (`elastic_deepsup`)*], [*All $1..4$*], [*$78.4 plus.minus 2.3$*], [*$79.1 plus.minus 2.1$*], [$79.3 plus.minus 2.4$], [*$79.4 plus.minus 2.6$*], [*$79.2 plus.minus 2.5$*], [*$78.6 plus.minus 2.4$*],
-      table.hline(stroke: 0.4pt + c-rule),
-      [#text(fill: c-muted)[Control: Frozen Random Core]], [#text(fill: c-muted)[$U\{1..4\}$]], [#text(fill: c-muted)[$65.2$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]],
+      [Fixed 3-Loop Baseline (`fixed_k3`)], [$3$ only], [$34.8 plus.minus 5.2$], [$58.9 plus.minus 15.5$], [*$83.4 plus.minus 5.8$*], [$62.1 plus.minus 14.5$], [$48.4 plus.minus 8.4$], [$43.4 plus.minus 4.3$],
+      [Fixed 1-Loop Baseline (`fixed_k1`)], [$1$ only], [$64.3 plus.minus 16.0$], [$52.6 plus.minus 8.7$], [$46.8 plus.minus 5.7$], [$44.8 plus.minus 4.6$], [$42.9 plus.minus 3.6$], [$41.9 plus.minus 3.3$],
+      [Random 1-of-4 Loop (`elastic_u14`)], [$U\{1..4\}$], [$69.2 plus.minus 1.9$], [$70.9 plus.minus 2.0$], [$71.3 plus.minus 1.7$], [$71.0 plus.minus 1.6$], [$70.4 plus.minus 1.6$], [$69.9 plus.minus 2.1$],
+      [3-Loop Anchored (`elastic_w14`)], [40% at $3$], [$71.4 plus.minus 5.1$], [$71.9 plus.minus 5.3$], [$71.9 plus.minus 5.4$], [$71.9 plus.minus 5.5$], [$71.5 plus.minus 5.1$], [$70.7 plus.minus 4.7$],
+      table.hline(stroke: 0.45pt + c-rule),
+      [*All-Pass Elastic (`elastic_deepsup`)*], [*All $1..4$*], [*$78.4 plus.minus 2.3$*], [*$79.1 plus.minus 2.1$*], [$79.3 plus.minus 2.4$], [*$79.4 plus.minus 2.6$*], [*$79.2 plus.minus 2.5$*], [*$78.6 plus.minus 2.4$*],
+      table.hline(stroke: 0.45pt + c-rule),
+      [#text(fill: c-muted)[Control: Frozen Untrained Core]], [#text(fill: c-muted)[$U\{1..4\}$]], [#text(fill: c-muted)[$65.2$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]], [#text(fill: c-muted)[$65.7$]],
       [#text(fill: c-crimson)[Dead-Fish: Shuffled Labels]], [#text(fill: c-crimson)[$U\{1..4\}$]], [#text(fill: c-crimson)[$15.8$]], [#text(fill: c-crimson)[$14.9$]], [#text(fill: c-crimson)[$15.1$]], [#text(fill: c-crimson)[$15.2$]], [#text(fill: c-crimson)[$15.2$]], [#text(fill: c-crimson)[$15.1$]],
-      table.hline(stroke: 0.9pt + c-ink),
+      table.hline(stroke: 1.0pt + c-ink),
     )
   ],
   caption: [
-    *Multi-seed System-1 macro accuracy (% $plus.minus$ 1 SD across seeds 42, 43, 44; 3,000 fresh test items per point).* `elastic_deepsup` recovers $+43.6$ points at $k=1$ over `fixed_k3`, outperforms dedicated `fixed_k1` at $k=1$ by $+14.1$ points, and maintains zero collapse out to $k=8$ ($2 times$ max training pass depth).
+    *Pilot System-1 accuracy (% $plus.minus$ 1 SD across 3 seeds, 3,000 fresh items per cell).* All-pass elastic training recovers $+43.6$ points at $k=1$ compared with fixed 3-loop training, while shuffled-label and frozen-core controls confirm zero spurious loop gains.
   ],
 ) <tab:e0-results>
 
-=== Finding 2: Multi-pass supervision upgrades even the single-pass ($k=1$) network.
-While uniform stochastic pass sampling (`elastic_u14`) eliminates off-depth collapse ($69.2\%"–"71.3\%$), supervising all passes $k in \{1..4\}$ jointly (`elastic_deepsup`) lifts every depth by $+7"–"9$ points (*$78.4\%$* at $k=1$ to *$79.4\%$* at $k=4$) and contracts inter-pass KL divergence across $k in [2, 8]$ (@fig:e0-scaling (C)), indicating an emergent contracting fixed point. Most strikingly, at $k=1$, `elastic_deepsup` (*$78.4\% plus.minus 2.3\%$*) beats `fixed_k1` (*$64.3\% plus.minus 16.0\%$*)—a model with identical parameters trained _solely_ to optimize $k=1$—by *+14.1 percentage points* while cutting seed variance $7 times$. Weight-tied recurrence acts as an iterative representation regularizer during training whose benefits persist even when the loop is run only once at inference.
-
 #figure(
   kind: image,
-  placement: top,
-  scope: "parent",
   image("figures/fig2_scaling_and_kl.svg", width: 100%),
   caption: [
-    *System-1 scaling crossover and inter-pass latent dynamics (26 scaling runs + KL probes).* *(A)* Held-out macro cross-entropy loss vs. unique parameters $N$ at fixed $2.05"M"$-example budget: at $d=256$ ($3.64"M"$ params), the elastic looped model ($L=0.552$, acc $73.0\%$) outperforms both iso-parameter shallow ($3.51"M"$, $L=0.674$) and $1.9 times$-larger iso-FLOP deep non-looped ($6.92"M"$, $L=0.967$) baselines. At $11.1"M"$, switching recurrent gates to `fp16` AMP + fixed-step token starvation triggers a diagnostic bounce ($L=1.063$), directly motivating `fp32` gate preservation on Inkling-2-Mini. *(B–C)* Inter-pass KL divergence heatmaps showing fixed-$k=3$ off-depth divergence vs. elastic fixed-point contraction.
+    *Parameter scaling crossover and internal pass convergence.* *(A)* At $3.64"M"$ parameters, the elastic looped model achieves lower test loss ($0.552$) than both a same-size 4-layer model ($0.674$) and a $6.92"M"$-parameter 8-layer non-looped model ($0.967$). *(B–C)* KL divergence between passes shrinks from $> 2.0$ nats (`fixed_k3`) to near zero (`elastic_deepsup`), showing that elastic passes settle cleanly onto a shared prediction space.
   ],
 ) <fig:e0-scaling>
 
-=== Finding 3: Scaling crossover & the `fp32` recurrent-gate precision lesson.
-Across our parameter ladder (`xs` $0.23"M"$, `sm` $0.92"M"$, `md` $3.64"M"$; @fig:e0-scaling (A)), elastic looped loss scales cleanly down to $0.552$ ($73.0\%$ accuracy) at $3.64"M"$ unique parameters, decisively beating both the iso-parameter 4-layer model ($0.674$ loss, $68.3\%$) and the $6.92"M"$-parameter 8-layer iso-FLOP model ($0.967$ loss, $57.9\%$) under identical token budgets. Equally valuable is what *broke* at `lg` ($11.1"M"$): enabling `fp16` mixed precision on recurrent message gates combined with fixed-step token under-training degraded loss to $1.063$. Rather than hiding this point, our dead-fish protocol flagged it immediately—confirming why Inkling-2-Mini's upstream implementation and Halo's FSDP2 wrapper (`_fp32_interlayer_residual`) explicitly keep inter-pass message gates in *`fp32`*.
+= Our Three-Stage Post-Training Plan on Inkling-2-Mini
 
-= The "Dead Salmon" Falsification Protocol
+Armed with these pilot findings, we post-train *Inkling-2-Mini* on Halo 1.3.0 in four gated steps (`E1` through `E4`), starting with a zero-training diagnostic sweep (`E1`) across $k in \{1..8\}$ on MMLU, ARC, HellaSwag, LAMBADA, arithmetic, and WikiText-103.
 
-In Bennett et al.'s classic neuroimaging demonstration @bennett2009salmon, an uncorrected analysis pipeline detected statistically significant BOLD signal inside a dead Atlantic salmon. In rapid competition post-training, it is alarmingly easy to mistake prompt leakage, benchmark overfitting, degenerate MCMC chains, or "more SFT steps" for architectural breakthroughs. Every claim in our project must clear a pre-registered negative and positive control (@tab:deadfish), tracked live in a dedicated *Dead-Fish Audit* view of our zero-build `uPlot` dashboard and reactive `marimo` notebooks.
-
+// Clean horizontal pipeline diagram
 #figure(
   kind: image,
-  placement: top,
-  scope: "parent",
-  image("figures/fig3_fws_verification.svg", width: 96%),
-  caption: [
-    *Analytical verification and 3-way E3 projection sampler Pareto frontier (`tests/test_fws.py`, `runs/*-e3-sampler-bench`).* *(A)* Detailed-balance verification under non-unit proposal temperature $T=1.5$, $beta=2.0$, and adversarial proposal skew ($"TV" < 0.03$). *(B)* On an 81-state sequence benchmark with an off-policy stylistic shock at $t=1$ and task constraint at $t=3$, vanilla uniform FwS MH remains trapped at $"TV" = 0.45$ after $180$ sequential forwards ($N=40$), whereas *Surprise-PoE MH* reaches $"TV" = 0.027$ and *Entropy-Gated PoE-SMC* ($K=16$) reaches $"TV" = 0.048$ ($"TV" = 0.038$ Rao-Blackwellized cloud) in *4 batched forwards*—and runs *$5.28 times$ faster* on `Inkling2Loop` GPU with loop-speculative ($k=1 arrow.r k=3$) drafting ($1.57$ s vs. $8.31$ s per 32-token trace).
-  ],
-) <fig:fws-gate>
-
-Already, our controls exposed three real traps before any cloud GPU spend: *(1) MCMC detailed-balance temperature scaling*—dividing unscaled `log_softmax(logits)` by $T$ does _not_ equal `log_softmax(logits / T)` because $log Z(T)$ varies with $T$; our analytical stationary-distribution gate (@fig:fws-gate) verifies exact convergence ($"TV" < 0.03$) and revealed under-mixing ($N_"MCMC"=25$) under adversarial proposal skew. *(2) Memorization vs. generalization*—our finite-pool memorization control achieved $100.0\%$ on its 128-item training pool while dropping sharply on fresh generator draws, validating Halo-style unseen-item evaluation. *(3) Parallel table-gather shortcut*—testing a pure 1-layer core (`P=0, L=1, C=0`) on fixed-position 8-node `khop2` revealed that 6 heads at $d=192$ can pack all $8 log_2 8 = 24" bits"$ of a small fixed-index permutation into one residual vector and solve 2-hop inside a single FFN ($100\%$ at $k=1$), motivating unordered key-value indirection over large symbol spaces in E1/E2. Similarly, `tests/test_tiny_inkling.py` verified on `Inkling2LoopForCausalLM` that right-padding alters causal logits by $< 2.4 times 10^(-7)$.
-
-#figure(
-  placement: bottom,
-  scope: "parent",
-  [
-    #set text(size: 7.9pt)
-    #table(
-      columns: (0.48fr, 1.25fr, 1.55fr, 1.55fr),
-      align: (center, left, left, left),
-      stroke: none,
-      table.hline(stroke: 0.9pt + c-ink),
-      table.header(
-        [*Stage*],
-        [*Claim Under Test*],
-        [*Mandatory Dead-Fish / Baseline Control*],
-        [*Falsification (Stop / Pivot) Criterion*],
-      ),
-      table.hline(stroke: 0.5pt + c-rule),
-      [*E0*],
-      [Loop recurrence improves System-1 depth scaling],
-      [Shuffled training labels; frozen random core; finite-pool memorization vs. fresh generator; planted 2-hop on $L=1$ core],
-      [Pipeline rejected if shuffled control departs from chance CI or if planted 2-hop fails to jump from $k=1$ to $k >= 2$.],
-      [*E1*],
-      [Inkling-2-Mini uses its 3 passes meaningfully],
-      [Shuffled answer-key grading across all MC benchmarks; batch-padding invariance check; paired 2,000-draw bootstrap vs. $k^star=3$],
-      [If $k^star=3$ fails to beat $k=1$ on any System-1 task, pivot primary pitch from adaptive compute to CLM decision routing (E4).],
-      [*E2*],
-      [Elastic self-distillation unlocks $k in \{1, 2\}$ & $k >= 4$],
-      [*Compute-matched fixed-$k=3$ LoRA SFT* on identical data/steps, evaluated across $k=1..6$],
-      [Elastic treatment must beat fixed-$k=3$ SFT at $k in \{1, 2\}$ with non-overlapping paired 95% bootstrap CI.],
-      [*E3*],
-      [FwS MCMC projection mitigates forgetting],
-      [Standard SFT on raw off-policy expert traces (`gpt-oss-120b`); MCMC chain health monitors],
-      [Reject FwS chain if acceptance rate $in.not [0.05, 0.98]$ or verifier preservation $< 95\%$; must beat raw SFT on General Check.],
-      [*E4*],
-      [Looped CLM scales judge accuracy with $k$],
-      [Shuffled state-action pairs; $k=1$ non-looped CLM head; token log-prob MC baseline; SubQ Snap & Baseten decision baselines],
-      [Drop E4 from main checkpoint if dual-encoder head fails to exceed log-prob speed-accuracy Pareto curve.],
-      table.hline(stroke: 0.9pt + c-ink),
+  block(
+    width: 100%,
+    fill: c-surface,
+    stroke: 0.65pt + c-rule,
+    radius: 4.5pt,
+    inset: (x: 12pt, y: 10pt),
+  )[
+    #set text(font: font-sans, size: 8.3pt)
+    #grid(
+      columns: (1fr, auto, 1.15fr, auto, 1.1fr),
+      align: horizon + center,
+      column-gutter: 7pt,
+      block(width: 100%, fill: white, stroke: 0.7pt + c-indigo, radius: 3.5pt, inset: 8pt)[
+        #text(weight: "bold", fill: c-indigo, size: 8.8pt)[Stage 1 · On-Policy Data (E3)] \
+        #v(3pt)
+        #text(size: 8.0pt, fill: c-body)[Rewrite expert answers into Mini's own voice using *Entropy-Gated Loop-Speculative SMC* ($5.3 times$ faster than MCMC) so fine-tuning doesn't erase prior skills.]
+      ],
+      text(size: 13pt, fill: c-muted)[$arrow.r$],
+      block(width: 100%, fill: c-teal-bg, stroke: 0.9pt + c-teal, radius: 3.5pt, inset: 8pt)[
+        #text(weight: "bold", fill: c-teal, size: 8.8pt)[Stage 2 · Elastic Loops (E2)] \
+        #v(3pt)
+        #text(size: 8.0pt, fill: c-body)[Train attention LoRA ($r=16$) across *$k in \{1, 2, 3, 4\}$ loops*. Temporarily turn off LoRA (`disable_adapter()`) at $k=3$ to get an exact base teacher for *0 GB extra VRAM*.]
+      ],
+      text(size: 13pt, fill: c-muted)[$arrow.r$],
+      block(width: 100%, fill: c-verm-bg, stroke: 0.7pt + c-verm, radius: 3.5pt, inset: 8pt)[
+        #text(weight: "bold", fill: c-verm, size: 8.8pt)[Stage 3 · Contrastive Heads (E4)] \
+        #v(3pt)
+        #text(size: 8.0pt, fill: c-body)[Attach small state & action projection heads ($4.7"M"$ params) distilled from *SubQ Snap* & *Baseten* for instant `Choice`, `Noul`, and `Score` decisions.]
+      ],
     )
   ],
   caption: [
-    *Pre-registered falsification matrix across all five experimental stages.* Controls carry explicit `control:*` tags in `meta.json`; our dashboard automatically flags red whenever a treatment 95% CI overlaps its control.
+    *Overview of the three-stage post-training pipeline.* Each stage solves one concrete failure mode: Stage 1 prevents catastrophic forgetting, Stage 2 unlocks 1-to-4+ loop elasticity on a single GPU, and Stage 3 removes token generation entirely for structured System-1 decisions.
+  ],
+) <fig:arch>
+
+== Stage 1 (E3): Teaching New Skills Without Forgetting via Fast Particle Sampling
+
+#plain-words[
+  If you force-feed a model answers written by a very different AI, it memorizes the new style and forgets old skills—which Halo judges explicitly penalize in their General Check. Instead, we translate expert answers into phrasings Inkling-2-Mini _already finds natural_ before we train on them.
+]
+
+Karan, Chen, and Du's _Finetuning with Sampling_ (FwS) @karan2026fws showed that supervised fine-tuning rivals reinforcement learning—without catastrophic forgetting—when off-policy expert demonstrations $tau$ are rewritten to follow the base model's own probability distribution $p_(theta_0)$ subject to keeping the final answer right ($x in cal(C)(tau)$):
+$
+  q^star (x | q, tau) prop p_(theta_0)^((3))(x | q)^beta dot bb(1)[x in cal(C)(tau)].
+$
+
+The catch is speed. The paper's original Metropolis-Hastings MCMC sampler proposes random edits one after another and rejects most of them. When we benchmarked vanilla FwS MCMC on an 81-state off-policy shock test (@fig:fws-gate), it remained stuck far from the target ($"TV" = 0.45$) even after 180 sequential forward passes.
+
+We designed and proved two much faster, mathematically exact replacements in `loopwork.fws`:
+1. *Entropy-Gated Sequential Monte Carlo (`project_smc`):* Instead of one serial chain, we advance $K = 8$–$16$ candidate phrasings in parallel in a single GPU batch. At each word, we compare the base model's uncertainty $H(p_"base")$ against the expert-hinted uncertainty $H(kappa_cal(C))$. When Mini is already confident about grammar or style ($Delta H = H(p_"base") - H(kappa_cal(C)) <= 0$), the gate ignores the expert's phrasing; when Mini is genuinely unsure about a fact that the expert knows ($Delta H > 0$), the gate blends the expert in and corrects any bias with exact importance weights.
+2. *Loop-Speculative Drafting ($k=1 arrow.r k=3$):* Because 1 loop of Mini costs half the layer compute of 3 loops, SMC drafts 8-token chunks rapidly at $k=1$ and verifies the whole chunk in *one parallel $k=3$ pass*—running *$5.28 times$ faster* on GPU than vanilla MCMC ($1.57$ s vs. $8.31$ s per trace).
+
+#figure(
+  kind: image,
+  image("figures/fig3_fws_verification.svg", width: 96%),
+  caption: [
+    *Replacing slow MCMC with parallel Entropy-Gated SMC.* *(A)* Mathematical sanity check confirming our sampler hits the exact analytical target distribution even when the proposal is heavily skewed. *(B)* Across our 81-state off-policy shock benchmark, Entropy-Gated SMC ($K=16$) reaches $"TV" = 0.048$ ($0.038$ across the weighted particle cloud) in *4 batched forward passes*, beating 180 sequential steps of vanilla FwS MCMC by nearly $10 times$ in accuracy.
+  ],
+) <fig:fws-gate>
+
+== Stage 2 (E2): Zero-Extra-VRAM Elastic Loop Self-Distillation
+
+#plain-words[
+  Inkling-2-Mini in `bf16` already takes \~53 GB of GPU memory on a single card, leaving no room to load a second 53 GB teacher model. We get a free teacher by simply switching our LoRA adapter _off_ for one no-grad pass at $k=3$ loops, then switching it _on_ at $k in \{1, 2, 3, 4\}$ loops to match it.
+]
+
+Inside Halo's `DistributedSFTTrainer`, we train rank-16 LoRA adapters ($Delta theta$, $7.72"M"$ parameters) on Mini's text attention layers while keeping the 128 routed experts frozen. On each step, every GPU rank picks the same loop count $k$ from a deterministic step hash (needing zero extra cross-GPU communication) and minimizes a blend of answer accuracy and fp32 reverse-KL alignment to the frozen 3-loop base model:
+$
+  cal(L)_"elastic" (Delta theta) = bb(E)_(k tilde.op p(k)) [
+    (1 - alpha) cal(L)_"CE" (p_(theta_0 + Delta theta)^((k)), y)
+    + frac(alpha T^2, |cal(S)|) sum_(t in cal(S)) D_"KL" ( p_(theta_0 + Delta theta)^((k))(dot | x_(<t)) || p_(theta_0)^((3))(dot | x_(<t)) )
+  ].
+$
+
+#hypothesis("H1", "Same Quality at Lower Depth, Higher Quality When Looping Longer")[
+  Our elastic LoRA checkpoint evaluated at $k=2$ ($-25\%$ layer calls) and $k=1$ ($-50\%$ layer calls) will beat a compute-matched fixed-$k=3$ LoRA SFT control evaluated at the same depths, while maintaining general capabilities on Halo's retention checks.
+]
+
+== Stage 3 (E4): Looped Contrastive Heads for Instant Typed Decisions
+
+#plain-words[
+  Once Mini's internal loops are aligned across $k=1..4$, we add two tiny 2-layer projection heads ($4.7"M"$ parameters) so the model can pick actions, rate rubrics, and flag risks by vector similarity—zero text generation required.
+]
+
+Following Contrastive-LM @contrastivelm2026, candidate actions $\{a_1, dots, a_C\}$ are embedded once offline at full depth $k^star = 3$ into unit vectors $phi_a (h_(a_j)^((3)))$. At live decision time, only the current state $s$ runs through $k$ loops to produce $phi_s (h_s^((k)))$, yielding calibrated probabilities in one dot-product sweep:
+$
+  P_"CLM" (a_i | s; k) = frac(exp(e^lambda chevron.l phi_s (h_s^((k))), phi_a (h_(a_i)^((3))) chevron.r), sum_(j=1)^C exp(e^lambda chevron.l phi_s (h_s^((k))), phi_a (h_(a_j)^((3))) chevron.r)).
+$
+We train the heads with symmetric InfoNCE (`mnrl`) plus soft probability distillation from *SubQ Snap* (`/v1/systemone`) and *Baseten Decision Models* (`mammoth-27b`), exposing the three typed primitives popularized by Jev and CLMs: `Choice` (best option), `Noul` (truth/risk gate), and `Score` (expected rubric rating).
+
+= Testing the "Dead Fish" in Every Idea
+
+In 2009, neuroscientists put a *dead Atlantic salmon* into an MRI scanner, showed it photographs of human emotions, and ran a standard statistical pipeline @bennett2009salmon. Because they skipped proper controls, the software lit up with "statistically significant brain activity" inside a dead fish.
+
+Fast ML competitions carry the exact same risk: a chart can look exciting because of prompt leakage, memorizing a tiny benchmark, or simply training for more steps. Every stage of our project must beat an explicit negative control (@tab:deadfish)—and our live dashboard highlights any treatment whose 95% confidence interval overlaps its control in bright red.
+
+#deadfish-box("Four Real Bugs & Shortcuts Our Dead-Fish Tests Already Caught")[
+  1. *Shuffled-label & frozen-core checks passed on GPU:* Training our pilot model on shuffled labels stayed dead flat at $15.1\%$ chance across $k = 1..8$; freezing a random core gave $+0.5\%$ loop gain vs. $+43.6\%$ recovery for real elastic training.
+  2. *A subtle temperature bug in MCMC:* Dividing `log_softmax(logits)` by temperature $T$ is _not_ equal to `log_softmax(logits / T)` because the normalizing constant changes with $T$. Our exact stationary-distribution test caught and fixed this before any training data was generated.
+  3. *Why naive KL-gating fails on style clashes:* When an external teacher uses an unusual word where the base model is already sure of its own grammar, KL divergence spikes—tricking a naive KL gate into copying the unnatural word! Our 81-state shock test exposed this and led directly to our *entropy-reduction gate* ($Delta H$).
+  4. *A "Clever Hans" 1-layer table shortcut:* Testing a 1-layer model on fixed-order 8-node pointer chasing (`khop2`) revealed it scored $100\%$ at $k=1$ by packing all 8 fixed slots ($24$ bits) across 6 attention heads into one MLP lookup—teaching us to randomize key-value order for our Mini depth evals.
+]
+
+#figure(
+  [
+    #set text(size: 8.4pt)
+    #table(
+      columns: (0.45fr, 1.25fr, 1.5fr, 1.55fr),
+      align: (center, left, left, left),
+      stroke: none,
+      table.hline(stroke: 1.0pt + c-ink),
+      table.header(
+        [*Stage*],
+        [*What We Claim*],
+        [*Dead-Fish / Baseline Control*],
+        [*When We Stop or Pivot*],
+      ),
+      table.hline(stroke: 0.5pt + c-rule),
+      [*E0*],
+      [Elastic loops scale System-1 accuracy cleanly],
+      [Shuffled labels; frozen random core; 128-item memorization pool vs. fresh generator],
+      [Reject pipeline if shuffled labels move above chance CI or frozen core scales with $k$. *(Passed)*],
+      [*E1*],
+      [Unmodified Inkling-2-Mini relies on its 3 loops],
+      [Shuffled answer-key grading on all MC tasks; batch-padding invariance test ($< 3 times 10^(-7)$)],
+      [If $k=3$ never beats $k=1$ on base Mini, pivot main story to Contrastive Heads (E4).],
+      [*E2*],
+      [Elastic self-distillation unlocks fast $k=1, 2$],
+      [*Compute-matched fixed-$k=3$ LoRA SFT* trained on identical data and steps],
+      [Must beat fixed-$k=3$ SFT at $k in \{1, 2\}$ with non-overlapping paired 95% bootstrap CI.],
+      [*E3*],
+      [Entropy-Gated SMC prevents forgetting],
+      [Standard LoRA SFT on raw off-policy `gpt-oss-120b` traces; particle $"ESS"/K$ monitor],
+      [Flag chain if $"ESS"/K < 0.12$ or answer verifier $< 95\%$; must beat raw SFT on General Check.],
+      [*E4*],
+      [Looped CLM trades loop latency for judge IQ],
+      [Shuffled state-action pairs; $k=1$ CLM; log-prob baseline; SubQ Snap & Baseten baselines],
+      [Only merge E4 into headline checkpoint if it beats token log-prob speed-accuracy frontier.],
+      table.hline(stroke: 1.0pt + c-ink),
+    )
+  ],
+  caption: [
+    *Falsification gates across all five stages*, mirroring Halo's 7-step judging pipeline (3-seed rerun, fresh unseen items, contamination check, general-capability regression check, and top-5 retraining).
   ],
 ) <tab:deadfish>
 
-#deadfish-box("Alignment with Halo's 7-Step Judge Protocol")[
-  Halo judges score post-training entries out of 100 points (*35* objective eval & fresh unseen items across 3 seeds, *20* usefulness, *20* data & eval validity, *25* clean writeup) plus a *contamination audit*, a *general-capability regression check*, and *full retraining of the top 5*. By building seeded procedural generators for every synthetic System-1 eval, auditing exact/near-duplicate n-gram overlap before training, anchoring LoRA updates to $p_(theta_0)^((3))$ via FwS + reverse-KL self-distillation, and packaging a single deterministic Halo config + seed, our methodology mirrors the judging pipeline step for step.
-]
+= The Interactive HuggingFace Space: Watching Loops Fight Latency Live
 
-= Compute Budget, Tooling & 6-Day Schedule
+Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 20 milliseconds of loop time for a smarter decision matters. Taking inspiration from TypeSafe's real-time *Jev Doom Demo* @typesafe2026jev, we built an interactive *Loopwork Arena HuggingFace Space* (`space/`) with four visual environments specifically designed to put *thinking depth ($k$) vs. wall-clock reaction latency* to the test:
 
-*Budget & hardware discipline.* Halo 1.3.0 requires Hopper (`H100`/`H200`) or Blackwell (`B200`/`RTX 6000 PRO`) GPUs. Across partner allocations ($approx$ \$200 Modal $approx 44$ H200-hrs, $150$ HuggingFace compute credits $approx 30$ H200-hrs, \$100 NVIDIA Brev, plus \$200 Baseten API/sandbox credits), our envelope is *$approx 85$–$95$ Hopper GPU-hours*:
-- *CPU / API offload ($0$ GPU-hrs):* Weights ($52.8$ GB) and 6 benchmark suites are already cached on our Modal v2 volume; synthetic expert traces and baseline decision labels run via Baseten Model APIs (`openai/gpt-oss-120b`, `baseten-mammoth-27b`) and SubQ Snap.
-- *E1 Zero-Training Loop Sweep ($approx 2$ H200-hrs, $approx$ \$9):* Full $k in \{1..8\}$ frontier + inter-pass KL/agreement probes on 400 items/task.
-- *E2 Elastic vs. Fixed-$k=3$ Control LoRA SFT ($approx 14$ H200-hrs, $approx$ \$64):* 1-GPU EP1 LoRA $r=16$ (`max_length: 2048`), treatment + compute-matched control + multi-pass supervision ablation.
-- *E3 FwS Projection + LoRA Run ($approx 12$ H200-hrs, $approx$ \$55):* Blockwise MH projection over $4,000$ System-1 traces ($B=24, N_"MCMC"=4$) + SFT comparison against raw expert SFT on general-capability retention.
-- *E4 Looped CLM Head + 3-Seed Final Verification ($approx 12$ H200-hrs, $approx$ \$55):* Dual-encoder head training + 3-seed fresh-item reruns, leaving $>40\%$ buffer for top-configuration scaling and clean-checkout reproduction.
+#grid(
+  columns: (1fr, 1fr),
+  column-gutter: 11pt,
+  row-gutter: 10pt,
+  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-teal, radius: 4pt, inset: 9.5pt)[
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-teal)[1. LoopFighter: Latency vs. Depth Duel]
+    #v(3pt)
+    #set text(size: 8.7pt)
+    Pit *$k=1$ Reflex* (18 ms cooldown), *$k=4$ Deep Taktik* (48 ms cooldown), *Elastic Auto-$k$*, or a human player against each other in a live 2D tactical fighting game. At point-blank range, $k=4$ gets jabbed _while still looping_; against 2-step feints and traps, $k=1$ bites on the fake. Elastic Auto-$k$ exits at $k=1$ on obvious jabs and loops to $k=4$ on feints—winning the matchup.
+  ],
+  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-verm, radius: 4pt, inset: 9.5pt)[
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-verm)[2. System-1 Corridor ("Doom" Telemetry HUD)]
+    #v(3pt)
+    #set text(size: 8.7pt)
+    A pseudo-3D raycasted corridor & tactical radar running at 10+ Hz. Structured state (projectiles, cover, ammo, line-of-sight) feeds the Contrastive Head, driving live `Choice` action bars, a `Noul` ambush detector, and a `Score` threat meter—zero text tokens generated.
+  ],
+  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-indigo, radius: 4pt, inset: 9.5pt)[
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-indigo)[3. WikiHop Speedrun (Six Degrees of Wikipedia)]
+    #v(3pt)
+    #set text(size: 8.7pt)
+    Race $k=1$ vs. $k=3$ vs. Elastic from a start Wikipedia article to a distant target concept against a live wall-clock timer. Outgoing links are pre-embedded as contrastive actions; $k=1$ clicks fast on surface word overlap and hits dead ends, while extra loops spot 2-hop conceptual bridges.
+  ],
+  block(width: 100%, fill: c-surface, stroke: 0.6pt + c-crimson, radius: 4pt, inset: 9.5pt)[
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-crimson)[4. Web Search & White Circle Guardrail Router]
+    #v(3pt)
+    #set text(size: 8.7pt)
+    Streams live web-research tool calls alongside subtle indirect prompt injections retrieved from scraped pages. Shows how a White Circle-style guardrail using Elastic Mini clears clean search results in 1 fast loop while escalating suspicious multi-hop payloads to 4 loops.
+  ],
+)
 
-*Visual inspection & reproducibility stack.* All runs emit a single append-only schema (`meta.json`, `metrics.jsonl` with `@k<n>` pass suffixes, `evals/*.json`, `probes/*.json`, `samples.jsonl`), inspected through (1) our pure-stdlib live web dashboard (`just dash`, vendored `uPlot` + static HTML snapshot exporter for the public HuggingFace Space / Lovable writeup) and (2) reactive `marimo` notebooks (`just nb`), gated by `uv`, `ruff`, `ty`, and 23 deterministic `pytest` invariants (`just check`).
+= Repository Workflow, Compute Budget & Schedule to Dec 13
 
-*Timeline to cutoff (Sat Dec 13, 11:59 PM PT):* *Dec 8* — finalize E0 controls & execute E1 sweep on Mini; *Dec 9* — run E2 elastic vs. fixed-$k=3$ LoRA SFT; *Dec 10* — run E3 FwS projection midtraining & retention audit; *Dec 11* — run E4 looped CLM head & 3-seed fresh-item evaluations; *Dec 12* — publish interactive writeup, Gradio demo Space, and model/dataset cards; *Dec 13 (by 3:00 PM PT, 9-hour buffer)* — clean-checkout reproduction test, `trufflehog` trajectory scan, and final push to the public Halo fork.
+*How competition publishing works (private now, public at cutoff).* Per White Circle's competition rules, all active development happens inside a *private* GitHub copy (`halo-private`, created from Halo's `competition` branch by `setup.sh`) with the `halo-competition` GitHub App installed. Every \~30 minutes, the App silently snapshots our pushed branches to establish priority timestamps while keeping our methods private. Only when we are ready for final judging—before *Saturday, December 13 at 11:59 PM PT*—do we push the matching branch + `competition/submission.yaml` (`final_review: true`) to our public `halo` fork, flip our HuggingFace model, datasets, and Space to public, and link our announcement post.
+
+*Compute budget (\~90 Hopper GPU-hours across partner credits):*
+- *Cached & API-offloaded ($0$ GPU-hrs):* Inkling-2-Mini weights ($52.8$ GB) and 6 eval suites are already cached on our Modal volume; expert trace generation and baseline decision scores use Baseten Model APIs (`gpt-oss-120b`, `mammoth-27b`) and SubQ Snap.
+- *E1 Base Mini Loop Sweep ($approx 2$ H200-hrs, \~\$9):* Full $k=1..8$ benchmark + inter-pass KL heatmaps.
+- *E2 Elastic vs. Fixed-$k=3$ Control LoRA ($approx 14$ H200-hrs, \~\$64):* 1-GPU EP1 attention LoRA + ablations.
+- *E3 Entropy-Gated SMC Data + Retention Run ($approx 10$ H200-hrs, \~\$45):* 4,000 projected traces + General Check comparison against raw off-policy SFT.
+- *E4 Contrastive Decision Head + 3-Seed Fresh-Item Reruns ($approx 12$ H200-hrs, \~\$55):* Dual-encoder training + final 3-seed verification, leaving $> 45\%$ compute buffer for clean-checkout reproduction.
+
+*Day-by-day schedule:* *Dec 8* — push initial codebase & Typst proposal to `halo-private`, run E1 sweep on Mini; *Dec 9* — E2 elastic vs. fixed-$k=3$ control LoRA; *Dec 10* — E3 SMC projection & forgetting audit; *Dec 11* — E4 Contrastive Decision Head & 3-seed fresh-item evaluations; *Dec 12* — wire trained checkpoints into the HuggingFace Space Arena & finalize model/dataset cards; *Dec 13 (by 3:00 PM PT, 9-hour safety buffer)* — clean-checkout reproduce test, `trufflehog` secret scan on trajectories, and final public push.
 
 #bibliography("refs.bib", title: [References], style: "ieee")

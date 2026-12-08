@@ -55,7 +55,7 @@ KEY_OFFSET = 96  # 96..111 -> keys k0..k15
 VAL_OFFSET = 112  # 112..127 -> values w0..w15
 MOD_P = 17
 
-STANDARD_TASKS: tuple[str, ...] = ("modadd", "khop4", "parity", "assoc", "pattern")
+STANDARD_TASKS: tuple[str, ...] = ("modadd", "khop2", "parity", "assoc", "pattern")
 ALL_TASKS: tuple[str, ...] = ("modadd", "khop2", "khop4", "khop6", "khop8", "parity", "assoc", "pattern")
 
 
@@ -147,9 +147,9 @@ def generate_item(
             # Ordered table: [perm(0), ..., perm(N-1)] | H hops start  -> predict perm^hops(start) at start
             target_hops = int(task[4:])
             n_nodes = 8 if target_hops <= 4 else 10
-            # On train for >=4 hops, mix 1..target_hops (50% target_hops, 50% shorter hops)
+            # On train for >=2 hops, mix 1..target_hops (50% target_hops, 50% shorter hops)
             # to seed 1-hop pointer lookup; eval ALWAYS evaluates exact target_hops!
-            if not want_eval and target_hops >= 4 and rng.random() < 0.5:
+            if not want_eval and target_hops >= 2 and rng.random() < 0.5:
                 hops = int(rng.integers(1, target_hops))
             else:
                 hops = target_hops
@@ -186,9 +186,9 @@ def generate_item(
             target = NUM_OFFSET + ans
 
         elif task == "assoc":
-            # 6 key-value writes over 6 keys (with overwrites); predict latest value directly at query key
-            n_writes = 6
-            n_keys = 6
+            # 5 key-value writes over 5 keys (with overwrites); predict latest value directly at query key
+            n_writes = 5
+            n_keys = 5
             n_vals = 16
             keys = rng.integers(0, n_keys, size=n_writes)
             vals = rng.integers(0, n_vals, size=n_writes)

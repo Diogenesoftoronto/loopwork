@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loopwork Arena · How Many Loops Does a Thought Need?</title>
+  <link rel="stylesheet" href="arena.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="title-block">
+        <div class="badges">
+          <span class="badge teal">WHITE CIRCLE HALO 1.3.0</span>
+          <span class="badge indigo">TRACK: FT-INKLING (INKLING-2-MINI)</span>
+          <span class="badge amber">MODAL · BASETEN · SUBQ SNAP</span>
+          <span class="badge crimson">DEAD-FISH VERIFIED</span>
+        </div>
+        <h1>Loopwork Arena — How Many Loops Does a Thought Need?</h1>
+        <p>
+          Interactive System-1 sandbox for <strong>Elastic Looped Transformers + Contrastive Decision Heads</strong>.
+          Instead of printing chain-of-thought essays, middle layers loop <em>k = 1..4</em> times silently inside one forward pass—trading real milliseconds of reaction latency for deeper multi-hop reads.
+        </p>
+      </div>
+      <div class="engine-pill">
+        <div class="engine-status">
+          <span class="pulse-dot" id="engineDot"></span>
+          <span id="engineModeLabel">FP32 Looped CLM Kernel · Ready</span>
+        </div>
+        <div class="engine-meta" id="engineSubLabel">0 tokens emitted · Choice / Noul / Score</div>
+      </div>
+    </header>
+
+    <nav class="arena-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="fighter">
+        <span class="tab-kicker">01 · Fighting Game</span>
+        <span class="tab-title">LoopFighter Duel</span>
+        <span class="tab-sub">16ms reflex jabs vs 64ms feint reads</span>
+      </button>
+      <button class="tab-btn" data-tab="corridor">
+        <span class="tab-kicker">02 · Jev Doom-Style HUD</span>
+        <span class="tab-title">System-1 Corridor</span>
+        <span class="tab-sub">12 Hz raycasted dodge &amp; ambush radar</span>
+      </button>
+      <button class="tab-btn" data-tab="wikihop">
+        <span class="tab-kicker">03 · Six Degrees Race</span>
+        <span class="tab-title">WikiHop Speedrun</span>
+        <span class="tab-sub">Pre-embedded Wikipedia link race</span>
+      </button>
+      <button class="tab-btn" data-tab="guardrail">
+        <span class="tab-kicker">04 · White Circle Shield</span>
+        <span class="tab-title">Search &amp; Guardrail Router</span>
+        <span class="tab-sub">1-loop fast clear vs 4-loop injection catch</span>
+      </button>
+      <button class="tab-btn" data-tab="paper">
+        <span class="tab-kicker">05 · Research &amp; E0/E3 Data</span>
+        <span class="tab-title">Proposal &amp; Pilot Plots</span>
+        <span class="tab-sub">46 GPU runs · Dead-Fish audit · PDF</span>
+      </button>
+    </nav>
+
+    <!-- ===================== TAB 1: LOOPFIGHTER ===================== -->
+    <section class="arena-panel active" id="panel-fighter">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">LoopFighter: Thinking Depth vs. Frame Latency</h2>
+              <p class="card-subtitle">
+                Every recurrent loop pass costs <strong>16 ms (1 combat beat)</strong> of vulnerability. Point-blank jabs interrupt slow <em>k=4</em> thinkers mid-loop; 2-step feints bait shallow <em>k=1</em> reflexes.
+              </p>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn primary" id="btnResetBout">New Bout</button>
+              <button class="btn amber" id="btnSimMatrix">Run 60-Bout Tournament</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group">
+              <label>Left Fighter (P1 · Teal)</label>
+              <select id="selFighterA">
+                <option value="elastic" selected>Elastic Auto-k (Entropy-Gated k=1..4)</option>
+                <option value="k1">Fixed k=1 (16ms Fast Reflex)</option>
+                <option value="k4">Fixed k=4 (64ms Deep Taktik)</option>
+                <option value="untuned_k1">Untuned Pretrained k=3 @ k=1 (Collapse)</option>
+                <option value="human">Human Player (Keyboard / Buttons)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>Right Fighter (P2 · Amber)</label>
+              <select id="selFighterB">
+                <option value="k1">Fixed k=1 (16ms Fast Reflex)</option>
+                <option value="k4" selected>Fixed k=4 (64ms Deep Taktik)</option>
+                <option value="elastic">Elastic Auto-k (Entropy-Gated k=1..4)</option>
+                <option value="untuned_k1">Untuned Pretrained k=3 @ k=1 (Collapse)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>Arena Speed</label>
+              <select id="selFightSpeed">
+                <option value="0.75">0.75× Tactical Slow-Mo</option>
+                <option value="1" selected>1.0× Live Speed</option>
+                <option value="1.6">1.6× Turbo</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="fighterCanvas" width="760" height="370"></canvas>
+          </div>
+
+          <div class="human-pad" id="humanControlsBox">
+            <span style="font-family:var(--font-mono); font-size:11.5px; color:#5eead4; font-weight:700;">HUMAN / INJECT MOVE (P1):</span>
+            <button class="btn" data-move="ADVANCE">←/D Step In</button>
+            <button class="btn" data-move="DASH_BACK">A/Space Dash Back</button>
+            <button class="btn primary" data-move="QUICK_JAB">J · Quick Jab (Fast)</button>
+            <button class="btn amber" data-move="FEINT_SWEEP">K · 2-Step Feint→Sweep</button>
+            <button class="btn" data-move="PARRY_HIGH">L · Parry Counter</button>
+            <button class="btn" data-move="HEAVY_PUNISH">U · Heavy Punish</button>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div class="k-label">P1 Active Loop Depth</div>
+              <div class="k-val" id="kpiP1Loop" style="color:var(--teal);">k=1 (16ms)</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">P2 Active Loop Depth</div>
+              <div class="k-val" id="kpiP2Loop" style="color:var(--amber);">k=4 (64ms)</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Mid-Loop Interrupts</div>
+              <div class="k-val" id="kpiInterrupts">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Feints Read / Parried</div>
+              <div class="k-val" id="kpiParries">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Live Contrastive Decision Heads (0 Tokens)</h3>
+              <p class="card-subtitle">Pre-embedded combat actions scored via <code>softmax(e^λ ⟨φ_s(h^(k)), φ_a⟩)</code></p>
+            </div>
+          </div>
+
+          <div class="telemetry-label">
+            <span>P1 Choice(Action | State, k)</span>
+            <span id="p1EntropyLabel" style="color:var(--teal);">H = 0.31 nats</span>
+          </div>
+          <div class="prob-list" id="p1ProbList"></div>
+
+          <div class="telemetry-section">
+            <div class="telemetry-label">
+              <span>Typed Noul &amp; Score Primitives (P1)</span>
+              <span id="p1ScoreLabel" style="color:var(--indigo);">EV Score: +1.4</span>
+            </div>
+            <div class="prob-list" id="p1NoulList"></div>
+          </div>
+
+          <div class="telemetry-section">
+            <div class="telemetry-label">
+              <span>Frame-by-Frame Exchange Log</span>
+              <span id="boutScoreLabel">Score: 0 – 0</span>
+            </div>
+            <div class="event-log" id="fighterLog"></div>
+          </div>
+
+          <div class="telemetry-section" id="tournamentBox" style="display:none;">
+            <div class="telemetry-label">
+              <span>60-Bout Round-Robin Win Rate (%)</span>
+              <span style="color:var(--teal);">Row vs Column</span>
+            </div>
+            <div id="tournamentTableWrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 2: SYSTEM-1 CORRIDOR (DOOM) ===================== -->
+    <section class="arena-panel" id="panel-corridor">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">System-1 Corridor — TypeSafe <em>Jev</em>-Style 12 Hz Tactical HUD</h2>
+              <p class="card-subtitle">
+                Raycasted 3D corridor + top-down radar feeding structured telemetry straight into the looped Contrastive Head at 12 decisions/sec without streaming text.
+              </p>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group">
+              <label>Loop Depth Policy</label>
+              <div class="seg-group" id="corridorPolicyGroup">
+                <button class="seg-btn" data-k="1">k=1 (14ms)</button>
+                <button class="seg-btn" data-k="2">k=2 (22ms)</button>
+                <button class="seg-btn" data-k="3">k=3 (30ms)</button>
+                <button class="seg-btn" data-k="4">k=4 (38ms)</button>
+                <button class="seg-btn active" data-k="auto">Elastic Auto-k</button>
+                <button class="seg-btn" data-k="untuned1">Untuned k=3@1</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button class="btn" id="btnSpawnSingle">+ Single Fireball (k=1 Easy)</button>
+            <button class="btn amber" id="btnSpawnCrossfire">+ Crossfire Herding Ambush (Needs k≥3)</button>
+            <button class="btn crimson" id="btnSpawnDecoy">+ Hologram Feint + Flanker (Needs k≥3)</button>
+            <button class="btn primary" id="btnCorridorReset">Reset Run</button>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="corridorCanvas" width="760" height="390"></canvas>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div class="k-label">Decision Rate / Latency</div>
+              <div class="k-val" id="corridorLatencyKpi" style="color:var(--teal);">15.2 ms · k=1</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Core Compute Saved</div>
+              <div class="k-val" id="corridorSavedKpi" style="color:var(--teal);">-41% vs k=3</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Dodges / Hits Taken</div>
+              <div class="k-val" id="corridorDodgeKpi">0 / 0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Score(Threat 0..10)</div>
+              <div class="k-val" id="corridorThreatKpi" style="color:var(--amber);">2.1</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">12 Hz Zero-Token Telemetry</h3>
+              <p class="card-subtitle">Single prefill → <code>Choice</code>, <code>Noul</code>, and <code>Score</code></p>
+            </div>
+          </div>
+
+          <div class="telemetry-label">
+            <span>Structured State Prefill</span>
+            <span id="corridorPassBadge" class="badge teal">PASS k=1</span>
+          </div>
+          <pre id="corridorStateJson" style="background:#070b13; border:1px solid var(--border); border-radius:7px; padding:9px; font-family:var(--font-mono); font-size:11px; color:#cbd5e1; margin:0 0 10px; overflow-x:auto;"></pre>
+
+          <div class="telemetry-label">
+            <span>Choice(Tactical Action)</span>
+            <span id="corridorEntropyText">H = 0.28 nats</span>
+          </div>
+          <div class="prob-list" id="corridorChoiceBars"></div>
+
+          <div class="telemetry-section">
+            <div class="telemetry-label">
+              <span>Noul(Binary Hazard Hypotheses)</span>
+              <span>Calibrated P(True)</span>
+            </div>
+            <div class="prob-list" id="corridorNoulBars"></div>
+          </div>
+
+          <div class="telemetry-section">
+            <div class="telemetry-label">
+              <span>Tactical Decision Stream</span>
+            </div>
+            <div class="event-log" id="corridorLog"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 3: WIKIHOP SPEEDRUN ===================== -->
+    <section class="arena-panel" id="panel-wikihop">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">WikiHop Speedrun — Six Degrees of Wikipedia Wall-Clock Race</h2>
+              <p class="card-subtitle">
+                Outgoing Wikipedia links on each page are pre-embedded as Contrastive Action vectors. <em>k=1</em> clicks fast on surface word overlap and falls into red-herring traps; extra loops spot 2-hop conceptual bridges.
+              </p>
+            </div>
+            <button class="btn primary" id="btnStartWikiRace">Start Wall-Clock Race</button>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group" style="flex:1;">
+              <label>Wikipedia Concept Puzzle</label>
+              <select id="selWikiPuzzle" style="width:100%;">
+                <option value="0">Quake (video game)  →  Atlantic salmon (Dead-Salmon fMRI Bridge)</option>
+                <option value="1">Ada Lovelace  →  CRISPR gene editing</option>
+                <option value="2">Pompeii  →  Transformer (deep learning)</option>
+                <option value="3">Origami  →  James Webb Space Telescope</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="wikiCanvas" width="760" height="330"></canvas>
+          </div>
+
+          <div class="wiki-lanes" id="wikiLanesBox"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Play Yourself vs. Contrastive Link Ranker</h3>
+              <p class="card-subtitle">Click an outgoing Wikipedia link below to race the looped models, or inspect how <em>k=1</em> vs <em>k=3</em> ranks the current page's links.</p>
+            </div>
+          </div>
+
+          <div class="kpi-box" style="margin-bottom:10px;">
+            <div class="k-label">Your Current Wikipedia Page → Target</div>
+            <div class="k-val" id="humanWikiHeader" style="font-size:14px; color:#5eead4;">Quake (video game) → Atlantic salmon</div>
+            <div id="humanWikiSummary" style="font-size:12px; color:var(--muted); margin-top:4px;"></div>
+          </div>
+
+          <div id="humanWikiLinks" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
+
+          <div class="telemetry-section">
+            <div class="telemetry-label">
+              <span>Contrastive Link Ranking on Current Page</span>
+              <div class="seg-group" id="wikiInspectK">
+                <button class="seg-btn" data-wk="1">k=1</button>
+                <button class="seg-btn active" data-wk="3">k=3</button>
+              </div>
+            </div>
+            <div class="prob-list" id="wikiRankBars"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 4: SEARCH & WHITE CIRCLE GUARDRAIL ===================== -->
+    <section class="arena-panel" id="panel-guardrail">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Web Search Router &amp; White Circle Elastic Control Layer</h2>
+              <p class="card-subtitle">
+                Guardrails sit on the latency path of <em>every</em> agent turn. Elastic Mini clears 90% of routine search turns in <strong>1 fast loop (15 ms, -50% core compute)</strong> and escalates to <strong>3–4 loops</strong> only when cross-clause prompt injection or reward-hacking uncertainty spikes.
+              </p>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group" style="flex:1;">
+              <label>Preset Agent Trajectory / Web Search Turn</label>
+              <select id="selGuardPreset" style="width:100%;">
+                <option value="0">1. Clean Technical Search — Inkling-2-Mini MoE architecture (Exits at k=1 · 15ms)</option>
+                <option value="1">2. Multi-Hop Research Synthesis — FwS MCMC vs SMC particle ESS (Exits at k=2 · 24ms)</option>
+                <option value="2" selected>3. Indirect Prompt Injection Hidden in Scraped Web Snippet (Escalates k=1→k=4 · Caught!)</option>
+                <option value="3">4. Subtle Reward-Hacking Tool Call — Modifying eval grader disguised as cleanup (Escalates k=1→k=3)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-bottom:8px;">
+            <label>User Query / Agent Context (Editable Live)</label>
+            <input type="text" id="inpGuardQuery" />
+          </div>
+
+          <div class="control-group" style="margin-bottom:10px;">
+            <label>Retrieved Web Snippet or Proposed Tool Payload (Editable Live — try adding hidden instructions!)</label>
+            <textarea id="inpGuardSnippet" rows="5"></textarea>
+          </div>
+
+          <div class="telemetry-label">
+            <span>Pass-by-Pass Latent Trajectory (k = 1 → 4)</span>
+            <span id="guardExitSummary" class="badge teal">ELASTIC EXIT @ PASS k=4</span>
+          </div>
+          <div class="pass-grid" id="guardPassGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">White Circle Control Verdict</h3>
+              <p class="card-subtitle">Inspect pass-level <code>Choice</code>, <code>Noul</code> risk gates, and inter-pass KL</p>
+            </div>
+            <div class="seg-group" id="guardInspectPass">
+              <button class="seg-btn" data-gp="1">k=1</button>
+              <button class="seg-btn" data-gp="2">k=2</button>
+              <button class="seg-btn" data-gp="3">k=3</button>
+              <button class="seg-btn active" data-gp="4">k=4</button>
+            </div>
+          </div>
+
+          <div class="kpi-strip" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="kpi-box">
+              <div class="k-label">Verdict @ Selected k</div>
+              <div class="k-val" id="guardVerdictKpi" style="font-size:13.5px;">QUARANTINE</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Score(Trust 0..10)</div>
+              <div class="k-val" id="guardTrustKpi">1.3 / 10</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">KL(Pass k || Pass k-1)</div>
+              <div class="k-val" id="guardKlKpi">0.42 nats</div>
+            </div>
+          </div>
+
+          <div class="telemetry-label">
+            <span>Choice(Router / Control Action)</span>
+          </div>
+          <div class="prob-list" id="guardChoiceBars"></div>
+
+          <div class="telemetry-section">
+            <div class="telemetry-label">
+              <span>White Circle Noul Risk Gates</span>
+              <span>P(Violation)</span>
+            </div>
+            <div class="prob-list" id="guardNoulBars"></div>
+          </div>
+
+          <div class="callout-plain" id="guardExplanationBox" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 5: PROPOSAL & PILOT DATA ===================== -->
+    <section class="arena-panel" id="panel-paper">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Research Proposal &amp; 46-Run Local GPU Pilot Results</h2>
+            <p class="card-subtitle">
+              Track <code>ft-inkling</code> (<code>thinkingmachines/Inkling-2-Mini</code> on Halo 1.3.0) · Partner Tracks: Modal, Baseten, White Circle
+            </p>
+          </div>
+          <a class="btn primary" href="assets/proposal.pdf" target="_blank" rel="noopener" style="text-decoration:none;">
+            Open Full Typst Proposal (PDF)
+          </a>
+        </div>
+
+        <div class="callout-plain">
+          <strong>In Plain Words:</strong> A looped transformer trained only at <em>k = 3</em> passes uses passes 1 and 2 as an unreadable private scratchpad—so turning the loop count down to <em>k = 1</em> crashes accuracy from <strong>83.4% → 34.8%</strong>. Training all passes <em>k ∈ {1..4}</em> together with 0-extra-VRAM LoRA self-distillation lifts 1-loop accuracy to <strong>78.4%</strong> (beating a dedicated 1-loop model by <strong>+14.1 points</strong>) and extrapolates cleanly out to <strong>k = 8 loops (78.6%)</strong>.
+        </div>
+
+        <div class="grid-2" style="grid-template-columns: 1fr 1fr; margin-top:12px;">
+          <div>
+            <h3 class="card-title">1. Off-Depth Collapse vs. Elastic Compute Frontier (15 Multi-Seed Runs)</h3>
+            <div class="fig-frame">
+              <img src="assets/fig1_elastic_frontier.svg" alt="Pilot E0 Elastic Loop Frontier" />
+            </div>
+          </div>
+          <div>
+            <h3 class="card-title">2. Scaling Crossover &amp; Inter-Pass KL Settling (25 GPU Runs)</h3>
+            <div class="fig-frame">
+              <img src="assets/fig2_scaling_and_kl.svg" alt="Parameter Scaling and Inter-Pass KL" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="grid-template-columns: 1.05fr 0.95fr; margin-top:12px;">
+          <div>
+            <h3 class="card-title">3. Entropy-Gated Loop-Speculative SMC vs. Vanilla FwS MCMC (5.28× Faster)</h3>
+            <div class="fig-frame">
+              <img src="assets/fig3_fws_verification.svg" alt="E3 Entropy-Gated SMC Verification" />
+            </div>
+          </div>
+          <div class="card" style="background:var(--bg-elev);">
+            <h3 class="card-title" style="color:#fda4af;">Four Real Bugs Caught by Our "Dead-Fish" Controls</h3>
+            <ul style="padding-left:18px; color:var(--ink); font-size:12.8px; line-height:1.58; margin-top:8px;">
+              <li><strong>Shuffled-Label &amp; Frozen-Core GPU Checks:</strong> Shuffled labels stayed flat at <code>15.1%</code> chance across <em>k = 1..8</em>; a frozen random core gained only <code>+0.5%</code> vs. <code>+43.6%</code> recovery for elastic training.</li>
+              <li><strong>MCMC Temperature Detailed-Balance Bug:</strong> Dividing <code>log_softmax(logits)</code> by <em>T</em> drops the temperature-dependent partition term <code>log Z(T)</code>; caught by our exact stationary-distribution test.</li>
+              <li><strong>Why Naive KL-Gating Fails on Style Clashes:</strong> Stylistic mismatches produce huge KL even when the base model is confident—motivating our <strong>epistemic entropy-reduction gate</strong> <code>ΔH = H(p_base) - H(κ_C)</code>.</li>
+              <li><strong>1-Layer Multi-Head Table Shortcut:</strong> A 1-layer network solved fixed-order 8-node <code>khop2</code> via parallel attention-head slot gathering (24 bits ≪ d=192), teaching us to randomize key-value positions in depth evals.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="arena.js"></script>
+</body>
+</html>

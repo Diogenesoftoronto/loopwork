@@ -110,7 +110,7 @@ def train(
 def sweep(
     suite: Annotated[str, typer.Option(help="loop | scaling | all")] = "loop",
     seeds: Annotated[str, typer.Option()] = "42,43,44",
-    steps: Annotated[int, typer.Option()] = 2400,
+    steps: Annotated[int, typer.Option()] = 3600,
     runs_dir: Annotated[Path, typer.Option()] = Path("runs"),
 ) -> None:
     """Run Exp A (loop scaling), Exp B (scaling laws + iso-compute), or both."""
@@ -119,7 +119,7 @@ def sweep(
     if suite in ("loop", "all"):
         cfgs.extend(loop_scaling_configs(seeds=seed_tup, steps=steps, runs_dir=runs_dir))
     if suite in ("scaling", "all"):
-        cfgs.extend(scaling_law_configs(seeds=seed_tup, steps=min(steps, 2000), runs_dir=runs_dir))
+        cfgs.extend(scaling_law_configs(seeds=seed_tup, steps=min(steps, 3200), runs_dir=runs_dir))
     if not cfgs:
         raise typer.BadParameter(f"Unknown suite '{suite}'; expected loop, scaling, or all.")
     run_suite(cfgs)
@@ -128,7 +128,7 @@ def sweep(
 @app.command()
 def controls(
     seeds: Annotated[str, typer.Option()] = "42,43,44",
-    steps: Annotated[int, typer.Option()] = 2000,
+    steps: Annotated[int, typer.Option()] = 2800,
     runs_dir: Annotated[Path, typer.Option()] = Path("runs"),
 ) -> None:
     """Run Exp C: shuffled-labels, frozen-core, memorization, and planted-positive controls."""

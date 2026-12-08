@@ -62,7 +62,7 @@ ignore = ["PLR0913", "PLR2004", "PLR0915", "PLR0912", "E501", "PLC0415"]  # lazy
 python-version = "3.12"
 
 [tool.ty.src]
-include = ["src", "modal_jobs", "tests"]
+include = ["src", "tests", "space"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

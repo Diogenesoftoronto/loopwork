@@ -12,12 +12,12 @@ sync:
 check: lint types test
 
 lint:
-    uv run ruff check src tests notebooks
-    uv run ruff format --check src tests notebooks
+    uv run ruff check src tests notebooks paper/make_figures.py space/app.py
+    uv run ruff format --check src tests notebooks paper/make_figures.py space/app.py
 
 fmt:
-    uv run ruff check --fix src tests notebooks
-    uv run ruff format src tests notebooks
+    uv run ruff check --fix src tests notebooks paper/make_figures.py space/app.py
+    uv run ruff format src tests notebooks paper/make_figures.py space/app.py
 
 types:
     uv run ty check
@@ -49,7 +49,12 @@ app name="runs":
 dash port="8765":
     uv run loopwork dashboard serve --port {{port}} --runs runs
 
-# regenerate vector figures from runs/ and compile Typst proposal PDF
+# regenerate vector figures from runs/, compile Typst proposal PDF, and sync HF Space assets
 paper:
     uv run python paper/make_figures.py
     uv run python -c "import typst; typst.compile('paper/main.typ', output='paper/proposal.pdf')"
+    uv run python space/app.py --sync-only
+
+# serve Loopwork Arena HuggingFace Space locally (live PyTorch CLM + 4 interactive demos)
+space port="7860":
+    uv run python space/app.py --port {{port}}

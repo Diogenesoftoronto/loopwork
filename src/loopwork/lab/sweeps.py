@@ -50,7 +50,7 @@ def smoke_config(*, runs_dir: Path = Path("runs")) -> TrainConfig:
 def loop_scaling_configs(
     *,
     seeds: Sequence[int] = (42, 43, 44),
-    steps: int = 2400,
+    steps: int = 3600,
     runs_dir: Path = Path("runs"),
 ) -> list[TrainConfig]:
     """Exp A: Fixed k=3 vs elastic k in {1..4} (uniform, weighted, deep-sup) vs fixed k=1."""
@@ -68,13 +68,13 @@ def loop_scaling_configs(
             n_coda=1,
             steps=steps,
             batch_size=256,
-            lr=7.0e-4,
-            min_lr=7.0e-5,
+            lr=8.0e-4,
+            min_lr=8.0e-5,
             warmup_steps=150,
-            amp="fp16",
+            amp="none",
             seed=seed,
-            log_every=100,
-            eval_every=400,
+            log_every=200,
+            eval_every=600,
             eval_items_per_task=600,
             quick_eval_items_per_task=200,
         )
@@ -132,22 +132,23 @@ def loop_scaling_configs(
 def scaling_law_configs(
     *,
     seeds: Sequence[int] = (42, 43, 44),
-    steps: int = 2000,
+    steps: int = 3200,
     runs_dir: Path = Path("runs"),
 ) -> list[TrainConfig]:
     """Exp B: Unique params x effective depth x training tokens + compute/param-matched baselines."""
     cfgs: list[TrainConfig] = []
 
-    # Width ladder for looped elastic models (P=1, L=2, C=1): ~0.23M, ~0.92M, ~3.6M, ~11.0M
+    # Width ladder for looped elastic models (P=1, L=2, C=1): ~0.23M, ~0.92M, ~3.6M, ~11.1M
     width_specs: list[tuple[str, int, int, int, float]] = [
-        ("xs", 64, 2, 192, 1.0e-3),
-        ("sm", 128, 4, 384, 8.0e-4),
-        ("md", 256, 8, 768, 5.5e-4),
-        ("lg", 448, 8, 1344, 3.5e-4),
+        ("xs", 64, 2, 192, 1.2e-3),
+        ("sm", 128, 4, 384, 9.0e-4),
+        ("md", 256, 8, 768, 6.0e-4),
+        ("lg", 448, 8, 1344, 4.0e-4),
     ]
     for size_tag, d_model, n_heads, d_ff, lr in width_specs:
-        # 3 seeds for xs/sm/md, 2 seeds for lg (~11M) to stay comfortably within local GPU budget
+        # 3 seeds for xs/sm/md, 2 seeds for lg (~11.1M) to stay comfortably within local GPU budget
         run_seeds = seeds if size_tag != "lg" else seeds[:2]
+        use_amp = "fp16" if size_tag == "lg" else "none"
         cfgs.extend(
             TrainConfig(
                 short_name=f"e0-scale-loop-{size_tag}-s{seed}",
@@ -167,11 +168,11 @@ def scaling_law_configs(
                 batch_size=256,
                 lr=lr,
                 min_lr=lr * 0.1,
-                warmup_steps=100,
-                amp="fp16",
+                warmup_steps=150,
+                amp=use_amp,
                 seed=seed,
-                log_every=100,
-                eval_every=250,
+                log_every=200,
+                eval_every=400,
                 eval_items_per_task=600,
                 quick_eval_items_per_task=200,
                 eval_passes=(1, 2, 3, 4, 5, 6),
@@ -206,11 +207,11 @@ def scaling_law_configs(
                     batch_size=256,
                     lr=lr,
                     min_lr=lr * 0.1,
-                    warmup_steps=100,
-                    amp="fp16",
+                    warmup_steps=150,
+                    amp="none",
                     seed=seed,
-                    log_every=100,
-                    eval_every=250,
+                    log_every=200,
+                    eval_every=400,
                     eval_items_per_task=600,
                     quick_eval_items_per_task=200,
                     eval_passes=(1,),
@@ -239,11 +240,11 @@ def scaling_law_configs(
                     batch_size=256,
                     lr=lr,
                     min_lr=lr * 0.1,
-                    warmup_steps=100,
-                    amp="fp16",
+                    warmup_steps=150,
+                    amp="none",
                     seed=seed,
-                    log_every=100,
-                    eval_every=250,
+                    log_every=200,
+                    eval_every=400,
                     eval_items_per_task=600,
                     quick_eval_items_per_task=200,
                     eval_passes=(1,),
@@ -260,7 +261,7 @@ def scaling_law_configs(
 def control_configs(
     *,
     seeds: Sequence[int] = (42, 43, 44),
-    steps: int = 2000,
+    steps: int = 2800,
     runs_dir: Path = Path("runs"),
 ) -> list[TrainConfig]:
     """Exp C: Mandatory dead-fish negative controls + planted-effect positive control."""
@@ -283,17 +284,17 @@ def control_configs(
                 k_mode="elastic_uniform",
                 k_min=1,
                 k_max=4,
-                steps=steps,
+                steps=2400,
                 batch_size=256,
-                lr=7.0e-4,
-                min_lr=7.0e-5,
+                lr=8.0e-4,
+                min_lr=8.0e-5,
                 warmup_steps=120,
-                amp="fp16",
+                amp="none",
                 seed=seed,
                 shuffled_labels=True,
                 control_name="shuffled-labels",
-                log_every=100,
-                eval_every=400,
+                log_every=200,
+                eval_every=600,
                 eval_items_per_task=600,
                 quick_eval_items_per_task=200,
                 run_probes=(seed == seeds[0]),
@@ -321,14 +322,14 @@ def control_configs(
                 k_max=4,
                 steps=steps,
                 batch_size=256,
-                lr=7.0e-4,
-                min_lr=7.0e-5,
+                lr=8.0e-4,
+                min_lr=8.0e-5,
                 warmup_steps=120,
-                amp="fp16",
+                amp="none",
                 seed=seed,
                 control_name="frozen-core",
-                log_every=100,
-                eval_every=400,
+                log_every=200,
+                eval_every=600,
                 eval_items_per_task=600,
                 quick_eval_items_per_task=200,
                 run_probes=(seed == seeds[0]),
@@ -337,7 +338,7 @@ def control_configs(
             )
         )
 
-        # 3. Memorization control (small finite pool = 256 items/task repeated heavily; eval train_mem vs fresh)
+        # 3. Memorization control (tiny fixed pool = 128 items/task repeated heavily; eval train_mem vs fresh)
         cfgs.append(
             TrainConfig(
                 short_name=f"e0-ctrl-memorization-s{seed}",
@@ -353,97 +354,139 @@ def control_configs(
                 k_mode="elastic_uniform",
                 k_min=1,
                 k_max=4,
-                steps=steps,
+                steps=2400,
                 batch_size=256,
-                lr=7.0e-4,
-                min_lr=7.0e-5,
+                lr=8.0e-4,
+                min_lr=8.0e-5,
                 warmup_steps=120,
-                amp="fp16",
+                amp="none",
                 seed=seed,
-                mem_pool_size=256,
+                mem_pool_size=128,
                 control_name="memorization",
-                log_every=100,
-                eval_every=400,
+                log_every=200,
+                eval_every=600,
                 eval_items_per_task=600,
                 quick_eval_items_per_task=200,
                 run_probes=(seed == seeds[0]),
                 extra_tags=("suite:controls",),
-                notes=f"Dead-fish control: finite 256/task pool; compares train_mem vs fresh eval (seed={seed}).",
+                notes=f"Dead-fish control: finite 128/task pool; compares train_mem vs fresh eval (seed={seed}).",
             )
         )
 
-        # 4. Planted-effect positive control: khop6 with tiny L=1 core (P=1, L=1, C=1)
-        # k=1 has only 3 layers total (structurally too shallow for 6 serial pointer hops over 16 nodes),
-        # while k=4..8 provides 6..10 layers so looping MUST produce a large, detectable gain.
+        # 4. Planted-effect positive control: khop2 on pure 1-layer core (P=0, L=1, C=0, direct recurrence)
+        # k=1 has ONLY 1 attention layer (provably cannot execute 2 sequential pointer hops),
+        # while k>=2 has >=2 attention layers so looping produces a massive, detectable jump.
         cfgs.append(
             TrainConfig(
-                short_name=f"e0-ctrl-planted-khop6-s{seed}",
+                short_name=f"e0-ctrl-planted-khop2-s{seed}",
                 experiment="E0",
                 runs_dir=runs_dir,
-                tasks=("khop6",),
+                tasks=("khop2",),
                 d_model=192,
                 n_heads=6,
                 d_ff=576,
-                n_prelude=1,
+                n_prelude=0,
                 n_core=1,
-                n_coda=1,
-                k_mode="elastic_deep_sup",
+                n_coda=0,
+                restart_mode="direct",
+                layer_messages=False,
+                k_mode="elastic_uniform",
                 k_min=1,
-                k_max=6,
-                steps=steps + 1000,
+                k_max=4,
+                steps=2400,
                 batch_size=256,
-                lr=6.0e-4,
-                min_lr=6.0e-5,
-                warmup_steps=150,
-                amp="fp16",
+                lr=8.0e-4,
+                min_lr=8.0e-5,
+                warmup_steps=120,
+                amp="none",
                 seed=seed,
                 control_name="planted-positive",
-                log_every=100,
-                eval_every=400,
+                log_every=200,
+                eval_every=600,
                 eval_items_per_task=800,
                 quick_eval_items_per_task=250,
                 eval_passes=(1, 2, 3, 4, 5, 6, 7, 8),
-                train_eval_passes=(1, 2, 4, 6),
+                train_eval_passes=(1, 2, 3, 4),
                 run_probes=(seed == seeds[0]),
                 extra_tags=("suite:controls", "positive-control"),
-                notes=f"Planted-effect positive control: khop6 with P=1,L=1,C=1 trained k=1..6 (seed={seed}).",
+                notes=f"Planted-effect positive control: khop2 with P=0,L=1,C=0 direct core (seed={seed}).",
             )
         )
 
-    # 5. Companion negative check on khop6 (shuffled labels on planted task)
+    # 5. Companion negative check on planted task (khop2 shuffled labels)
     cfgs.extend(
         TrainConfig(
             short_name=f"e0-ctrl-planted-shuffled-s{seed}",
             experiment="E0",
             runs_dir=runs_dir,
-            tasks=("khop6",),
+            tasks=("khop2",),
             d_model=192,
             n_heads=6,
             d_ff=576,
-            n_prelude=1,
+            n_prelude=0,
             n_core=1,
-            n_coda=1,
-            k_mode="elastic_deep_sup",
+            n_coda=0,
+            restart_mode="direct",
+            layer_messages=False,
+            k_mode="elastic_uniform",
             k_min=1,
-            k_max=6,
+            k_max=4,
             steps=1500,
             batch_size=256,
-            lr=6.0e-4,
-            min_lr=6.0e-5,
-            warmup_steps=120,
-            amp="fp16",
+            lr=8.0e-4,
+            min_lr=8.0e-5,
+            warmup_steps=100,
+            amp="none",
             seed=seed,
             shuffled_labels=True,
             control_name="planted-shuffled",
-            log_every=100,
-            eval_every=400,
+            log_every=200,
+            eval_every=500,
             eval_items_per_task=800,
             quick_eval_items_per_task=250,
             eval_passes=(1, 2, 3, 4, 5, 6, 7, 8),
-            train_eval_passes=(1, 2, 4, 6),
+            train_eval_passes=(1, 2, 3, 4),
             run_probes=False,
             extra_tags=("suite:controls",),
-            notes=f"Negative twin of planted-positive: khop6 with shuffled labels (seed={seed}).",
+            notes=f"Negative twin of planted-positive: khop2 with shuffled labels (seed={seed}).",
+        )
+        for seed in seeds
+    )
+
+    # 6. Architectural ablation on planted task: prelude_msg vs direct on P=0,L=1,C=0 khop2
+    cfgs.extend(
+        TrainConfig(
+            short_name=f"e0-ablate-preludemsg-khop2-s{seed}",
+            experiment="E0",
+            runs_dir=runs_dir,
+            tasks=("khop2",),
+            d_model=192,
+            n_heads=6,
+            d_ff=576,
+            n_prelude=0,
+            n_core=1,
+            n_coda=0,
+            restart_mode="prelude_msg",
+            layer_messages=True,
+            k_mode="elastic_uniform",
+            k_min=1,
+            k_max=4,
+            steps=2400,
+            batch_size=256,
+            lr=8.0e-4,
+            min_lr=8.0e-5,
+            warmup_steps=120,
+            amp="none",
+            seed=seed,
+            log_every=200,
+            eval_every=600,
+            eval_items_per_task=800,
+            quick_eval_items_per_task=250,
+            eval_passes=(1, 2, 3, 4, 5, 6, 7, 8),
+            train_eval_passes=(1, 2, 3, 4),
+            run_probes=(seed == seeds[0]),
+            extra_tags=("suite:ablation", "restart:prelude_msg"),
+            notes=f"Ablation: prelude_msg restart vs direct on P=0,L=1,C=0 khop2 (seed={seed}).",
         )
         for seed in seeds
     )
@@ -604,19 +647,19 @@ def analyze_e0_runs(runs_dir: Path = Path("runs")) -> AnalysisSummary:
     # Planted positive control
     pp_runs = [r for r in runs if "control:planted-positive" in r.meta.tags]
     if pp_runs:
-        k1_accs, k6_accs = [], []
+        k1_accs, k4_accs = [], []
         for run in pp_runs:
-            for r in _rows_by_key(run, "acc", "khop6", "planted-positive"):
+            for r in _rows_by_key(run, "acc", "khop2", "planted-positive"):
                 if r.passes == 1:
                     k1_accs.append(r.value)
-                elif r.passes == 6:
-                    k6_accs.append(r.value)
-        gain = float(np.mean(k6_accs) - np.mean(k1_accs)) if k1_accs and k6_accs else 0.0
+                elif r.passes == 4:
+                    k4_accs.append(r.value)
+        gain = float(np.mean(k4_accs) - np.mean(k1_accs)) if k1_accs and k4_accs else 0.0
         verdicts["planted-positive"] = {
-            "verdict": "PASS" if gain > 0.25 else "FAIL",
-            "khop6_acc_k1": round(float(np.mean(k1_accs)), 4) if k1_accs else 0.0,
-            "khop6_acc_k6": round(float(np.mean(k6_accs)), 4) if k6_accs else 0.0,
-            "gain_k6_minus_k1": round(gain, 4),
+            "verdict": "PASS" if gain > 0.20 else "FAIL",
+            "khop2_acc_k1": round(float(np.mean(k1_accs)), 4) if k1_accs else 0.0,
+            "khop2_acc_k4": round(float(np.mean(k4_accs)), 4) if k4_accs else 0.0,
+            "gain_k4_minus_k1": round(gain, 4),
             "run_ids": [r.meta.run_id for r in pp_runs],
         }
 

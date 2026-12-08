@@ -212,5 +212,44 @@ def baseten_fetch(job_id: str, root: Path = RUNS_DIR) -> None:
     console.print(f"fetched {n} file(s) into {root}" if n else urls)
 
 
+@app.command("space")
+def run_space(host: str = "127.0.0.1", port: int = 7860) -> None:
+    """Serve the interactive Loopwork Arena HuggingFace Space locally (live PyTorch CLM + 4 demos)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("loopwork_space_app", Path("space/app.py"))
+    if spec is None or spec.loader is None:
+        raise typer.Exit(1)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.serve_space(host=host, port=port)
+
+
+@app.command("repo-sync")
+def repo_sync(
+    halo_dir: Annotated[Path, typer.Argument(help="Path to your halo-private checkout created by setup.sh.")],
+    subdir: str = "experiments/loopwork",
+    skip_checkout_verify: bool = False,
+) -> None:
+    """Verify AGENTS.md rules and sync code + Typst proposal + HF Space into halo-private."""
+    from loopwork.competition import check_halo_checkout, sync_into_halo_checkout
+
+    if not skip_checkout_verify:
+        rep = check_halo_checkout(halo_dir)
+        if not rep.ok:
+            for p in rep.problems:
+                console.print(f"[red]✗[/] {p}")
+            raise typer.Exit(1)
+        console.print(f"[green]✓[/] valid halo-private checkout (base_commit={rep.base_commit})")
+
+    n_files, n_bytes = sync_into_halo_checkout(
+        Path.cwd(), halo_dir, subdir=subdir, require_valid_checkout=not skip_checkout_verify
+    )
+    console.print(f"[green]✓[/] synced {n_files} files ({n_bytes / 1e6:.2f} MB) -> {halo_dir / subdir}")
+    console.print(
+        f"Next: cd {halo_dir} && git add {subdir} && git commit -m 'add loopwork & typst proposal' && git push"
+    )
+
+
 if __name__ == "__main__":
     app()

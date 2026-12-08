@@ -1,7 +1,9 @@
-// Editorial Research Proposal Template for Typst 0.15
-// Designed for crisp two-column academic typography, booktabs tables, and vector schematics.
+// Clean, Accessible Editorial Proposal Template for Typst 0.15
+// Wide-margin single-column narrative flow (Distill / Anthropic report readability)
+// with plain-English lead-in boxes, side-by-side comparison cards, and crisp booktabs tables.
 
 #let c-ink = rgb("#0f172a")
+#let c-body = rgb("#1e293b")
 #let c-muted = rgb("#475569")
 #let c-subtle = rgb("#64748b")
 #let c-rule = rgb("#cbd5e1")
@@ -21,41 +23,49 @@
 
 #let pill(body, fill: c-teal-bg, stroke-color: c-teal, text-color: c-teal) = box(
   baseline: 15%,
-  inset: (x: 4.5pt, y: 1.8pt),
-  radius: 2.5pt,
+  inset: (x: 4.8pt, y: 2.0pt),
+  radius: 3pt,
   fill: fill,
   stroke: 0.5pt + stroke-color.transparentize(45%),
-  text(font: font-sans, size: 7.2pt, weight: "bold", fill: text-color, tracking: 0.2pt, body),
+  text(font: font-sans, size: 7.0pt, weight: "bold", fill: text-color, tracking: 0.2pt, body),
 )
 
 #let callout(title: none, accent: c-teal, bg: c-surface, body) = block(
   width: 100%,
   breakable: false,
-  inset: (left: 8.5pt, right: 8pt, top: 6.5pt, bottom: 6.5pt),
-  radius: (right: 3pt),
+  inset: (left: 11pt, right: 11pt, top: 8.5pt, bottom: 8.5pt),
+  radius: (right: 4pt),
   fill: bg,
-  stroke: (left: 2.4pt + accent, rest: 0.4pt + accent.transparentize(70%)),
-  above: 8pt,
-  below: 8pt,
+  stroke: (left: 2.8pt + accent, rest: 0.45pt + accent.transparentize(68%)),
+  above: 10pt,
+  below: 10pt,
   [
     #if title != none [
-      #text(font: font-sans, size: 8.2pt, weight: "bold", fill: accent)[#title]
-      #v(2.5pt)
+      #text(font: font-sans, size: 8.8pt, weight: "bold", fill: accent)[#title]
+      #v(3pt)
     ]
-    #set text(size: 8.6pt, fill: c-ink)
+    #set text(size: 9.4pt, fill: c-body)
+    #set par(leading: 0.6em)
     #body
   ],
 )
 
+#let plain-words(body) = callout(
+  title: [In Plain Words],
+  accent: c-indigo,
+  bg: c-indigo-bg,
+  body,
+)
+
 #let hypothesis(num, title, body) = callout(
-  title: [Hypothesis #num — #title],
+  title: [Testable Prediction #num — #title],
   accent: c-teal,
   bg: c-teal-bg,
   body,
 )
 
 #let deadfish-box(title, body) = callout(
-  title: [Dead-Fish Falsification Gate — #title],
+  title: [Dead-Fish Reality Check — #title],
   accent: c-crimson,
   bg: c-crimson-bg,
   body,
@@ -68,161 +78,139 @@
   venue: [],
   date: [],
   tracks: (),
-  abstract: [],
+  tldr: [],
   highlights: (),
   body,
 ) = {
-  set document(title: "Elastic-Depth Looped Transformers — Research Proposal")
+  set document(title: "How Many Loops Does a Thought Need? — Loopwork Proposal")
   set page(
     paper: "us-letter",
-    margin: (top: 0.78in, bottom: 0.76in, x: 0.68in),
-    columns: 2,
+    margin: (top: 0.85in, bottom: 0.82in, x: 0.95in),
     header: context {
       if counter(page).get().first() > 1 {
-        set text(font: font-sans, size: 7.5pt, fill: c-subtle)
+        set text(font: font-sans, size: 7.8pt, fill: c-subtle)
         grid(
           columns: (1fr, auto),
           align: (left, right),
-          smallcaps[Elastic-Depth Post-Training & Contrastive Heads for Looped Transformers],
+          [How Many Loops Does a Thought Need? · White Circle Halo Competition],
           [#venue],
         )
-        v(-4pt)
-        line(length: 100%, stroke: 0.4pt + c-rule)
+        v(-3pt)
+        line(length: 100%, stroke: 0.45pt + c-rule)
       }
     },
     footer: context {
-      line(length: 100%, stroke: 0.4pt + c-rule)
-      v(2pt)
-      set text(font: font-sans, size: 7.5pt, fill: c-subtle)
+      line(length: 100%, stroke: 0.45pt + c-rule)
+      v(3pt)
+      set text(font: font-sans, size: 7.8pt, fill: c-subtle)
       grid(
         columns: (1fr, auto, 1fr),
         align: (left, center, right),
-        [Loopwork Research Proposal],
+        [Loopwork Project Proposal (`ft-inkling`)],
         [Page #counter(page).display("1 of 1", both: true)],
         [#date],
       )
     },
   )
 
-  set columns(gutter: 0.24in)
-  set text(font: font-serif, size: 9.4pt, fill: c-ink, lang: "en")
-  set par(justify: true, leading: 0.56em, spacing: 0.78em)
+  set text(font: font-serif, size: 10.1pt, fill: c-body, lang: "en")
+  set par(justify: true, leading: 0.66em, spacing: 1.0em)
+  set list(indent: 6pt, body-indent: 6pt, spacing: 0.65em)
+  set enum(indent: 6pt, body-indent: 6pt, spacing: 0.65em)
 
-  // Headings
+  // Section Headings with generous breathing room
   set heading(numbering: "1.1")
-  show heading.where(level: 1): it => block(above: 12pt, below: 6pt, sticky: true)[
+  show heading.where(level: 1): it => block(above: 20pt, below: 9pt, sticky: true)[
+    #set text(font: font-sans, size: 13.0pt, weight: "bold", fill: c-ink)
+    #if it.numbering != none [
+      #text(fill: c-teal)[#counter(heading).display()]
+      #h(5pt)
+    ]
+    #it.body
+    #v(-3pt)
+    #line(length: 100%, stroke: 0.75pt + c-rule)
+  ]
+  show heading.where(level: 2): it => block(above: 14pt, below: 6pt, sticky: true)[
     #set text(font: font-sans, size: 10.8pt, weight: "bold", fill: c-ink)
     #if it.numbering != none [
       #text(fill: c-teal)[#counter(heading).display()]
       #h(4pt)
     ]
-    #smallcaps(it.body)
-    #v(-4pt)
-    #line(length: 100%, stroke: 0.6pt + c-rule)
-  ]
-  show heading.where(level: 2): it => block(above: 9pt, below: 4.5pt, sticky: true)[
-    #set text(font: font-sans, size: 9.5pt, weight: "bold", fill: c-ink)
-    #if it.numbering != none [
-      #text(fill: c-muted)[#counter(heading).display()]
-      #h(3.5pt)
-    ]
     #it.body
   ]
-  show heading.where(level: 3): it => block(above: 7pt, below: 3pt, sticky: true)[
-    #set text(font: font-sans, size: 8.9pt, weight: "bold", fill: c-muted)
+  show heading.where(level: 3): it => block(above: 10pt, below: 4pt, sticky: true)[
+    #set text(font: font-sans, size: 9.8pt, weight: "bold", fill: c-muted)
     #it.body
   ]
 
-  // Code, figures, tables, links
-  show raw: set text(font: font-mono, size: 8.0pt)
+  show raw: set text(font: font-mono, size: 8.6pt)
   show raw.where(block: true): block.with(
     width: 100%,
     fill: c-surface,
-    stroke: 0.4pt + c-rule,
-    radius: 3pt,
-    inset: 6.5pt,
+    stroke: 0.45pt + c-rule,
+    radius: 3.5pt,
+    inset: 8pt,
   )
   show link: set text(fill: c-indigo)
-  show figure.caption: it => block(inset: (x: 2pt, top: 2pt))[
-    #set text(size: 8.2pt, fill: c-muted)
-    #set par(justify: true, leading: 0.5em)
+  show figure.caption: it => block(inset: (x: 6pt, top: 4pt))[
+    #set text(size: 8.8pt, fill: c-muted)
+    #set par(justify: true, leading: 0.56em)
     #text(font: font-sans, weight: "bold", fill: c-ink)[#it.supplement #context it.counter.display()#it.separator]#it.body
   ]
 
-  // Full-width masthead + abstract on page 1
-  place(
-    top,
-    scope: "parent",
-    float: true,
-    clearance: 12pt,
-    block(width: 100%)[
-      // Top metadata banner
-      #grid(
-        columns: (1fr, auto),
-        align: (left + horizon, right + horizon),
-        stack(
-          dir: ltr,
-          spacing: 5pt,
-          ..tracks.map(t => pill(t.at(0), fill: t.at(1), stroke-color: t.at(2), text-color: t.at(2))),
-        ),
-        text(font: font-sans, size: 8pt, weight: "medium", fill: c-muted)[#venue · #date],
-      )
-      #v(6pt)
-      #line(length: 100%, stroke: 1.2pt + c-ink)
-      #v(7pt)
-
-      // Title & subtitle
-      #text(font: font-serif, size: 17.5pt, weight: "bold", fill: c-ink)[#title]
-      #if subtitle != none [
-        #v(3pt)
-        #text(font: font-sans, size: 10.2pt, fill: c-muted)[#subtitle]
-      ]
-      #v(7pt)
-
-      // Authors row
-      #grid(
-        columns: authors.map(_ => 1fr),
-        gutter: 10pt,
-        ..authors.map(a => [
-          #text(font: font-sans, size: 9.2pt, weight: "bold", fill: c-ink)[#a.name] \
-          #text(font: font-sans, size: 7.9pt, fill: c-muted)[#a.affiliation]
-        ])
-      )
-      #v(7pt)
-      #line(length: 100%, stroke: 0.5pt + c-rule)
-      #v(7pt)
-
-      // Structured Abstract + Executive Highlights box
-      #block(
-        width: 100%,
-        fill: c-surface,
-        stroke: 0.6pt + c-rule,
-        radius: 3.5pt,
-        inset: (x: 11pt, y: 9pt),
-      )[
-        #grid(
-          columns: (1.55fr, 1fr),
-          column-gutter: 14pt,
-          [
-            #text(font: font-sans, size: 8.2pt, weight: "bold", fill: c-teal, tracking: 0.5pt)[ABSTRACT]
-            #v(3pt)
-            #set text(size: 8.7pt)
-            #set par(leading: 0.52em)
-            #abstract
-          ],
-          [
-            #text(font: font-sans, size: 8.2pt, weight: "bold", fill: c-verm, tracking: 0.5pt)[KEY CONTRIBUTIONS & PILOT FINDINGS]
-            #v(3pt)
-            #set text(size: 8.3pt)
-            #set list(marker: text(fill: c-verm)[▸], indent: 0pt, body-indent: 4pt, spacing: 4.5pt)
-            #for h in highlights [
-              - #h
-            ]
-          ],
-        )
-      ]
-    ],
+  // Masthead
+  grid(
+    columns: (1fr, auto),
+    column-gutter: 12pt,
+    align: (left + horizon, right + horizon),
+    tracks.map(t => pill(t.at(0), fill: t.at(1), stroke-color: t.at(2), text-color: t.at(2))).join(h(5pt)),
+    text(font: font-sans, size: 8.1pt, weight: "medium", fill: c-muted)[#venue · #date],
   )
+  v(7pt)
+  line(length: 100%, stroke: 1.4pt + c-ink)
+  v(9pt)
 
+  text(font: font-serif, size: 20pt, weight: "bold", fill: c-ink)[#title]
+  if subtitle != none {
+    v(4pt)
+    text(font: font-sans, size: 11.2pt, fill: c-muted)[#subtitle]
+  }
+  v(9pt)
+
+  for a in authors [
+    #text(font: font-sans, size: 9.6pt, weight: "bold", fill: c-ink)[#a.name]
+    #h(6pt)
+    #text(font: font-sans, size: 8.6pt, fill: c-muted)[— #a.affiliation]
+  ]
+  v(9pt)
+  line(length: 100%, stroke: 0.5pt + c-rule)
+  v(9pt)
+
+  // Friendly TL;DR + Key Pilot Takeaways card
+  block(
+    width: 100%,
+    fill: c-surface,
+    stroke: 0.65pt + c-rule,
+    radius: 4.5pt,
+    inset: (x: 13pt, y: 11pt),
+  )[
+    #text(font: font-sans, size: 8.6pt, weight: "bold", fill: c-teal, tracking: 0.5pt)[EXECUTIVE SUMMARY (TL;DR)]
+    #v(4pt)
+    #set text(size: 9.5pt)
+    #set par(leading: 0.6em)
+    #tldr
+    #v(7pt)
+    #line(length: 100%, stroke: 0.45pt + c-rule)
+    #v(6pt)
+    #text(font: font-sans, size: 8.4pt, weight: "bold", fill: c-verm, tracking: 0.5pt)[WHAT WE HAVE ALREADY VERIFIED BEFORE CLOUD TRAINING]
+    #v(4pt)
+    #set text(size: 9.0pt)
+    #set list(marker: text(fill: c-verm)[▸], indent: 0pt, body-indent: 5pt, spacing: 5pt)
+    #for h in highlights [
+      - #h
+    ]
+  ]
+
+  v(8pt)
   body
 }

@@ -24,14 +24,14 @@ def _():
 def _(mo):
     mo.md(
         """
-        # E0 Dead-Fish Lab: Looped Transformers on System-1 Tasks
+# E0 Dead-Fish Lab: Looped Transformers on System-1 Tasks
 
-        Interactive analysis of E0 runs loaded live from `runs/` via `loopwork.iter_runs`:
-        1. **Loop scaling & elastic depth** (`fixed_k3` vs `elastic_u14` / `elastic_w14` / `elastic_deepsup` vs `fixed_k1`)
-        2. **Scaling laws & iso-compute / iso-parameter baselines**
-        3. **Dead-fish controls** (`shuffled-labels`, `frozen-core`, `memorization`, `planted-positive`)
-        4. **Mechanistic probes** (`logit_lens` agreement & `interpass_kl`)
-        """
+Interactive analysis of E0 runs loaded live from `runs/` via `loopwork.iter_runs`:
+1. **Loop scaling & elastic depth** (`fixed_k3` vs `elastic_u14` / `elastic_w14` / `elastic_deepsup` vs `fixed_k1`)
+2. **Scaling laws & iso-compute / iso-parameter baselines**
+3. **Dead-fish controls** (`shuffled-labels`, `frozen-core`, `memorization`, `planted-positive`)
+4. **Mechanistic probes** (`logit_lens` agreement & `interpass_kl`)
+"""
     )
 
 
@@ -115,17 +115,17 @@ def _(meta_df, mo, sweep_df):
 
 @app.cell
 def _(alt, controls, mo, pl, sweep_df):
-    task_dd, metric_dd, _ = controls
+    _task_dd, _metric_dd, _ = controls
     mo.md("## 1. Loop Scaling & Elastic Depth (Exp A)")
     if len(sweep_df) == 0:
         loop_chart = mo.md("_No completed runs yet._")
     else:
         sub = sweep_df.filter(
-            pl.col("has_loop_suite") & (pl.col("task") == task_dd.value) & (pl.col("metric") == metric_dd.value)
+            pl.col("has_loop_suite") & (pl.col("task") == _task_dd.value) & (pl.col("metric") == _metric_dd.value)
         )
         if len(sub) == 0:
             sub = sweep_df.filter(
-                (pl.col("task") == task_dd.value) & (pl.col("metric") == metric_dd.value) & (~pl.col("is_control"))
+                (pl.col("task") == _task_dd.value) & (pl.col("metric") == _metric_dd.value) & (~pl.col("is_control"))
             )
 
         agg = (
@@ -145,7 +145,7 @@ def _(alt, controls, mo, pl, sweep_df):
             .mark_errorband()
             .encode(
                 x=alt.X("passes:Q", title="Core loop passes (k)", scale=alt.Scale(domain=[1, 8])),
-                y=alt.Y("boot_lo:Q", title=metric_dd.value),
+                y=alt.Y("boot_lo:Q", title=_metric_dd.value),
                 y2="boot_hi:Q",
                 color=alt.Color("label:N", title="Training schedule"),
             )
@@ -164,7 +164,7 @@ def _(alt, controls, mo, pl, sweep_df):
         loop_chart = (band + lines + horizon).properties(
             width=680,
             height=340,
-            title=f"Loop scaling ({task_dd.value}, {metric_dd.value}) — dashed line marks k=4 training horizon",
+            title=f"Loop scaling ({_task_dd.value}, {_metric_dd.value}) — dashed line marks k=4 training horizon",
         )
     loop_chart
 
@@ -230,10 +230,7 @@ def _(alt, fit_1d_power_law, mo, pl, sweep_df):
 
 
 @app.cell
-def _(alt, analyze_e0_runs, mo, pl, sweep_df):
-    from pathlib import Path as _Path
-
-    runs_dir = _Path("runs")
+def _(alt, analyze_e0_runs, mo, pl, runs_dir, sweep_df):
     mo.md("## 3. Dead-Fish Controls & Planted-Effect Positive Control (Exp C)")
     if len(sweep_df) == 0:
         ctrl_view = mo.md("_No control runs yet._")
@@ -244,7 +241,7 @@ def _(alt, analyze_e0_runs, mo, pl, sweep_df):
 
         ctrl_df = sweep_df.filter(pl.col("has_ctrl_suite") & (pl.col("metric") == "acc"))
         if len(ctrl_df) > 0:
-            ctrl_show = ctrl_df.filter((pl.col("task") == "all") | (pl.col("task") == "khop6"))
+            ctrl_show = ctrl_df.filter((pl.col("task") == "all") | (pl.col("task") == "khop2"))
             ctrl_agg = (
                 ctrl_show.group_by(["control", "task", "passes"])
                 .agg(
@@ -283,9 +280,9 @@ def _(alt, analyze_e0_runs, mo, pl, sweep_df):
 
 @app.cell
 def _(alt, controls, e0_runs, mo, pl):
-    _, _, probe_run_dd = controls
+    _, _, _probe_run_dd = controls
     mo.md("## 4. Mechanistic Probes (Logit-Lens Agreement & Inter-Pass KL)")
-    sel = next((r for r in e0_runs if r.meta.run_id == probe_run_dd.value), None)
+    sel = next((r for r in e0_runs if r.meta.run_id == _probe_run_dd.value), None)
     if sel is None:
         probe_view = mo.md("_Select a run with probes._")
     else:
