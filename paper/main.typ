@@ -143,7 +143,7 @@ Using an in-context proposal distribution $kappa_cal(C) (x_(m:) | c_m)$ that con
 $
   A(x', x) = min { 1, ( frac(p_(theta_0)^((3))(x' | q), p_(theta_0)^((3))(x | q)) )^beta dot frac(kappa_(cal(C), T)(x_(m:) | c_m), kappa_(cal(C), T)(x'_(m:) | c_m)) }.
 $
-Because System-1 rationales and structured decisions are concise ($|x| <= 96$ tokens, block size $B = 24$, $N_"MCMC" = 4$), the expected sampling cost $|cal(D)| N_"MCMC" |x|^2 / (4 B) approx 384 |cal(D)|$ tokens is remarkably small—under 2 H200-hours for $|cal(D)| = 4,000$ curated examples.
+Because vanilla uniform MH suffers serial rejection bursts when $kappa_cal(C)$ clashes stylistically with $p_(theta_0)$, we upgrade E3 with two exact samplers (@fig:fws-gate (B)): *(i) Surprise-PoE MH*, targeting cuts $q_"cut" (m | x) prop exp(-eta log p_(theta_0)(x_m | x_(<m)))$ with Product-of-Experts proposals and exact Hastings correction ($17 times$ lower TV error at $N=40$); and *(ii) Entropy-Gated PoE-SMC*, advancing $K=16$ batched particles with gate $gamma_t = sigma(alpha [H(p_"base") - H(kappa_cal(C)) - delta])$—preserving base phrasing when $H(p_"base")$ is low while injecting expert facts when $Delta H > 0$—plus optional *Loop-Speculative drafting* ($k=1$ draft $arrow.r$ $k=3$ block verification), reaching $"TV" = 0.048$ in *4 batched forwards* ($45 times$ fewer sequential steps than $N=40$ MH).
 
 #hypothesis("H2", "On-Manifold Retention Under General Checks")[
   Training elastic LoRA adapters on FwS-projected traces ($beta = 1$) achieves System-1 task gains comparable to raw off-policy expert SFT while significantly reducing perplexity drift and general-capability degradation on held-out MMLU, WikiText-103, and instruction benchmarks.
@@ -238,7 +238,7 @@ In Bennett et al.'s classic neuroimaging demonstration @bennett2009salmon, an un
   scope: "parent",
   image("figures/fig3_fws_verification.svg", width: 96%),
   caption: [
-    *Dead-fish mathematical gate on our Finetuning-with-Sampling (FwS) MCMC engine (`tests/test_fws.py`).* *(A)* Against an analytically solvable sequence model with non-unit proposal temperature $T=1.5$, inverse target temperature $beta=2.0$, and an adversarially skewed off-policy proposal $kappa_cal(C)$, our blockwise MH implementation converges to the exact information projection $p(x)^beta / Z$ ($"TV" < 0.03$). *(B)* Mixing-rate diagnostic: when $kappa_cal(C)$ places only $4.6\%$ mass on the optimal on-policy mode, $N_"MCMC"=25$ remains under-mixed ($"TV" approx 0.19$); tracking acceptance and log-probability gain prevents silent under-mixing.
+    *Analytical verification and 3-way E3 projection sampler Pareto frontier (`tests/test_fws.py`, `runs/*-e3-sampler-bench`).* *(A)* Detailed-balance verification under non-unit proposal temperature $T=1.5$, $beta=2.0$, and adversarial proposal skew ($"TV" < 0.03$). *(B)* On an 81-state sequence benchmark with an off-policy stylistic shock at $t=1$ and task constraint at $t=3$, vanilla uniform FwS MH remains trapped at $"TV" = 0.45$ after $180$ sequential forwards ($N=40$), whereas *Surprise-PoE MH* reaches $"TV" = 0.027$ and *Entropy-Gated PoE-SMC* ($K=16$) reaches $"TV" = 0.048$ ($"TV" = 0.038$ Rao-Blackwellized cloud) in *4 batched forwards*—and runs *$5.28 times$ faster* on `Inkling2Loop` GPU with loop-speculative ($k=1 arrow.r k=3$) drafting ($1.57$ s vs. $8.31$ s per 32-token trace).
   ],
 ) <fig:fws-gate>
 

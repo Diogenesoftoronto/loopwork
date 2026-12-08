@@ -30,4 +30,6 @@ def tiny_mini(seed: int = 0, *, passes: int = 3) -> Any:
         n_layers_per_attn_res_block=2, local_layer_ids=[0, 2, 4], loop_layer_index_start=2, loop_layer_index_end=4,
         loop_num_passes=passes, loop_gate_rank=8, eos_token_id=None,
     )  # fmt: skip
-    return Inkling2LoopForCausalLM(Inkling2LoopTextConfig(**params)).eval()
+    cfg = Inkling2LoopTextConfig(**params)
+    cfg._experts_implementation = "eager"  # ROCm lacks torch._grouped_mm; eager runs on CPU, ROCm, and CUDA
+    return Inkling2LoopForCausalLM(cfg).eval()

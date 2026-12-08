@@ -298,13 +298,14 @@ def make_fig2_scaling_and_kl(runs: list) -> Path:
 
 
 def make_fig3_fws_verification() -> Path:
-    """Figure 3: Analytical Metropolis-Hastings projection verification (exact target vs biased proposal)."""
+    """Figure 3: (A) Analytical MH detailed-balance check; (B) 3-way E3 sampler Pareto frontier."""
     import sys
 
     root = str(Path(__file__).resolve().parent.parent)
     if root not in sys.path:
         sys.path.insert(0, root)
-    from tests.test_fws import ExactToyModel
+    from loopwork.fws import benchmark_exact_posterior
+    from tests.test_fws import ExactToyModel, MultiTokenShockModel
 
     target_logits = [2.0, 1.0, 0.0, -1.0]
     prop_logits = [-1.5, 0.0, 1.5, 2.0]  # adversarial off-policy proposal
@@ -317,23 +318,24 @@ def make_fig3_fws_verification() -> Path:
     prop_w = [math.exp(v / temp) for v in prop_logits]
     prop_dist = np.array(prop_w) / sum(prop_w)
 
-    # Track TV distance vs N_MCMC steps
-    steps_grid = [0, 2, 5, 10, 25, 50, 100, 150]
-    tvs = []
-    emp_final = np.zeros(4)
     n_chains = 1200
-    for nm in steps_grid:
-        counts = np.zeros(4)
-        for s in range(n_chains):
-            cfg = ProjectionConfig(block_size=1, max_tokens=1, n_mcmc=nm, temperature=temp, beta=beta, seed=10_000 + s)
-            res = project_trace(model, query="q", expert_trajectory="e", cfg=cfg)
-            counts[res.token_ids[0]] += 1
-        emp = counts / n_chains
-        tvs.append(float(0.5 * np.abs(emp - exact).sum()))
-        if nm == 150:
-            emp_final = emp
+    counts = np.zeros(4)
+    for s in range(n_chains):
+        cfg = ProjectionConfig(block_size=1, max_tokens=1, n_mcmc=150, temperature=temp, beta=beta, seed=10_000 + s)
+        res = project_trace(model, query="q", expert_trajectory="e", cfg=cfg)
+        counts[res.token_ids[0]] += 1
+    emp_final = counts / n_chains
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 2.95), gridspec_kw={"width_ratios": [1.05, 1.15]})
+    # Panel B: 3-way Pareto comparison on 81-state MultiTokenShockModel
+    shock_m = MultiTokenShockModel()
+    exact_81 = shock_m.exact_posterior(beta=1.2, constrained=True)
+
+    def _ver(txt: str) -> bool:
+        return txt.endswith(",0")
+
+    b_rows = benchmark_exact_posterior(shock_m, exact_81, verifier=_ver, beta=1.2, temperature=1.2, n_samples=800)
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.8, 3.05), gridspec_kw={"width_ratios": [1.0, 1.22]})
     fig.patch.set_facecolor("white")
 
     x = np.arange(4)
@@ -347,47 +349,42 @@ def make_fig3_fws_verification() -> Path:
         label=r"Off-Policy Proposal $\kappa_{\mathcal{C}}$ ($T=1.5$)",
     )
     ax1.bar(x, exact, width=w, color=C_INK, alpha=0.88, label=r"Exact Target $p(x)^\beta / Z$ ($\beta=2.0$)")
-    ax1.bar(x + w, emp_final, width=w, color=C_TEAL, alpha=0.92, label="FwS MH Empirical ($N=150$)")
+    ax1.bar(x + w, emp_final, width=w, color=C_TEAL, alpha=0.92, label="Exact MH Stationary ($N=150$)")
     ax1.set_xticks(x, ["Token 0\n(On-Policy)", "Token 1", "Token 2", "Token 3\n(Off-Policy)"])
     ax1.set_ylabel("Stationary Probability")
     ax1.set_ylim(0, 1.0)
-    ax1.set_title("A. Exact Detailed-Balance Verification", loc="left", pad=6)
+    ax1.set_title("A. Detailed-Balance Verification", loc="left", pad=6)
     ax1.grid(True, axis="y", color=C_GRID, linewidth=0.6)
-    ax1.legend(loc="upper right", fontsize=7.3)
+    ax1.legend(loc="upper right", fontsize=7.1)
 
-    ax2.plot(
-        steps_grid,
-        tvs,
-        color=C_INDIGO,
-        marker="o",
-        lw=2.0,
-        markersize=4.8,
-        label=r"Empirical $\mathrm{TV}(q_N, p^\beta / Z)$",
-    )
-    ax2.axhline(0.04, color=C_CRIMSON, ls="--", lw=1.1, label="Unit-Test Acceptance Gate (TV < 0.04)")
-    ax2.annotate(
-        f"$N=25$ under-mixed (TV={tvs[4]:.2f})\nwhen $\\kappa_{{\\mathcal{{C}}}}(0)=4.6\\%$",
-        xy=(25, tvs[4]),
-        xytext=(38, tvs[4] + 0.14),
-        fontsize=7.3,
-        color=C_VERM,
-        arrowprops={"arrowstyle": "->", "color": C_VERM, "lw": 1.0},
-    )
-    ax2.annotate(
-        f"Converged: TV={tvs[-1]:.3f}",
-        xy=(150, tvs[-1]),
-        xytext=(92, 0.14),
-        fontsize=7.5,
-        fontweight="bold",
-        color=C_TEAL,
-        arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.0},
-    )
-    ax2.set_xlabel(r"Metropolis-Hastings Steps $N_{\mathrm{MCMC}}$ per Block")
-    ax2.set_ylabel("Total Variation Distance to Target")
-    ax2.set_ylim(0, 0.9)
-    ax2.set_title("B. Mixing Rate Under Adversarial Off-Policy Skew", loc="left", pad=6)
-    ax2.grid(True, color=C_GRID, linewidth=0.6)
-    ax2.legend(loc="upper right", fontsize=7.3)
+    for method, label, color, marker, ls in [
+        ("uniform_mh", "Vanilla FwS Uniform MH (N=2..40)", C_VERM, "s", "--"),
+        ("surprise_poe_mh", "Surprise-PoE MH (N=2..40)", C_INDIGO, "^", "-"),
+        ("entropy_gated_smc", "Entropy-Gated PoE-SMC (K=4..32)", C_TEAL, "o", "-"),
+    ]:
+        pts = [r for r in b_rows if r.method == method]
+        xs = [r.mean_forwards for r in pts]
+        ys = [r.tv_distance for r in pts]
+        ax2.plot(xs, ys, color=color, marker=marker, ls=ls, lw=2.0, markersize=5.2, label=label)
+        if method == "entropy_gated_smc":
+            ax2.annotate(
+                f"SMC K=16: TV={pts[2].tv_distance:.3f}\n(4 batched forwards)",
+                xy=(pts[2].mean_forwards, pts[2].tv_distance),
+                xytext=(4.2, 0.46),
+                fontsize=7.3,
+                fontweight="bold",
+                color=C_TEAL,
+                arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.0},
+            )
+
+    ax2.set_xscale("log")
+    ax2.axhline(0.05, color=C_CRIMSON, ls=":", lw=1.1, label="Convergence Gate (TV < 0.05)")
+    ax2.set_xlabel("Sequential Forward Passes per Sample (log scale)")
+    ax2.set_ylabel(r"Total Variation Distance to Exact $q^\star$")
+    ax2.set_ylim(0, 0.96)
+    ax2.set_title("B. E3 Projection Sampler Pareto Frontier (81-State Shock)", loc="left", pad=6)
+    ax2.grid(True, which="both", color=C_GRID, linewidth=0.6)
+    ax2.legend(loc="upper right", fontsize=7.0)
 
     fig.tight_layout(pad=0.85)
     out = OUT_DIR / "fig3_fws_verification.svg"
