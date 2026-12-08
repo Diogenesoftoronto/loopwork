@@ -20,10 +20,10 @@
     When today's language models need to "think harder," they talk out loud—writing hundreds of chain-of-thought tokens even when the real job is picking one tool, dodging one attack, or flagging one unsafe prompt. *Looped transformers* offer a much quieter alternative: instead of printing words, they re-run their middle layers $k$ times silently inside a single forward pass. In this project, we use *White Circle's Halo 1.3.0* framework to post-train *Inkling-2-Mini* (a 26.4B-parameter open-weights model whose middle 12 layers loop $3$ times by default) so that *one checkpoint* works cleanly at *1, 2, 3, or 4+ loops*. Easy decisions exit after 1 loop (*50% less core compute*); tricky decisions take extra loops; and lightweight *Contrastive Decision Heads* let the model score candidate actions in milliseconds without generating a single word.
   ],
   highlights: (
-    [*Why we cannot just change the loop count out of the box:* Across 45 local GPU pilot runs, a model trained only at $k=3$ loops scores *83.4%* at 3 loops, but crashes to *34.8%* at 1 loop and *48.4%* at 6 loops.],
-    [*Elastic training fixes the crash—and makes 1 loop smarter:* Training all loop depths $k in \{1..4\}$ together lifts 1-loop accuracy to *78.4%* (beating a model trained _only_ for 1 loop by *+14.1 points*) and stays stable out to 8 loops (*78.6%*).],
+    [*Why we cannot just change the loop count out of the box:* Across 63 local GPU runs, a model trained only at $k=3$ loops peaks at 3 loops, but crashes by *-45 to -49 points* at 1 loop and *-32 to -35 points* at 6–8 loops.],
+    [*Elastic training + cheap 1-GPU Loop-GRPO in concert:* Dense all-pass distillation aligns $k in \{1..8\}$ (`78.4%` at $k=1$, `+14.1` pts over dedicated 1-loop training), and following it with critic-free *Compute-Aware Loop-GRPO* lifts 1-loop 2-hop reasoning to *69.8%* (vs. *19.7%* for traditional $k=3$ RL and *63.3%* for cold-start RL) while curbing forgetting.],
     [*5.3× faster data shaping without forgetting:* To prevent fine-tuning from erasing general knowledge, we replace slow Metropolis-Hastings MCMC sampling with *Entropy-Gated Loop-Speculative SMC*, verified $5.28 times$ faster on GPU.],
-    [*Every claim has a "dead fish" trap test:* Shuffled labels, frozen random cores, and exact mathematical checks already caught four subtle bugs and shortcuts before we spent a dollar of cloud GPU budget.],
+    [*Every claim has a "dead fish" trap test:* Shuffled labels, frozen random cores, coin-flip RL rewards, and exact analytical checks already caught five subtle bugs and shortcuts before spending cloud GPU budget.],
   ),
 )
 
@@ -146,9 +146,9 @@ The pilot runs uncovered three practical lessons that shape our entire Inkling-2
   ],
 ) <fig:e0-scaling>
 
-= Our Three-Stage Post-Training Plan on Inkling-2-Mini
+= Our Four-Stage Post-Training Plan on Inkling-2-Mini
 
-Armed with these pilot findings, we post-train *Inkling-2-Mini* on Halo 1.3.0 in four gated steps (`E1` through `E4`), starting with a zero-training diagnostic sweep (`E1`) across $k in \{1..8\}$ on MMLU, ARC, HellaSwag, LAMBADA, arithmetic, and WikiText-103.
+Armed with these pilot findings, we post-train *Inkling-2-Mini* on Halo 1.3.0 in five gated experiments (`E1` through `E5`), starting with a zero-training diagnostic sweep (`E1`) across $k in \{1..8\}$ on MMLU, ARC, HellaSwag, LAMBADA, arithmetic, and WikiText-103.
 
 // Clean horizontal pipeline diagram
 #figure(
@@ -158,34 +158,40 @@ Armed with these pilot findings, we post-train *Inkling-2-Mini* on Halo 1.3.0 in
     fill: c-surface,
     stroke: 0.65pt + c-rule,
     radius: 4.5pt,
-    inset: (x: 12pt, y: 10pt),
+    inset: (x: 10pt, y: 9pt),
   )[
-    #set text(font: font-sans, size: 8.3pt)
+    #set text(font: font-sans, size: 7.9pt)
     #grid(
-      columns: (1fr, auto, 1.15fr, auto, 1.1fr),
+      columns: (1fr, auto, 1.05fr, auto, 1.05fr, auto, 1fr),
       align: horizon + center,
-      column-gutter: 7pt,
-      block(width: 100%, fill: white, stroke: 0.7pt + c-indigo, radius: 3.5pt, inset: 8pt)[
-        #text(weight: "bold", fill: c-indigo, size: 8.8pt)[Stage 1 · On-Policy Data (E3)] \
-        #v(3pt)
-        #text(size: 8.0pt, fill: c-body)[Rewrite expert answers into Mini's own voice using *Entropy-Gated Loop-Speculative SMC* ($5.3 times$ faster than MCMC) so fine-tuning doesn't erase prior skills.]
+      column-gutter: 5pt,
+      block(width: 100%, fill: white, stroke: 0.7pt + c-indigo, radius: 3.5pt, inset: 7pt)[
+        #text(weight: "bold", fill: c-indigo, size: 8.3pt)[1 · On-Policy SMC (E3)] \
+        #v(2pt)
+        #text(size: 7.7pt, fill: c-body)[Rewrite expert traces into Mini's own voice via *Loop-Speculative SMC* ($5.3 times$ faster than MCMC).]
       ],
-      text(size: 13pt, fill: c-muted)[$arrow.r$],
-      block(width: 100%, fill: c-teal-bg, stroke: 0.9pt + c-teal, radius: 3.5pt, inset: 8pt)[
-        #text(weight: "bold", fill: c-teal, size: 8.8pt)[Stage 2 · Elastic Loops (E2)] \
-        #v(3pt)
-        #text(size: 8.0pt, fill: c-body)[Train attention LoRA ($r=16$) across *$k in \{1, 2, 3, 4\}$ loops*. Temporarily turn off LoRA (`disable_adapter()`) at $k=3$ to get an exact base teacher for *0 GB extra VRAM*.]
+      text(size: 11pt, fill: c-muted)[$arrow.r$],
+      block(width: 100%, fill: c-teal-bg, stroke: 0.9pt + c-teal, radius: 3.5pt, inset: 7pt)[
+        #text(weight: "bold", fill: c-teal, size: 8.3pt)[2 · Elastic Distill (E2)] \
+        #v(2pt)
+        #text(size: 7.7pt, fill: c-body)[Align attention LoRA ($r=16$) across *$k in \{1..4\}$* using `disable_adapter()` teacher (*0 GB extra VRAM*).]
       ],
-      text(size: 13pt, fill: c-muted)[$arrow.r$],
-      block(width: 100%, fill: c-verm-bg, stroke: 0.7pt + c-verm, radius: 3.5pt, inset: 8pt)[
-        #text(weight: "bold", fill: c-verm, size: 8.8pt)[Stage 3 · Contrastive Heads (E4)] \
-        #v(3pt)
-        #text(size: 8.0pt, fill: c-body)[Attach small state & action projection heads ($4.7"M"$ params) distilled from *SubQ Snap* & *Baseten* for instant `Choice`, `Noul`, and `Score` decisions.]
+      text(size: 11pt, fill: c-muted)[$arrow.r$],
+      block(width: 100%, fill: white, stroke: 0.8pt + c-teal, radius: 3.5pt, inset: 7pt)[
+        #text(weight: "bold", fill: c-teal, size: 8.3pt)[3 · Loop-GRPO (E5)] \
+        #v(2pt)
+        #text(size: 7.7pt, fill: c-body)[1-GPU critic-free *Offline GRPO* with loop-latency tax $-lambda(k-1)$ & White Circle safety rewards.]
+      ],
+      text(size: 11pt, fill: c-muted)[$arrow.r$],
+      block(width: 100%, fill: c-verm-bg, stroke: 0.7pt + c-verm, radius: 3.5pt, inset: 7pt)[
+        #text(weight: "bold", fill: c-verm, size: 8.3pt)[4 · CLM Heads (E4)] \
+        #v(2pt)
+        #text(size: 7.7pt, fill: c-body)[Dual-encoder heads ($4.7"M"$ params) for zero-token `Choice`, `Noul`, and `Score` decisions.]
       ],
     )
   ],
   caption: [
-    *Overview of the three-stage post-training pipeline.* Each stage solves one concrete failure mode: Stage 1 prevents catastrophic forgetting, Stage 2 unlocks 1-to-4+ loop elasticity on a single GPU, and Stage 3 removes token generation entirely for structured System-1 decisions.
+    *Overview of the four-stage post-training pipeline on Halo 1.3.0.* Stage 1 prevents off-policy forgetting, Stage 2 aligns intermediate loop passes onto a shared manifold, Stage 3 sharpens fast early-exit wins with ultra-cheap 1-GPU RL, and Stage 4 removes token generation for typed System-1 decisions.
   ],
 ) <fig:arch>
 
@@ -232,7 +238,29 @@ $
   Our elastic LoRA checkpoint evaluated at $k=2$ ($-25\%$ layer calls) and $k=1$ ($-50\%$ layer calls) will beat a compute-matched fixed-$k=3$ LoRA SFT control evaluated at the same depths, while maintaining general capabilities on Halo's retention checks.
 ]
 
-== Stage 3 (E4): Looped Contrastive Heads for Instant Typed Decisions
+== Stage 3 (E5): Comparing to Traditional RL—and Using Cheap 1-GPU Loop-GRPO in Concert
+
+#plain-words[
+  Self-distillation teaches 1-loop and 2-loop passes to _imitate_ the 3-loop teacher, which aligns their hidden states fast—but imitation alone cannot beat the teacher or reward finishing in fewer loops. Conversely, running traditional RL _before_ distillation gives passes 1 and 2 only a sparse pass/fail signal when they can barely speak yet. So we test traditional RL head-to-head _and_ run a cheap 1-GPU RL sharpening pass _after_ elastic distillation ("distill to align, RL to sharpen").
+]
+
+*Choosing an RL strategy that fits 1 GPU and Inkling-2-Mini.* Standard PPO requires a second 53 GB value/critic model in memory, and online GRPO requires a multi-GPU vLLM rollout cluster (plus Halo 1.3.0 explicitly refuses live `adapter_sync` on `inkling2_loop`). Instead, we build on Halo's native *`OfflineGRPOTrainer`* @shao2024deepseekmath @ahmadian2024back (`halo launch grpo/offline`), which needs *zero rollout server, zero critic, and zero extra reference-model VRAM*:
+- *Group-relative baseline ($G = 8$):* For each prompt $q$, we group rollouts across loop counts $k in \{1, 2, 3, 4\}$ and score them with a *compute-penalized verifiable reward* (plus Halo's native `whitecircle` policy score via `halo run score-offline-grpo`):
+  $
+    R(y, k | q) = r_"accuracy" (y, q) + gamma_"WC" r_"whitecircle" (y, q) - lambda_"loop" (k - 1).
+  $
+  When an easy problem is solved at every depth, $k=1$ earns the highest group advantage; when only $k >= 3$ solves a multi-hop problem, positive advantage concentrates on deeper loops.
+- *1-GPU chunked fp32 scoring (\~\$12 / 2.5 H200-hrs):* Setting `use_chunked_grpo_logprobs: true` avoids materializing `[B, T, 201024]` full-vocab logits, while PEFT computes Schulman's $k_3$ KL reference anchor ($e^Delta - Delta - 1$) live by toggling `disable_adapter()`.
+
+#figure(
+  kind: image,
+  image("figures/fig4_rl_concert.svg", width: 100%),
+  caption: [
+    *17-run, 3-seed local GPU benchmark (`E5`) comparing Traditional GRPO vs. Elastic Self-Distillation vs. Both in Concert under an identical 750-step post-training budget from the same pretrained $k=3$ base.* *(A)* Single-depth `Fixed-k=3 GRPO` sharpens $k=3$ ($76.9\% arrow.r 80.2\%$) but leaves $k=1$ broken ($33.1\%$). `Cold-Start Multi-k GRPO` (RL alone across $k=1..4$) recovers $k=1$ ($78.0\%$) but degrades on unseen $k=8$ loops ($72.6\%$). *(B)* Running *Elastic Distillation followed by Loop-GRPO* achieves the highest 1-loop 2-hop accuracy (*$69.8\%$*), preserves flat $k=8$ extrapolation (*$78.5\%$*), and reduces forgetting on a held-out unrewarded task (`assoc`, $+1.9$ pts vs. Elastic alone).
+  ],
+) <fig:e5-rl>
+
+== Stage 4 (E4): Looped Contrastive Heads for Instant Typed Decisions
 
 #plain-words[
   Once Mini's internal loops are aligned across $k=1..4$, we add two tiny 2-layer projection heads ($4.7"M"$ parameters) so the model can pick actions, rate rubrics, and flag risks by vector similarity—zero text generation required.
@@ -250,11 +278,12 @@ In 2009, neuroscientists put a *dead Atlantic salmon* into an MRI scanner, showe
 
 Fast ML competitions carry the exact same risk: a chart can look exciting because of prompt leakage, memorizing a tiny benchmark, or simply training for more steps. Every stage of our project must beat an explicit negative control (@tab:deadfish)—and our live dashboard highlights any treatment whose 95% confidence interval overlaps its control in bright red.
 
-#deadfish-box("Four Real Bugs & Shortcuts Our Dead-Fish Tests Already Caught")[
+#deadfish-box("Five Real Bugs & Shortcuts Our Dead-Fish Tests Already Caught")[
   1. *Shuffled-label & frozen-core checks passed on GPU:* Training our pilot model on shuffled labels stayed dead flat at $15.1\%$ chance across $k = 1..8$; freezing a random core gave $+0.5\%$ loop gain vs. $+43.6\%$ recovery for real elastic training.
   2. *A subtle temperature bug in MCMC:* Dividing `log_softmax(logits)` by temperature $T$ is _not_ equal to `log_softmax(logits / T)` because the normalizing constant changes with $T$. Our exact stationary-distribution test caught and fixed this before any training data was generated.
   3. *Why naive KL-gating fails on style clashes:* When an external teacher uses an unusual word where the base model is already sure of its own grammar, KL divergence spikes—tricking a naive KL gate into copying the unnatural word! Our 81-state shock test exposed this and led directly to our *entropy-reduction gate* ($Delta H$).
   4. *A "Clever Hans" 1-layer table shortcut:* Testing a 1-layer model on fixed-order 8-node pointer chasing (`khop2`) revealed it scored $100\%$ at $k=1$ by packing all 8 fixed slots ($24$ bits) across 6 attention heads into one MLP lookup—teaching us to randomize key-value order for our Mini depth evals.
+  5. *Asymmetric RL collapse under noisy rewards (`reinforce` vs. Halo's `prob_weighted`):* Feeding coin-flip `Bernoulli(0.5)` rewards into unweighted `reinforce` ($-log pi dot A$) with negative-advantage `min_log_prob` clamping caused rare garbage tokens to ratchet upward one-way (crashing true-token probability from $85\% arrow.r 13.9\%$), whereas Halo's default `prob_weighted` objective ($-pi dot A$) weights rare-token noise by $pi approx 0$ and held $72.5\%$ even under pure random noise.
 ]
 
 #figure(
@@ -288,6 +317,10 @@ Fast ML competitions carry the exact same risk: a chart can look exciting becaus
       [Entropy-Gated SMC prevents forgetting],
       [Standard LoRA SFT on raw off-policy `gpt-oss-120b` traces; particle $"ESS"/K$ monitor],
       [Flag chain if $"ESS"/K < 0.12$ or answer verifier $< 95\%$; must beat raw SFT on General Check.],
+      [*E5*],
+      [Elastic + 1-GPU Loop-GRPO beats RL or Distill alone],
+      [Traditional fixed-$k=3$ GRPO; cold-start multi-$k$ GRPO; coin-flip `Bernoulli(0.5)` reward control],
+      [Keep post-elastic GRPO stage only if it improves fast-$k$ accuracy or retention over Elastic alone.],
       [*E4*],
       [Looped CLM trades loop latency for judge IQ],
       [Shuffled state-action pairs; $k=1$ CLM; log-prob baseline; SubQ Snap & Baseten baselines],
@@ -343,8 +376,9 @@ Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 
 - *E1 Base Mini Loop Sweep ($approx 2$ H200-hrs, \~\$9):* Full $k=1..8$ benchmark + inter-pass KL heatmaps.
 - *E2 Elastic vs. Fixed-$k=3$ Control LoRA ($approx 14$ H200-hrs, \~\$64):* 1-GPU EP1 attention LoRA + ablations.
 - *E3 Entropy-Gated SMC Data + Retention Run ($approx 10$ H200-hrs, \~\$45):* 4,000 projected traces + General Check comparison against raw off-policy SFT.
-- *E4 Contrastive Decision Head + 3-Seed Fresh-Item Reruns ($approx 12$ H200-hrs, \~\$55):* Dual-encoder training + final 3-seed verification, leaving $> 45\%$ compute buffer for clean-checkout reproduction.
+- *E5 1-GPU Offline Loop-GRPO Baseline & Concert Sharpening ($approx 5$ H200-hrs, \~\$22):* Fixed-$k=3$ Offline GRPO control vs. post-elastic Loop-GRPO sharpening (`accuracy` + `whitecircle` rewards, zero vLLM server).
+- *E4 Contrastive Decision Head + 3-Seed Fresh-Item Reruns ($approx 12$ H200-hrs, \~\$55):* Dual-encoder training + final 3-seed verification, leaving $> 40\%$ compute buffer for clean-checkout reproduction.
 
-*Day-by-day schedule:* *Dec 8* — push initial codebase & Typst proposal to `halo-private`, run E1 sweep on Mini; *Dec 9* — E2 elastic vs. fixed-$k=3$ control LoRA; *Dec 10* — E3 SMC projection & forgetting audit; *Dec 11* — E4 Contrastive Decision Head & 3-seed fresh-item evaluations; *Dec 12* — wire trained checkpoints into the HuggingFace Space Arena & finalize model/dataset cards; *Dec 13 (by 3:00 PM PT, 9-hour safety buffer)* — clean-checkout reproduce test, `trufflehog` secret scan on trajectories, and final public push.
+*Day-by-day schedule:* *Dec 8* — push initial codebase & Typst proposal to `halo-private`, run E1 sweep on Mini; *Dec 9* — E2 elastic vs. fixed-$k=3$ control LoRA; *Dec 10* — E3 SMC projection & E5 1-GPU Offline Loop-GRPO comparison/concert runs; *Dec 11* — E4 Contrastive Decision Head & 3-seed fresh-item evaluations; *Dec 12* — wire trained checkpoints into the HuggingFace Space Arena & finalize model/dataset cards; *Dec 13 (by 3:00 PM PT, 9-hour safety buffer)* — clean-checkout reproduce test, `trufflehog` secret scan on trajectories, and final public push.
 
 #bibliography("refs.bib", title: [References], style: "ieee")

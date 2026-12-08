@@ -18,7 +18,7 @@ from typing import Any, Literal, Self
 
 Kind = Literal["train", "eval", "probe"]
 Status = Literal["running", "done", "failed"]
-Experiment = Literal["E0", "E1", "E2", "E3", "E4", "smoke"]
+Experiment = Literal["E0", "E1", "E2", "E3", "E4", "E5", "smoke"]
 
 
 def utc_now() -> str:

@@ -1,0 +1,45 @@
+# Halo 1.3.0 — Traditional 1-GPU Offline GRPO Baseline on Inkling-2-Mini (E5 Control / Comparison)
+# Runs on a single H200 (EP1) with zero vLLM server and zero second reference model in VRAM:
+# PEFT attention LoRA disables adapters live for Schulman k3 KL scoring, and chunked log-probs
+# avoid materializing [B, T, 201024] full-vocab logits (~2.5 H200-hours total).
+#
+# Score dataset first (accuracy + optional White Circle safety policy):
+#   halo run score-offline-grpo configs/inkling2-mini-offline-grpo-baseline.yaml \
+#     --input data/rollouts_raw.jsonl --output data/inkling2_mini_offline_grpo.jsonl --answer_field answer
+# Launch training:
+#   halo launch grpo/offline configs/inkling2-mini-offline-grpo-baseline.yaml --nproc 1
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+dataset:
+  - data/inkling2_mini_offline_grpo.jsonl
+
+# PEFT LoRA on Inkling-2-Mini text-tower attention projections (7.72M trainable params)
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# Offline GRPO objective (critic-free, chunked fp32 log-probs, live disable_adapter() reference KL)
+advantage_method: quantile_norm
+policy_gradient_formulation: prob_weighted
+loss_type: grpo
+kl_beta: 0.04
+min_log_prob: -2.5
+initial_min_log_prob: -1.0
+use_chunked_grpo_logprobs: true
+moe_balancing: none
+
+max_prompt_length: 1024
+max_completion_length: 1024
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 1.5e-05
+lr_scheduler_type: cosine
+warmup_ratio: 0.08
+max_steps: 250
+bf16: true
+gradient_checkpointing: true
+generate_eval_examples: false
+output_dir: checkpoints/e5-inkling2-mini-offline-grpo-fixedk3

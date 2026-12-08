@@ -148,3 +148,23 @@ def analyze(
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(payload, indent=2) + "\n")
     typer.echo(json.dumps(payload, indent=2))
+
+
+@app.command("e5")
+def e5_rl(
+    seeds: Annotated[str, typer.Option(help="Comma-separated random seeds.")] = "42,43,44",
+    pretrain_steps: Annotated[int, typer.Option()] = 3200,
+    post_steps: Annotated[int, typer.Option()] = 750,
+    runs_dir: Annotated[Path, typer.Option()] = Path("runs"),
+) -> None:
+    """Run E5: Traditional GRPO vs. Elastic Self-Distillation vs. Elastic + Loop-GRPO in concert."""
+    from loopwork.rl.experiment import E5SuiteConfig, run_e5_multi_seed
+
+    cfg = E5SuiteConfig(
+        runs_dir=runs_dir,
+        pretrain_steps=pretrain_steps,
+        post_steps=post_steps,
+        concert_elastic_steps=(post_steps * 2) // 3,
+    )
+    summary = run_e5_multi_seed(seeds=_parse_int_tuple(seeds), cfg=cfg)
+    typer.echo(json.dumps(summary, indent=2))

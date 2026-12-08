@@ -393,14 +393,117 @@ def make_fig3_fws_verification() -> Path:
     return out
 
 
+def make_fig4_rl_concert(runs: list) -> Path | None:
+    """Figure 4: Traditional GRPO vs. Elastic Self-Distillation vs. Elastic + Loop-GRPO in Concert (E5)."""
+    target_tasks = {"modadd", "khop2", "parity", "pattern"}
+    by_arm_target: dict[str, list[dict[int, float]]] = defaultdict(list)
+    by_arm_ret: dict[str, list[dict[int, float]]] = defaultdict(list)
+    by_arm_khop_k1: dict[str, list[float]] = defaultdict(list)
+
+    for r in runs:
+        tags = set(r.meta.tags)
+        if "suite:e5_rl" not in tags:
+            continue
+        arm = next((t.split(":", 1)[1] for t in tags if t.startswith("arm:")), "")
+        if not arm:
+            continue
+        t_map: dict[int, list[float]] = defaultdict(list)
+        ret_map: dict[int, float] = {}
+        for row in r.evals().get("loop_sweep", []):
+            if row.metric != "acc":
+                continue
+            if row.task in target_tasks:
+                t_map[int(row.passes)].append(float(row.value))
+                if row.task == "khop2" and int(row.passes) == 1:
+                    by_arm_khop_k1[arm].append(float(row.value))
+            elif row.task == "assoc":
+                ret_map[int(row.passes)] = float(row.value)
+        if t_map:
+            by_arm_target[arm].append({k: float(np.mean(v)) for k, v in t_map.items()})
+        if ret_map:
+            by_arm_ret[arm].append(ret_map)
+
+    if not by_arm_target:
+        return None
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 3.65), gridspec_kw={"width_ratios": [1.28, 1.04]})
+    fig.patch.set_facecolor("white")
+
+    specs = [
+        ("concert_elastic_then_grpo", "In Concert: Elastic -> Loop-GRPO", C_TEAL, "-", "o", 2.3, 10),
+        ("elastic_distill_only", "Elastic Self-Distill Only (E2)", C_SKY, "--", "d", 1.8, 8),
+        ("rl_coldstart_loop", "Cold-Start Multi-k GRPO (No Distill)", C_INDIGO, "-.", "^", 1.8, 7),
+        ("rl_fixedk3", "Traditional Fixed-k=3 GRPO", C_AMBER, "-", "v", 1.6, 6),
+        ("pretrain_fixedk3", "Starting Pretrained k=3 Base", C_VERM, ":", "s", 1.5, 5),
+    ]
+
+    for arm, label, col, ls, mk, lw, z in specs:
+        dicts = by_arm_target.get(arm, [])
+        if not dicts:
+            continue
+        ks = sorted(dicts[0].keys())
+        means = np.array([np.mean([d[k] for d in dicts]) for k in ks]) * 100
+        stds = np.array([np.std([d[k] for d in dicts]) for k in ks]) * 100
+        ax1.plot(ks, means, label=label, color=col, linestyle=ls, marker=mk, markersize=4.8, lw=lw, zorder=z)
+        if len(dicts) > 1:
+            ax1.fill_between(ks, means - stds, means + stds, color=col, alpha=0.09, zorder=z - 1)
+
+    ax1.axvspan(4.5, 8.25, color="#f1f5f9", alpha=0.75, zorder=0)
+    ax1.text(6.35, 86.0, "Zero-Shot Depth\nExtrapolation (k > 4)", fontsize=7.4, color=C_MUTED, ha="center", va="top")
+    ax1.set_title("A. Compute-Matched RL vs. Elastic Post-Training (3 Seeds)", loc="left", pad=7)
+    ax1.set_xlabel(r"Evaluated Loop Passes $k$  (Identical 750-Step Post-Training Budget)")
+    ax1.set_ylabel("Target System-1 Accuracy (%)")
+    ax1.set_xticks([1, 2, 3, 4, 6, 8])
+    ax1.set_xlim(0.75, 8.25)
+    ax1.set_ylim(22, 89)
+    ax1.grid(True, color=C_GRID, linewidth=0.6)
+    ax1.legend(loc="lower right", fontsize=7.1, labelspacing=0.28)
+
+    # Panel B: Where Concert Wins — 2-Hop @ k=1, Extrapolation @ k=8, and Unrewarded Retention (`assoc` @ k=3)
+    bar_arms = [
+        ("pretrain_fixedk3", "Base\nk=3"),
+        ("rl_fixedk3", "Fixed-k3\nGRPO"),
+        ("rl_coldstart_loop", "Cold-Start\nLoop-GRPO"),
+        ("elastic_distill_only", "Elastic\nOnly"),
+        ("concert_elastic_then_grpo", "Elastic +\nLoop-GRPO"),
+    ]
+    present = [(a, lbl) for a, lbl in bar_arms if a in by_arm_target]
+    x = np.arange(len(present))
+    w = 0.25
+    v_khop = [float(np.mean(by_arm_khop_k1[a])) * 100 for a, _ in present]
+    v_k8 = [float(np.mean([d[8] for d in by_arm_target[a]])) * 100 for a, _ in present]
+    v_ret = [float(np.mean([d[3] for d in by_arm_ret[a]])) * 100 for a, _ in present]
+
+    ax2.bar(x - w, v_khop, width=w, color=C_TEAL, alpha=0.92, label="2-Hop Reasoning @ k=1")
+    ax2.bar(x, v_k8, width=w, color=C_INDIGO, alpha=0.88, label="Unseen Depth @ k=8")
+    ax2.bar(x + w, v_ret, width=w, color=C_AMBER, alpha=0.88, label="Held-Out Retention (k=3)")
+    ax2.set_xticks(x, [lbl for _, lbl in present], fontsize=7.5)
+    ax2.set_ylim(0, 96)
+    ax2.set_ylabel("Accuracy (%)")
+    ax2.set_title("B. 1-Loop 2-Hop, OOD Depth & Skill Retention", loc="left", pad=7)
+    ax2.grid(True, axis="y", color=C_GRID, linewidth=0.6)
+    ax2.legend(loc="upper left", fontsize=7.1)
+
+    fig.tight_layout(pad=0.85)
+    out = OUT_DIR / "fig4_rl_concert.svg"
+    fig.savefig(out, format="svg", bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     configure_style()
     runs = [r for r in iter_runs("runs", include_demo=False) if r.meta.status == "done"]
-    f1 = make_fig1_elastic_frontier(runs)
-    f2 = make_fig2_scaling_and_kl(runs)
-    f3 = make_fig3_fws_verification()
-    print(json.dumps({"n_runs": len(runs), "figures": [str(f1), str(f2), str(f3)]}, indent=2))
+    figs = [
+        str(make_fig1_elastic_frontier(runs)),
+        str(make_fig2_scaling_and_kl(runs)),
+        str(make_fig3_fws_verification()),
+    ]
+    f4 = make_fig4_rl_concert(runs)
+    if f4 is not None:
+        figs.append(str(f4))
+    print(json.dumps({"n_runs": len(runs), "figures": figs}, indent=2))
 
 
 if __name__ == "__main__":

@@ -53,9 +53,9 @@
         <span class="tab-sub">1-loop fast clear vs 4-loop injection catch</span>
       </button>
       <button class="tab-btn" data-tab="paper">
-        <span class="tab-kicker">05 · Research &amp; E0/E3 Data</span>
-        <span class="tab-title">Proposal &amp; Pilot Plots</span>
-        <span class="tab-sub">46 GPU runs · Dead-Fish audit · PDF</span>
+        <span class="tab-kicker">05 · Research &amp; E0/E3/E5</span>
+        <span class="tab-title">Proposal &amp; RL Plots</span>
+        <span class="tab-sub">63 GPU runs · Loop-GRPO · PDF</span>
       </button>
     </nav>
 
@@ -470,15 +470,23 @@
               <img src="assets/fig3_fws_verification.svg" alt="E3 Entropy-Gated SMC Verification" />
             </div>
           </div>
-          <div class="card" style="background:var(--bg-elev);">
-            <h3 class="card-title" style="color:#fda4af;">Four Real Bugs Caught by Our "Dead-Fish" Controls</h3>
-            <ul style="padding-left:18px; color:var(--ink); font-size:12.8px; line-height:1.58; margin-top:8px;">
-              <li><strong>Shuffled-Label &amp; Frozen-Core GPU Checks:</strong> Shuffled labels stayed flat at <code>15.1%</code> chance across <em>k = 1..8</em>; a frozen random core gained only <code>+0.5%</code> vs. <code>+43.6%</code> recovery for elastic training.</li>
-              <li><strong>MCMC Temperature Detailed-Balance Bug:</strong> Dividing <code>log_softmax(logits)</code> by <em>T</em> drops the temperature-dependent partition term <code>log Z(T)</code>; caught by our exact stationary-distribution test.</li>
-              <li><strong>Why Naive KL-Gating Fails on Style Clashes:</strong> Stylistic mismatches produce huge KL even when the base model is confident—motivating our <strong>epistemic entropy-reduction gate</strong> <code>ΔH = H(p_base) - H(κ_C)</code>.</li>
-              <li><strong>1-Layer Multi-Head Table Shortcut:</strong> A 1-layer network solved fixed-order 8-node <code>khop2</code> via parallel attention-head slot gathering (24 bits ≪ d=192), teaching us to randomize key-value positions in depth evals.</li>
-            </ul>
+          <div>
+            <h3 class="card-title">4. Traditional GRPO vs. Elastic Distillation vs. Both in Concert (E5 · 17 GPU Runs)</h3>
+            <div class="fig-frame">
+              <img src="assets/fig4_rl_concert.svg" alt="E5 Traditional RL vs Elastic vs Loop-GRPO in Concert" />
+            </div>
           </div>
+        </div>
+
+        <div class="card" style="background:var(--bg-elev); margin-top:12px;">
+          <h3 class="card-title" style="color:#fda4af;">Five Real Bugs &amp; Failure Modes Caught by Our "Dead-Fish" Controls</h3>
+          <ul style="padding-left:18px; color:var(--ink); font-size:12.8px; line-height:1.58; margin-top:8px;">
+            <li><strong>Shuffled-Label &amp; Frozen-Core GPU Checks:</strong> Shuffled labels stayed flat at <code>15.1%</code> chance across <em>k = 1..8</em>; a frozen random core gained only <code>+0.5%</code> vs. <code>+43.6%</code> recovery for elastic training.</li>
+            <li><strong>MCMC Temperature Detailed-Balance Bug:</strong> Dividing <code>log_softmax(logits)</code> by <em>T</em> drops the temperature-dependent partition term <code>log Z(T)</code>; caught by our exact stationary-distribution test.</li>
+            <li><strong>Why Naive KL-Gating Fails on Style Clashes:</strong> Stylistic mismatches produce huge KL even when the base model is confident—motivating our <strong>epistemic entropy-reduction gate</strong> <code>ΔH = H(p_base) - H(κ_C)</code>.</li>
+            <li><strong>1-Layer Multi-Head Table Shortcut:</strong> A 1-layer network solved fixed-order 8-node <code>khop2</code> via parallel attention-head slot gathering (24 bits ≪ d=192), teaching us to randomize key-value positions in depth evals.</li>
+            <li><strong>Asymmetric RL Ratchet Under Noisy Rewards:</strong> Coin-flip <code>Bernoulli(0.5)</code> rewards exposed one-way rare-token ratcheting under unweighted <code>reinforce</code> + <code>min_log_prob</code> clamping (<code>85% → 13.9%</code>), confirming why Halo's default <code>prob_weighted</code> objective (<code>-(π · A)</code>) is essential (holding <code>72.5%</code> even under pure random noise).</li>
+          </ul>
         </div>
       </div>
     </section>
