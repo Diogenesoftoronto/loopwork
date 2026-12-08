@@ -1121,6 +1121,53 @@ canvas {
 /* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   Thanks & sponsors
+   -------------------------------------------------------------------------- */
+.thanks {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+  margin-top: var(--s7);
+  padding-top: var(--s6);
+  border-top: 1px solid var(--line);
+}
+.thanks h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl, 1.75rem); font-weight: 500; text-wrap: balance; }
+.thanks p { margin: var(--s2) 0 0; color: var(--ink-soft); line-height: 1.55; text-wrap: pretty; }
+.sponsor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sponsor-grid a {
+  display: grid;
+  grid-template-rows: 44px auto;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 112px;
+  padding: var(--pad-card);
+  border-radius: var(--r-card);
+  background: var(--panel);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  text-decoration: none;
+  transition: background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+}
+.sponsor-grid img { height: 26px; width: auto; max-width: 100%; }
+.sponsor-grid .logo-lockup { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sponsor-grid .logo-lockup .mark-img { height: 30px; }
+.sponsor-grid .logo-name { color: var(--ink); font-size: var(--text-lg); font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
+@media (hover: hover) { .sponsor-grid a:hover { background: var(--hover); color: var(--ink-soft); } }
+.site-footer a:not(.wordmark) { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong, currentColor); }
+@media (max-width: 860px) {
+  .thanks { grid-template-columns: 1fr; }
+  .sponsor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .site-footer {
   display: flex;
   flex-wrap: wrap;

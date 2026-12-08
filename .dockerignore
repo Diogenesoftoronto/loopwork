@@ -1,0 +1,11 @@
+.git
+.venv
+build
+runs
+demos
+media/video
+dashboard/export
+**/__pycache__
+**/*.pyc
+.ruff_cache
+.pytest_cache

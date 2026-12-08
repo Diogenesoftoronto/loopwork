@@ -65,7 +65,7 @@
       <div class="engine-pill">
         <div class="engine-status" role="status" aria-live="polite">
           <span class="pulse-dot" id="engineDot" aria-hidden="true"></span>
-          <span id="engineModeLabel">/v1/systemone + WASM · Ready</span>
+          <span id="engineModeLabel">In-browser models · recorded endpoints</span>
         </div>
         <div class="engine-meta" id="engineSubLabel">0 tokens emitted · Choice / Noul / Score</div>
         <div class="studio-actions">
@@ -277,7 +277,7 @@
               <h3 class="card-title">Live telemetry &amp; ELO</h3>
               <p class="card-subtitle"><code>Choice</code>, <code>Noul</code> (safe line of sight), <code>Score</code> (threat) and sensory latency per model.</p>
             </div>
-            <span class="badge teal" id="quakeLiveBadge">CALIBRATED + LIVE READY</span>
+            <span class="badge amber" id="quakeLiveBadge">RECORDED MATCH</span>
           </div>
 
           <div class="fighter-telemetry-list" id="quakeTelemetryCards" aria-live="off"></div>
@@ -956,9 +956,24 @@
       </div>
     </section>
 
+    <section class="thanks" aria-labelledby="thanks-title">
+      <div class="thanks-copy">
+        <h2 id="thanks-title">Thank you</h2>
+        <p>Loopwork was built for the Halo competition. Thank you to White Circle for Halo and for running it, and to the partners whose models, compute and hosting made these runs possible.</p>
+      </div>
+      <ul class="sponsor-grid">
+        <li><a href="https://whitecircle.ai" rel="noopener"><img src="assets/sponsors/white-circle.svg" alt="White Circle" width="1304" height="198" loading="lazy" /><span>Organizer · Halo</span></a></li>
+        <li><a href="https://thinkingmachines.ai" rel="noopener"><span class="logo-lockup"><img class="mark-img" src="assets/sponsors/thinking-machines.png" alt="" width="180" height="180" loading="lazy" /><span class="logo-name">Thinking Machines</span></span><span>Inkling-2-Mini · ft-inkling</span></a></li>
+        <li><a href="https://modal.com" rel="noopener"><img src="assets/sponsors/modal.svg" alt="Modal" width="290" height="50" loading="lazy" /><span>Training compute</span></a></li>
+        <li><a href="https://www.baseten.co" rel="noopener"><img src="assets/sponsors/baseten.svg" alt="Baseten" width="1368" height="285" loading="lazy" /><span>Decision model endpoints</span></a></li>
+        <li><a href="https://huggingface.co" rel="noopener"><span class="logo-lockup"><img class="mark-img" src="assets/sponsors/hugging-face.svg" alt="" width="95" height="88" loading="lazy" /><span class="logo-name">Hugging Face</span></span><span>Hosting this Space</span></a></li>
+        <li><a href="https://aws.amazon.com" rel="noopener"><span class="logo-lockup"><span class="logo-name">AWS</span></span><span>GPUs that re-run every entry</span></a></li>
+      </ul>
+    </section>
+
     <footer class="site-footer">
-      <a class="wordmark" href="https://notorganic.com" rel="noopener"><span class="mark" aria-hidden="true"></span><span>Not Organic</span></a>
-      <span>Loopwork is research, not a product. Numbers come from the runs in this repository.</span>
+      <a class="wordmark" href="https://notorganic.info" rel="noopener"><span class="mark" aria-hidden="true"></span><span>Not Organic</span></a>
+      <span>Loopwork is research, not a product. Numbers come from the runs in <a href="https://github.com/Diogenesoftoronto/loopwork" rel="noopener">the public repository</a>.</span>
     </footer>
   </div>
 

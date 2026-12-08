@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Loopwork Observatory · Not Organic Research</title>
+  <link rel="icon" type="image/png" href="./static/brand/notorganic-icon.png" />
+  <link rel="stylesheet" href="./static/vendor/uPlot.min.css" />
+  <link rel="stylesheet" href="./static/styles.css" />
+  <script>window.__HALO_STATIC__ = true; window.__HALO_EXPORTED_AT__ = "2026-12-08T19:00:14.074884+00:00";</script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-title">Not Organic <span class="brand-sub">Loopwork Observatory</span></h1>
+      </div>
+
+      <div class="masthead-right">
+        <div class="cost-widget" id="cost-widget" title="Click budget to edit default USD cap">
+          <div class="cost-row">
+            <span class="cost-label">SPEND</span>
+            <span class="cost-values">
+              <strong id="cost-usd">$0.00</strong>
+              <span class="muted">/</span>
+              <button type="button" class="budget-btn" id="budget-btn" title="Edit budget">$450</button>
+              <span class="cost-gpuh" id="cost-gpuh">0.0 GPU·h</span>
+            </span>
+          </div>
+          <div class="cost-bar"><div class="cost-bar-fill" id="cost-bar-fill"></div></div>
+        </div>
+
+        <label class="toggle-chip" title="Toggle synthetic _demo-* runs">
+          <input type="checkbox" id="toggle-demo" checked />
+          <span>_demo</span>
+        </label>
+
+        <div class="live-pill" id="live-pill" title="Polling metrics.jsonl every 3s">
+          <span class="live-dot" id="live-dot"></span>
+          <span id="live-text">CONNECTING</span>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" title="Toggle dark/light theme" aria-label="Toggle theme">
+          <svg id="theme-icon" class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g>
+            <path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabbar" role="tablist" aria-label="Dashboard views">
+      <div class="tabbar-inner">
+        <button class="tab active" data-tab="runs" role="tab" aria-selected="true">
+          <span class="tab-idx">01</span> Runs <span class="tab-badge" id="badge-runs">0</span>
+        </button>
+        <button class="tab" data-tab="metrics" role="tab" aria-selected="false">
+          <span class="tab-idx">02</span> Metrics <span class="tab-badge" id="badge-selected">0</span>
+        </button>
+        <button class="tab" data-tab="frontier" role="tab" aria-selected="false">
+          <span class="tab-idx">03</span> Compute Frontier <span class="tab-badge" id="badge-evals">0</span>
+        </button>
+        <button class="tab" data-tab="probes" role="tab" aria-selected="false">
+          <span class="tab-idx">04</span> Probes <span class="tab-badge" id="badge-probes">0</span>
+        </button>
+        <button class="tab" data-tab="samples" role="tab" aria-selected="false">
+          <span class="tab-idx">05</span> Samples <span class="tab-badge" id="badge-samples">0</span>
+        </button>
+        <button class="tab" data-tab="deadfish" role="tab" aria-selected="false">
+          <span class="tab-idx">06</span> Dead-Fish Checks <span class="tab-badge" id="badge-deadfish">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <section id="view-runs" class="view active"></section>
+    <section id="view-metrics" class="view"></section>
+    <section id="view-frontier" class="view"></section>
+    <section id="view-probes" class="view"></section>
+    <section id="view-samples" class="view"></section>
+    <section id="view-deadfish" class="view"></section>
+  </main>
+
+  <footer class="footbar">
+    <div class="footbar-inner">
+      <span>Schema: <code>docs/RUN_SCHEMA.md</code> · Inkling-2-Mini (layers 6–17 × k passes)</span>
+      <span id="foot-status">Ready</span>
+    </div>
+  </footer>
+
+  <script src="./static/vendor/uPlot.iife.min.js"></script>
+  <script type="module" src="./static/js/app.js"></script>
+</body>
+</html>

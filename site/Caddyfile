@@ -1,0 +1,33 @@
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:3000} {
+	root * /srv
+	encode zstd gzip
+
+	respond /healthz 200
+
+	@immutable path /assets/fonts/* /assets/brand/* /assets/sponsors/* /loopwork/arena/vendor/*
+	header @immutable Cache-Control "public, max-age=2592000, immutable"
+	header /loopwork/*.mp4 Cache-Control "public, max-age=86400"
+	header /loopwork/*.webm Cache-Control "public, max-age=86400"
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# The arena probes /api/* for a live backend; answer quickly so it settles into recorded mode.
+	respond /loopwork/arena/api/* 404
+	respond /api/* 404
+
+	try_files {path} {path}/index.html {path}.html
+	file_server
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

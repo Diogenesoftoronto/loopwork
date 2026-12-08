@@ -1,0 +1,1 @@
+{"dir_name":"20261208-0549-e0-ctrl-planted-khop2-s42","name":"logit_lens","data":{"name":"logit_lens","x_label":"layer_call","y_label":"pass","x":["c0","coda"],"y":["k=1","k=2","k=3","k=4","k=5","k=6","k=7","k=8"],"z":[[1.0,1.0],[1.0,1.0],[1.0,1.0],[1.0,1.0],[1.0,1.0],[1.0,1.0],[1.0,1.0],[1.0,1.0]],"value_label":"top1 agreement with final (k=8)"}}

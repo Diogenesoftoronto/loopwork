@@ -132,7 +132,10 @@
         const qBadge = document.getElementById("quakeLiveBadge");
         if (lbl) lbl.textContent = "/v1/systemone + PyTorch CLM · Live";
         if (sub) sub.textContent = `${data.device} · ${liveProvidersSet.size} live decision endpoints`;
-        if (qBadge) qBadge.textContent = `LIVE SERVER (${liveProvidersSet.size} ENDPOINTS)`;
+        if (qBadge) {
+          qBadge.textContent = `LIVE SERVER (${liveProvidersSet.size} ENDPOINTS)`;
+          qBadge.className = "badge teal";
+        }
       }
     })
     .catch(() => {});

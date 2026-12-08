@@ -63,3 +63,12 @@ space port="7860":
 media *aspects="all":
     uv run python -m loopwork.arena.broadcast {{aspects}}
     uv run python space/app.py --sync-only
+
+# build research.notorganic.info into build/research-site (refresh the dashboard snapshot first with `just site-snapshot`)
+site:
+    uv run python site/build.py --out build/research-site
+
+# re-export the run dashboard snapshot the research site serves
+site-snapshot:
+    uv run loopwork dashboard export --out site/snapshot/dashboard --exclude-demo
+    rm -rf site/snapshot/dashboard/static
