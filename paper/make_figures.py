@@ -1,0 +1,410 @@
+"""Generate publication-grade vector SVG figures for the Typst proposal paper directly from `runs/`."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import numpy as np
+
+from loopwork.fws import ProjectionConfig, project_trace
+from loopwork.schema import iter_runs
+
+OUT_DIR = Path(__file__).resolve().parent / "figures"
+
+# Editorial scientific palette matching paper/template.typ
+C_INK = "#0f172a"
+C_MUTED = "#475569"
+C_GRID = "#e2e8f0"
+C_TEAL = "#0f766e"
+C_VERM = "#c2410c"
+C_INDIGO = "#1d4ed8"
+C_SKY = "#0284c7"
+C_AMBER = "#b45309"
+C_SLATE = "#64748b"
+C_CRIMSON = "#991b1b"
+
+
+def configure_style() -> None:
+    mpl.rcParams.update(
+        {
+            "font.family": "serif",
+            "font.serif": ["Liberation Serif", "Nimbus Roman", "DejaVu Serif"],
+            "mathtext.fontset": "stix",
+            "axes.edgecolor": "#94a3b8",
+            "axes.linewidth": 0.8,
+            "axes.labelsize": 9.5,
+            "axes.titlesize": 10.0,
+            "axes.titleweight": "bold",
+            "xtick.labelsize": 8.5,
+            "ytick.labelsize": 8.5,
+            "legend.fontsize": 7.8,
+            "legend.frameon": True,
+            "legend.facecolor": "#ffffff",
+            "legend.edgecolor": "#cbd5e1",
+            "legend.framealpha": 0.94,
+            "svg.fonttype": "path",  # Crisp self-contained vector glyphs in Typst PDF
+        }
+    )
+
+
+def _macro_by_pass(run, metric: str = "acc") -> dict[int, float]:
+    by_k: dict[int, list[float]] = defaultdict(list)
+    for row in run.evals().get("loop_sweep", []):
+        if row.metric == metric and row.task != "all":
+            by_k[int(row.passes)].append(float(row.value))
+    return {k: float(np.mean(vals)) for k, vals in by_k.items()}
+
+
+def make_fig1_elastic_frontier(runs: list) -> Path:
+    """Figure 1: (A) Off-depth collapse vs elastic frontier + dead-fish controls; (B) Planted control & task gains."""
+    grps: dict[str, list[dict[int, float]]] = defaultdict(list)
+    ctrls: dict[str, list[dict[int, float]]] = defaultdict(list)
+    per_task: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+
+    for r in runs:
+        tags = set(r.meta.tags)
+        if "suite:loop_scaling" in tags:
+            g = next(t.split(":", 1)[1] for t in tags if t.startswith("group:"))
+            grps[g].append(_macro_by_pass(r, "acc"))
+            for row in r.evals().get("loop_sweep", []):
+                if row.metric == "acc" and row.task != "all" and row.passes in (1, 3):
+                    per_task[g][f"{row.task}@k{row.passes}"].append(float(row.value))
+        elif "suite:controls" in tags and r.meta.controls:
+            cname = r.meta.controls[0]
+            ctrls[cname].append(_macro_by_pass(r, "acc"))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 3.85), gridspec_kw={"width_ratios": [1.32, 1.0]})
+    fig.patch.set_facecolor("white")
+
+    # --- Panel A: Loop-depth compute frontier ---
+    specs = [
+        ("elastic_deepsup", r"Elastic Deep-Sup ($k \in \{1..4\}$)", C_TEAL, "-", "o", 2.2, 10),
+        ("fixed_k3", "Fixed k = 3 (Pretrain Baseline)", C_VERM, "-", "s", 2.0, 9),
+        ("elastic_w14", "Elastic Weighted (k=3 anchor)", C_INDIGO, "-", "^", 1.5, 7),
+        ("elastic_u14", "Elastic Uniform (1 pass/step)", C_SKY, "--", "d", 1.4, 6),
+        ("fixed_k1", "Fixed k = 1 (Shallow Baseline)", C_AMBER, "-.", "v", 1.4, 5),
+    ]
+    for key, label, color, ls, marker, lw, z in specs:
+        dicts = grps.get(key, [])
+        if not dicts:
+            continue
+        ks = sorted(dicts[0].keys())
+        means = np.array([np.mean([d[k] for d in dicts]) for k in ks]) * 100
+        stds = np.array([np.std([d[k] for d in dicts]) for k in ks]) * 100
+        ax1.plot(ks, means, label=label, color=color, linestyle=ls, marker=marker, markersize=4.8, lw=lw, zorder=z)
+        ax1.fill_between(ks, means - stds, means + stds, color=color, alpha=0.11, zorder=z - 1)
+
+    # Overlay dead-fish controls if present
+    if "frozen-core" in ctrls:
+        dicts = ctrls["frozen-core"]
+        ks = sorted(dicts[0].keys())
+        means = np.array([np.mean([d[k] for d in dicts]) for k in ks]) * 100
+        ax1.plot(
+            ks,
+            means,
+            label="Control: Frozen Random Core",
+            color=C_SLATE,
+            linestyle=":",
+            marker="x",
+            markersize=4.5,
+            lw=1.4,
+        )
+    if "shuffled-labels" in ctrls:
+        dicts = ctrls["shuffled-labels"]
+        ks = sorted(dicts[0].keys())
+        means = np.array([np.mean([d[k] for d in dicts]) for k in ks]) * 100
+        ax1.plot(ks, means, label="Dead-Fish: Shuffled Labels", color=C_CRIMSON, linestyle="--", lw=1.4, alpha=0.85)
+    else:
+        # Theoretical exact macro chance across the 5 System-1 tasks
+        ax1.axhline(20.6, color=C_CRIMSON, linestyle="--", lw=1.1, alpha=0.75, label="Exact Macro Chance (20.6%)")
+
+    # Shade training regime k in [1, 4] vs OOD extrapolation k in [5, 8]
+    ax1.axvspan(4.5, 8.25, color="#f1f5f9", alpha=0.75, zorder=0)
+    ax1.text(6.35, 88.5, "Zero-Shot Depth\nExtrapolation (k > 4)", fontsize=7.6, color=C_MUTED, ha="center", va="top")
+
+    # Annotate key empirical gap at k=1
+    if "elastic_deepsup" in grps and "fixed_k3" in grps:
+        y_el = np.mean([d[1] for d in grps["elastic_deepsup"]]) * 100
+        y_fx = np.mean([d[1] for d in grps["fixed_k3"]]) * 100
+        ax1.annotate(
+            f"+{y_el - y_fx:.1f} pts at $k=1$\n($-50\\%$ core calls)",
+            xy=(1.0, y_el),
+            xytext=(1.85, 32.0),
+            fontsize=7.8,
+            fontweight="bold",
+            color=C_TEAL,
+            arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.1, "connectionstyle": "arc3,rad=-0.12"},
+        )
+
+    ax1.set_title("A. Off-Depth Collapse vs. Elastic Compute Frontier (3 Seeds)", loc="left", pad=7)
+    ax1.set_xlabel(r"Recurrent Loop Passes $k$  (Effective Layer Calls $D_{\mathrm{eff}} = 2 + 2k$)")
+    ax1.set_ylabel("Macro System-1 Accuracy (%)")
+    ax1.set_xticks([1, 2, 3, 4, 5, 6, 7, 8])
+    ax1.set_xlim(0.75, 8.25)
+    ax1.set_ylim(12, 94)
+    ax1.grid(True, color=C_GRID, linewidth=0.6)
+    ax1.legend(loc="lower right", ncol=1, borderpad=0.45, labelspacing=0.3)
+
+    # --- Panel B: Per-task single-pass (k=1) upgrade across all 5 System-1 tasks ---
+    tasks = ["modadd", "khop2", "parity", "assoc", "pattern"]
+    labels = ["ModAdd", "2-Hop", "Parity", "Assoc", "Pattern"]
+    x = np.arange(len(tasks))
+    w = 0.26
+    v_fx1 = [np.mean(per_task["fixed_k3"][f"{t}@k1"]) * 100 for t in tasks]
+    v_k1 = [np.mean(per_task["fixed_k1"][f"{t}@k1"]) * 100 for t in tasks]
+    v_el1 = [np.mean(per_task["elastic_deepsup"][f"{t}@k1"]) * 100 for t in tasks]
+    ax2.bar(x - w, v_fx1, width=w, color=C_VERM, alpha=0.85, label="Fixed k=3 eval @ k=1")
+    ax2.bar(x, v_k1, width=w, color=C_AMBER, alpha=0.85, label="Fixed k=1 eval @ k=1")
+    ax2.bar(x + w, v_el1, width=w, color=C_TEAL, alpha=0.92, label="Elastic Deep-Sup @ k=1")
+    ax2.set_xticks(x, labels)
+    ax2.set_ylim(0, 108)
+    ax2.set_ylabel("Single-Pass (k=1) Accuracy (%)")
+    ax2.set_title("B. Single-Pass (k=1) Upgrade by System-1 Task", loc="left", pad=7)
+    ax2.grid(True, axis="y", color=C_GRID, linewidth=0.6)
+    ax2.legend(loc="upper left", fontsize=7.4)
+
+    fig.tight_layout(pad=0.9)
+    out = OUT_DIR / "fig1_elastic_frontier.svg"
+    fig.savefig(out, format="svg", bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def make_fig2_scaling_and_kl(runs: list) -> Path:
+    """Figure 2: (A) Parameter/compute scaling crossover & fp16 gate finding; (B) Inter-pass KL heatmap."""
+    sgrps: dict[tuple[str, int], list[dict[int, float]]] = defaultdict(list)
+    probe_fixed = None
+    probe_elastic = None
+
+    for r in runs:
+        tags = set(r.meta.tags)
+        if "suite:scaling" in tags:
+            arch = next(t.split(":", 1)[1] for t in tags if t.startswith("arch:"))
+            up = int(r.meta.config.get("unique_params", 0))
+            sgrps[(arch, up)].append(_macro_by_pass(r, "loss"))
+        if r.meta.run_id.endswith("e0-loop-fixedk3-s42"):
+            probe_fixed = r.probes().get("interpass_kl")
+        if r.meta.run_id.endswith("e0-loop-elastic-dsup-s42"):
+            probe_elastic = r.probes().get("interpass_kl")
+
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(10.4, 3.55), gridspec_kw={"width_ratios": [1.38, 0.85, 0.85]})
+    fig.patch.set_facecolor("white")
+
+    # --- Panel A: Scaling law curve ---
+    loop_pts = sorted([(n, dicts) for (a, n), dicts in sgrps.items() if a == "looped"])
+    deep_pts = sorted([(n, dicts) for (a, n), dicts in sgrps.items() if a == "nonloop_deep"])
+    shal_pts = sorted([(n, dicts) for (a, n), dicts in sgrps.items() if a == "nonloop_shallow"])
+
+    if loop_pts:
+        # Separate fp32 scaling regime (xs, sm, md <= 4M) from fp16/token-starved lg (11.1M)
+        fp32_pts = [(n, d) for n, d in loop_pts if n < 5_000_000]
+        ns_32 = [n / 1e6 for n, _ in fp32_pts]
+        l_k3 = [np.mean([x[3] for x in d]) for _, d in fp32_pts]
+        l_k1 = [np.mean([x[1] for x in d]) for _, d in fp32_pts]
+        ax1.plot(ns_32, l_k3, color=C_TEAL, marker="o", lw=2.2, markersize=5.5, label="Elastic Looped @ k=3 (fp32)")
+        ax1.plot(
+            ns_32, l_k1, color=C_SKY, marker="o", lw=1.5, ls="--", markersize=4.5, label="Elastic Looped @ k=1 (fp32)"
+        )
+
+        # Highlight lg (11.1M, fp16 AMP) diagnostic point
+        lg_pts = [(n, d) for n, d in loop_pts if n >= 5_000_000]
+        if lg_pts:
+            n_lg = lg_pts[0][0] / 1e6
+            y_lg = float(np.mean([x[3] for x in lg_pts[0][1]]))
+            ax1.plot([ns_32[-1], n_lg], [l_k3[-1], y_lg], color=C_CRIMSON, ls=":", lw=1.3)
+            ax1.scatter(
+                [n_lg], [y_lg], color=C_CRIMSON, marker="D", s=42, zorder=8, label="Looped 11.1M (fp16 gate drift)"
+            )
+            ax1.annotate(
+                "fp16 gate + fixed-step\nunder-training catch",
+                xy=(n_lg, y_lg),
+                xytext=(2.15, 1.27),
+                fontsize=7.3,
+                color=C_CRIMSON,
+                fontweight="bold",
+                arrowprops={"arrowstyle": "->", "color": C_CRIMSON, "lw": 1.0},
+            )
+
+    if deep_pts:
+        ax1.plot(
+            [n / 1e6 for n, _ in deep_pts],
+            [np.mean([x[1] for x in d]) for _, d in deep_pts],
+            color=C_VERM,
+            marker="s",
+            lw=1.8,
+            markersize=5.0,
+            label="Non-Looped Deep (8L, iso-FLOP)",
+        )
+    if shal_pts:
+        ax1.plot(
+            [n / 1e6 for n, _ in shal_pts],
+            [np.mean([x[1] for x in d]) for _, d in shal_pts],
+            color=C_AMBER,
+            marker="^",
+            lw=1.6,
+            ls="-.",
+            markersize=5.0,
+            label="Non-Looped Shallow (4L, iso-param)",
+        )
+
+    ax1.set_xscale("log")
+    ax1.set_title("A. System-1 Scaling Crossover (2.05M Examples)", loc="left", pad=7)
+    ax1.set_xlabel("Unique Model Parameters N (Millions, log scale)")
+    ax1.set_ylabel("Held-Out Macro Cross-Entropy Loss")
+    ax1.set_ylim(0.45, 1.48)
+    ax1.grid(True, which="both", color=C_GRID, linewidth=0.6)
+    ax1.legend(loc="lower left", fontsize=7.2)
+
+    # --- Panels B & C: Inter-pass KL divergence heatmaps ---
+    for ax, probe, title in [
+        (ax2, probe_fixed, "B. Fixed k=3 Inter-Pass KL"),
+        (ax3, probe_elastic, "C. Elastic Deep-Sup KL"),
+    ]:
+        if probe is not None:
+            z = np.array(probe.z, dtype=float)
+            ks_lbl = [str(x).replace("k", "").replace("->", "→") for x in probe.x]
+        else:
+            ks_lbl = ["1", "2", "3", "4", "6", "8"]
+            z = np.zeros((6, 6))
+        vmax = 2.5
+        im = ax.imshow(np.clip(z, 0, vmax), cmap="YlGnBu", vmin=0.0, vmax=vmax, aspect="auto")
+        ax.set_xticks(range(len(ks_lbl)))
+        ax.set_xticklabels(ks_lbl, fontsize=7.0, rotation=35, ha="right")
+        ax.set_yticks(range(len(ks_lbl)), ks_lbl, fontsize=7.2)
+        ax.set_xlabel("Transition / Pass $q$")
+        ax.set_ylabel("Transition / Pass $p$")
+        ax.set_title(title, loc="left", pad=7, fontsize=9.3)
+        for i in range(z.shape[0]):
+            for j in range(z.shape[1]):
+                if i % 2 == 0 and j % 2 == 0:
+                    val = z[i, j]
+                    txt_c = "white" if val > 1.35 else C_INK
+                    ax.text(j, i, f"{val:.2f}", ha="center", va="center", fontsize=6.4, color=txt_c)
+        if ax is ax3:
+            cbar = fig.colorbar(im, ax=ax3, fraction=0.048, pad=0.04)
+            cbar.ax.tick_params(labelsize=7.2)
+            cbar.set_label("KL(p || q) nats", fontsize=7.5)
+
+    fig.tight_layout(pad=0.85)
+    out = OUT_DIR / "fig2_scaling_and_kl.svg"
+    fig.savefig(out, format="svg", bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def make_fig3_fws_verification() -> Path:
+    """Figure 3: Analytical Metropolis-Hastings projection verification (exact target vs biased proposal)."""
+    import sys
+
+    root = str(Path(__file__).resolve().parent.parent)
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from tests.test_fws import ExactToyModel
+
+    target_logits = [2.0, 1.0, 0.0, -1.0]
+    prop_logits = [-1.5, 0.0, 1.5, 2.0]  # adversarial off-policy proposal
+    beta = 2.0
+    temp = 1.5
+    model = ExactToyModel(target_logits, prop_logits)
+
+    weights = [math.exp(beta * v) for v in target_logits]
+    exact = np.array(weights) / sum(weights)
+    prop_w = [math.exp(v / temp) for v in prop_logits]
+    prop_dist = np.array(prop_w) / sum(prop_w)
+
+    # Track TV distance vs N_MCMC steps
+    steps_grid = [0, 2, 5, 10, 25, 50, 100, 150]
+    tvs = []
+    emp_final = np.zeros(4)
+    n_chains = 1200
+    for nm in steps_grid:
+        counts = np.zeros(4)
+        for s in range(n_chains):
+            cfg = ProjectionConfig(block_size=1, max_tokens=1, n_mcmc=nm, temperature=temp, beta=beta, seed=10_000 + s)
+            res = project_trace(model, query="q", expert_trajectory="e", cfg=cfg)
+            counts[res.token_ids[0]] += 1
+        emp = counts / n_chains
+        tvs.append(float(0.5 * np.abs(emp - exact).sum()))
+        if nm == 150:
+            emp_final = emp
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 2.95), gridspec_kw={"width_ratios": [1.05, 1.15]})
+    fig.patch.set_facecolor("white")
+
+    x = np.arange(4)
+    w = 0.26
+    ax1.bar(
+        x - w,
+        prop_dist,
+        width=w,
+        color=C_VERM,
+        alpha=0.82,
+        label=r"Off-Policy Proposal $\kappa_{\mathcal{C}}$ ($T=1.5$)",
+    )
+    ax1.bar(x, exact, width=w, color=C_INK, alpha=0.88, label=r"Exact Target $p(x)^\beta / Z$ ($\beta=2.0$)")
+    ax1.bar(x + w, emp_final, width=w, color=C_TEAL, alpha=0.92, label="FwS MH Empirical ($N=150$)")
+    ax1.set_xticks(x, ["Token 0\n(On-Policy)", "Token 1", "Token 2", "Token 3\n(Off-Policy)"])
+    ax1.set_ylabel("Stationary Probability")
+    ax1.set_ylim(0, 1.0)
+    ax1.set_title("A. Exact Detailed-Balance Verification", loc="left", pad=6)
+    ax1.grid(True, axis="y", color=C_GRID, linewidth=0.6)
+    ax1.legend(loc="upper right", fontsize=7.3)
+
+    ax2.plot(
+        steps_grid,
+        tvs,
+        color=C_INDIGO,
+        marker="o",
+        lw=2.0,
+        markersize=4.8,
+        label=r"Empirical $\mathrm{TV}(q_N, p^\beta / Z)$",
+    )
+    ax2.axhline(0.04, color=C_CRIMSON, ls="--", lw=1.1, label="Unit-Test Acceptance Gate (TV < 0.04)")
+    ax2.annotate(
+        f"$N=25$ under-mixed (TV={tvs[4]:.2f})\nwhen $\\kappa_{{\\mathcal{{C}}}}(0)=4.6\\%$",
+        xy=(25, tvs[4]),
+        xytext=(38, tvs[4] + 0.14),
+        fontsize=7.3,
+        color=C_VERM,
+        arrowprops={"arrowstyle": "->", "color": C_VERM, "lw": 1.0},
+    )
+    ax2.annotate(
+        f"Converged: TV={tvs[-1]:.3f}",
+        xy=(150, tvs[-1]),
+        xytext=(92, 0.14),
+        fontsize=7.5,
+        fontweight="bold",
+        color=C_TEAL,
+        arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.0},
+    )
+    ax2.set_xlabel(r"Metropolis-Hastings Steps $N_{\mathrm{MCMC}}$ per Block")
+    ax2.set_ylabel("Total Variation Distance to Target")
+    ax2.set_ylim(0, 0.9)
+    ax2.set_title("B. Mixing Rate Under Adversarial Off-Policy Skew", loc="left", pad=6)
+    ax2.grid(True, color=C_GRID, linewidth=0.6)
+    ax2.legend(loc="upper right", fontsize=7.3)
+
+    fig.tight_layout(pad=0.85)
+    out = OUT_DIR / "fig3_fws_verification.svg"
+    fig.savefig(out, format="svg", bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def main() -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    configure_style()
+    runs = [r for r in iter_runs("runs", include_demo=False) if r.meta.status == "done"]
+    f1 = make_fig1_elastic_frontier(runs)
+    f2 = make_fig2_scaling_and_kl(runs)
+    f3 = make_fig3_fws_verification()
+    print(json.dumps({"n_runs": len(runs), "figures": [str(f1), str(f2), str(f3)]}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

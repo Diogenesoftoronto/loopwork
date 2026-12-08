@@ -48,3 +48,8 @@ app name="runs":
 # live dashboard
 dash port="8765":
     uv run loopwork dashboard serve --port {{port}} --runs runs
+
+# regenerate vector figures from runs/ and compile Typst proposal PDF
+paper:
+    uv run python paper/make_figures.py
+    uv run python -c "import typst; typst.compile('paper/main.typ', output='paper/proposal.pdf')"
