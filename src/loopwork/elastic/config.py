@@ -6,24 +6,28 @@ from dataclasses import dataclass
 from typing import Literal
 
 LossKind = Literal["forward_kl", "reverse_kl", "jsd"]
+StepMode = Literal["sampled_k", "all_passes"]
 
 
 @dataclass(slots=True, frozen=True)
 class ElasticLoopConfig:
-    """Hyperparameters for elastic-depth LoRA post-training.
+    """Hyperparameters for elastic-depth LoRA post-training (1-GPU EP1 and multi-GPU EP2/EP4).
 
-    Control arm (dead-fish baseline): set `passes=(3,)` and `distill_alpha=0.0` (compute-matched
-    fixed-k SFT) to test whether elastic sampling actually improves k=1,2 beyond standard SFT.
+    * `step_mode="sampled_k"`: 1-GPU low-VRAM mode; samples one deterministic `k` across all ranks per step.
+    * `step_mode="all_passes"`: Multi-GPU EP4 mode; supervises every `k in passes` simultaneously against
+      one cached `teacher_passes` forward (`elastic_deepsup`, +9.2 pts at k=1 in E0).
     """
 
     passes: tuple[int, ...] = (1, 2, 3, 4)
     weights: tuple[float, ...] | None = None  # uniform when None
     teacher_passes: int = 3
+    step_mode: StepMode = "sampled_k"
     disable_adapter_for_teacher: bool = True
     distill_alpha: float = 0.5  # total = (1 - alpha) * L_sft + alpha * L_distill
     temperature: float = 1.0
     loss_kind: LossKind = "reverse_kl"
     jsd_beta: float = 0.5
+    divergence_chunk_tokens: int = 512  # avoids materializing [N, 200058] fp32 planes at once
     seed: int = 0
 
     def __post_init__(self) -> None:
@@ -35,6 +39,8 @@ class ElasticLoopConfig:
             raise ValueError(f"distill_alpha must be in [0, 1], got {self.distill_alpha}")
         if self.temperature <= 0.0:
             raise ValueError(f"temperature must be > 0, got {self.temperature}")
+        if self.divergence_chunk_tokens < 1:
+            raise ValueError(f"divergence_chunk_tokens must be >= 1, got {self.divergence_chunk_tokens}")
         if self.weights is not None and (
             len(self.weights) != len(self.passes) or any(w < 0 for w in self.weights) or sum(self.weights) <= 0
         ):

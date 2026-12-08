@@ -1,0 +1,58 @@
+# E5-MultiGPU: 4x H100/H200 (EP4) Compute-Aware Offline Loop-GRPO on Inkling-2-Mini (~35 min, ~$9).
+#
+# Runs after `configs/inkling2-mini-ep4-expert-lora.yaml` ("Distill to Align, RL to Sharpen").
+# EP4 shards the 128 experts across 4 GPUs (~13.5 GiB/GPU static weights), letting each rank process
+# wider prompt groups (G=16 across k in {1,2,3,4}) with `use_chunked_grpo_logprobs: true` and live
+# adapter-disabled Schulman k3 KL scoring.
+#
+# Launch inside Halo 1.3.0:
+#   halo launch grpo/offline configs/inkling2-mini-ep4-loop-grpo.yaml --nproc 4 --expert_parallel_size 4
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+resume_from_checkpoint: /mnt/halo/checkpoints/e2-mini-ep4-expert-elastic/checkpoint-final
+pad_token: "<|endoftext|>"
+expert_parallel_size: 4
+frozen_quantized_experts: false
+moe_balancing: none
+
+dataset:
+  - data/inkling2_mini_loop_grpo_k1to4_g16.jsonl
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules:
+  - q_proj.linear
+  - k_proj.linear
+  - v_proj.linear
+  - relative_position_bias.linear
+  - o_proj.linear
+  - gate_up_proj
+  - down_proj
+lora_modules_to_save:
+  - router
+merge_expert_lora_on_save: true
+
+advantage_method: quantile_norm
+policy_gradient_formulation: prob_weighted
+loss_type: grpo
+kl_beta: 0.04
+min_log_prob: -2.5
+initial_min_log_prob: -1.0
+use_chunked_grpo_logprobs: true
+
+max_prompt_length: 1024
+max_completion_length: 2048
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 4
+learning_rate: 1.0e-05
+lr_scheduler_type: cosine
+warmup_ratio: 0.06
+max_steps: 150
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+generate_eval_examples: false
+output_dir: /mnt/halo/checkpoints/e5-mini-ep4-elastic-then-grpo

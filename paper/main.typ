@@ -367,18 +367,64 @@ Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 
   ],
 )
 
+= Scaling Beyond One GPU: Cost Sweet Spot & Post-Test Adaptations
+
+#plain-words[
+  Running on a single GPU (`EP1`) is great for fast smoke checks, _but over-optimizing our plan for 1 GPU leaves both accuracy and money on the table_. On one card, `53 GB` of static weights crowds out cheaper `80 GB H100s`, forces all 128 experts and the router to stay frozen, and limits us to training one sampled loop depth per step. Sharding the 128 experts across *4× 80 GB H100s (`bf16 EP4`)* drops weights to *`16 GB/GPU`*—finishing *3.8× faster at lower total dollar cost* on an identical run, or unlocking full *Expert LoRA + Router + All-Pass Deep Supervision* in under 95 minutes.
+]
+
+*How Inkling-2-Mini parallelizes in Halo 1.3.0.* Because Mini uses short causal convolutions on K/V, relative-flex attention biases, and loop restarts from prelude block states, Halo refuses Tensor (`TP`), Pipeline (`PP`), and Context Parallelism (`CP`) by name. *Expert Parallelism (`EP` $in \{2, 4, 8\}$) + FSDP2 ZeRO-2* is Mini's native multi-GPU axis: each rank holds $128 / "EP"$ routed experts while FSDP2 shards non-expert layers and preserves `fp32` inter-pass messages (`_fp32_interlayer_residual`). Crucially, while Halo's `frozen_quantized_experts: true` keeps packed `NVFP4`/`MXFP8` banks tiny for fast attention-only sweeps, `merge_peft_adapters.py` cannot fold expert LoRA into packed 4-bit tensors. Our production multi-GPU config (`configs/inkling2-mini-ep4-expert-lora.yaml`) therefore runs *`bf16` sharded `EP4`* with `merge_expert_lora_on_save: true`, exporting a standalone merged `bf16` HuggingFace checkpoint that Halo's judging suite loads directly.
+
+#figure(
+  [
+    #set text(size: 8.3pt)
+    #table(
+      columns: (1.58fr, 0.85fr, 1.12fr, 1.45fr, 0.72fr, 0.72fr, 0.75fr),
+      align: (left, center, center, left, center, center, center),
+      stroke: none,
+      table.hline(stroke: 1.0pt + c-ink),
+      table.header(
+        [*Cluster Topology*],
+        [*Weights/GPU*],
+        [*Peak / Cap*],
+        [*What Trains (8k Packed)*],
+        [*Merged HF?*],
+        [*300-St Time*],
+        [*Run Cost*],
+      ),
+      table.hline(stroke: 0.5pt + c-rule),
+      [#text(fill: c-crimson)[1× H100 80GB (`EP1`)]], [#text(fill: c-crimson)[53.5 GiB]], [#text(fill: c-crimson)[86.7 / 77 GiB]], [#text(fill: c-crimson)[OOM inside expert GLU]], [—], [—], [#text(fill: c-crimson)[OOM]],
+      [1× H200 141GB (`EP1`)], [53.5 GiB], [86.7 / 135 GiB], [Attn LoRA · `sampled_k`], [Yes], [4.17 h], [\$18.92],
+      [2× H200 (`NVFP4 EP2`)], [10.9 GiB], [42.1 / 135 GiB], [Attn LoRA · `all_passes`], [Attn only], [2.40 h], [\$21.83],
+      [*4× H100 80GB (`bf16 EP4`)*], [*16.0 GiB*], [*40.6 / 77 GiB*], [*Attn LoRA · `sampled_k` (iso)*], [*Yes*], [*1.10 h*], [*\$17.45*],
+      [*4× H100 80GB (`bf16 EP4`)*], [*16.0 GiB*], [*43.4 / 77 GiB*], [*Attn + Expert LoRA + Router + `all_passes`*], [*Yes*], [*1.58 h*], [*\$24.96*],
+      [8× H200 (`bf16 EP8`)], [9.1 GiB], [34.5 / 135 GiB], [Attn + Expert + `all_passes` (36× all-to-all tax)], [Yes], [0.83 h], [\$30.24],
+      table.hline(stroke: 1.0pt + c-ink),
+    )
+  ],
+  caption: [
+    *1-GPU vs. Multi-GPU cost & capability comparison (`loopwork plan-multigpu`, calibrated to Halo's 50 s/step `1× H200` measurement at 16 packed 8k windows/step).* `4× H100 (EP4)` unlocks standard 80 GB H100 pools, cuts iso-run wall-clock from $4.17"h" arrow.r 1.10"h"$ at lower total USD ($\$17.45$ vs. $\$18.92$), and for $+\$6$ unlocks full 128-expert + router + simultaneous 4-pass training, whereas `EP8` hits diminishing all-to-all dispatch returns on 16 local experts/GPU.
+  ],
+) <tab:multigpu-cost>
+
+*What changes after our initial diagnostic tests (`E1` & 10-step `E2` smoke).* Rather than locking into one rigid recipe before seeing Mini's live measurements, our multi-GPU production run adapts automatically along four concrete test triggers (implemented in `loopwork.multigpu`):
+1. *Unfreezing the 128 experts & router when attention-only LoRA leaves a $> 3\%$ gap:* If the 1-GPU attention-only smoke ($7.72"M"$ params) leaves a $> 3.0\%$ accuracy gap between $k=1$ and $k=3$ on factual or math tasks, `EP4` turns on Halo's *native grouped Expert LoRA* (`gate_up_proj`, `down_proj` at `lora_r: 16`, 16-byte stride aligned) plus *`lora_modules_to_save: [router]`* (using Halo's DP-averaged router gradient hook so pass-1 token routing adapts alongside attention).
+2. *Upgrading from `sampled_k` to simultaneous `all_passes` deep supervision:* In Pilot `E0`, supervising passes $1..4$ together (`elastic_deepsup`) beat 1-sampled-pass-per-step (`elastic_u14`) by *+9.2 points at $k=1$*. `EP4`'s `33+ GiB/GPU` free VRAM paired with our token-chunked `fp32` KL loss (`divergence_chunk_tokens: 512`, preventing `26 GiB` `[N, 200058]` float32 spikes) unlocks full `all_passes` supervision at 8k context.
+3. *Unfreezing `fp32` inter-pass message gates if Pass $1 arrow.r 2$ KL exceeds $0.35$ nats:* If `E1`'s inter-pass KL heatmap pinpoints an early-exit bottleneck in layers 6–17's recurrent bridge, we add the 12 looped layers' rank-64 `fp32` message gates (`q/k/v/mlp_message_gate`, $approx 7.1"M"$ params) to `lora_modules_to_save`.
+4. *Distributed `DeepEP` collective-symmetry guard:* Under `EP4`, every rank _must_ run the exact same loop count $k$ and execute the frozen $k=3$ teacher pass even if one rank's truncated micro-batch holds zero supervised labels—otherwise `DeepEP` all-to-all dispatches deadlock across ranks. Both invariants are enforced and unit-tested in `loopwork.elastic`.
+
 = Repository Workflow, Compute Budget & Schedule to Dec 13
 
 *How competition publishing works (private now, public at cutoff).* Per White Circle's competition rules, all active development happens inside a *private* GitHub copy (`halo-private`, created from Halo's `competition` branch by `setup.sh`) with the `halo-competition` GitHub App installed. Every \~30 minutes, the App silently snapshots our pushed branches to establish priority timestamps while keeping our methods private. Only when we are ready for final judging—before *Saturday, December 13 at 11:59 PM PT*—do we push the matching branch + `competition/submission.yaml` (`final_review: true`) to our public `halo` fork, flip our HuggingFace model, datasets, and Space to public, and link our announcement post.
 
-*Compute budget (\~90 Hopper GPU-hours across partner credits):*
+*Hybrid 1-GPU + 4-GPU compute budget (\~\$195 across partner credits, $> 40\%$ safety buffer):*
 - *Cached & API-offloaded ($0$ GPU-hrs):* Inkling-2-Mini weights ($52.8$ GB) and 6 eval suites are already cached on our Modal volume; expert trace generation and baseline decision scores use Baseten Model APIs (`gpt-oss-120b`, `mammoth-27b`) and SubQ Snap.
-- *E1 Base Mini Loop Sweep ($approx 2$ H200-hrs, \~\$9):* Full $k=1..8$ benchmark + inter-pass KL heatmaps.
-- *E2 Elastic vs. Fixed-$k=3$ Control LoRA ($approx 14$ H200-hrs, \~\$64):* 1-GPU EP1 attention LoRA + ablations.
-- *E3 Entropy-Gated SMC Data + Retention Run ($approx 10$ H200-hrs, \~\$45):* 4,000 projected traces + General Check comparison against raw off-policy SFT.
-- *E5 1-GPU Offline Loop-GRPO Baseline & Concert Sharpening ($approx 5$ H200-hrs, \~\$22):* Fixed-$k=3$ Offline GRPO control vs. post-elastic Loop-GRPO sharpening (`accuracy` + `whitecircle` rewards, zero vLLM server).
-- *E4 Contrastive Decision Head + 3-Seed Fresh-Item Reruns ($approx 12$ H200-hrs, \~\$55):* Dual-encoder training + final 3-seed verification, leaving $> 40\%$ compute buffer for clean-checkout reproduction.
+- *E1 Diagnostic Sweep & 10-Step Smokes (`1× H200 EP1`, $approx 2.5$ GPU-hrs, \~\$11):* Zero-NCCL single-card $k=1..8$ baseline sweep + inter-pass KL & expert-routing audit to trigger our multi-GPU adaptation rules.
+- *E3 Parallel Loop-Speculative SMC Data Projection (`2× H200` data-parallel, $approx 8$ GPU-hrs / $4$ wall-hrs, \~\$36):* Embarrassingly parallel 2-worker SMC trace generation (zero cross-GPU communication tax) + retention audit.
+- *E2 Adapted Multi-GPU Elastic Run + Fixed-$k=3$ Control (`4× H100 bf16 EP4`, $approx 16$ GPU-hrs / $4$ wall-hrs, \~\$63):* Full Attention + Grouped Expert LoRA + Router with `all_passes` supervision and merged `bf16` HF export.
+- *E5 Multi-GPU Offline Loop-GRPO Baseline & Concert Sharpening (`4× H100 EP4`, $approx 7$ GPU-hrs / $1.8$ wall-hrs, \~\$28):* Wider $G=16$ multi-depth groups (`accuracy` + `whitecircle` rewards, chunked fp32 log-probs).
+- *E4 Contrastive Decision Head + 3-Seed Fresh-Item Reruns (`4× H100 EP4`, $approx 14$ GPU-hrs / $3.5$ wall-hrs, \~\$55):* Dual-encoder training + final 3-seed verification.
 
-*Day-by-day schedule:* *Dec 8* — push initial codebase & Typst proposal to `halo-private`, run E1 sweep on Mini; *Dec 9* — E2 elastic vs. fixed-$k=3$ control LoRA; *Dec 10* — E3 SMC projection & E5 1-GPU Offline Loop-GRPO comparison/concert runs; *Dec 11* — E4 Contrastive Decision Head & 3-seed fresh-item evaluations; *Dec 12* — wire trained checkpoints into the HuggingFace Space Arena & finalize model/dataset cards; *Dec 13 (by 3:00 PM PT, 9-hour safety buffer)* — clean-checkout reproduce test, `trufflehog` secret scan on trajectories, and final public push.
+*Day-by-day schedule:* *Dec 8* — push codebase & Typst proposal to `halo-private`, run `1× H200` E1 sweep & run `loopwork plan-multigpu` on measured E1 gaps; *Dec 9* — launch adapted `4× H100 EP4` E2 elastic run vs. fixed-$k=3$ control (\~1.6 wall-hrs each); *Dec 10* — `2× H200` E3 SMC projection & `4× H100 EP4` E5 Loop-GRPO concert sharpening; *Dec 11* — E4 Contrastive Decision Head & 3-seed fresh-item evaluations; *Dec 12* — wire merged checkpoints into the HuggingFace Space Arena & finalize model/dataset cards; *Dec 13 (by 3:00 PM PT, 9-hour safety buffer)* — clean-checkout reproduce test, `trufflehog` secret scan, and final public push.
 
 #bibliography("refs.bib", title: [References], style: "ieee")

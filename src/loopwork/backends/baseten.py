@@ -29,8 +29,8 @@ from truss_train import definitions
 job = definitions.TrainingJob(
     image=definitions.Image(base_image={image!r}),
     compute=definitions.Compute(
-        cpu_count=8,
-        memory="64Gi",
+        cpu_count={cpus},
+        memory={mem_gi!r},
         accelerator=truss_config.AcceleratorSpec(accelerator=truss_config.Accelerator.{gpu}, count={count}),
     ),
     runtime=definitions.Runtime(
@@ -47,10 +47,11 @@ project = definitions.TrainingProject(name={project!r}, job=job)
 @dataclass(slots=True, frozen=True)
 class JobSpec:
     name: str
-    args: tuple[str, ...]  # arguments to `python -m loopwork.remote`
+    args: tuple[str, ...]  # arguments to `python -m loopwork.remote` (or halo launch args when `use_halo_cli=True`)
     gpu: str = "H100"
     count: int = 1
     project: str = "loopwork"
+    use_halo_cli: bool = False
 
 
 def stage(spec: JobSpec) -> Path:
@@ -58,16 +59,29 @@ def stage(spec: JobSpec) -> Path:
     shutil.rmtree(build, ignore_errors=True)
     pkg = Path(loopwork.__file__).parent
     shutil.copytree(pkg, build / "loopwork", ignore=shutil.ignore_patterns("__pycache__", "dashboard"))
+    cfgs_dir = Path("configs")
+    if cfgs_dir.is_dir():
+        shutil.copytree(cfgs_dir, build / "configs")
+
+    if spec.use_halo_cli:
+        runner = f"halo launch {shlex.join(spec.args)} --nproc {spec.count}"
+    elif spec.count > 1:
+        runner = f"torchrun --standalone --nproc_per_node={spec.count} -m loopwork.remote {shlex.join(spec.args)}"
+    else:
+        runner = f"python -m loopwork.remote {shlex.join(spec.args)}"
+
     command = (
         "set -euo pipefail; "
         'export HF_HOME="${BT_PROJECT_CACHE_DIR:-/root/.cache}/hf" PYTHONPATH="$PWD:/workspace" '
         'LOOPWORK_OUT="${BT_CHECKPOINT_DIR:-/tmp/ckpt}/runs"; '
-        f"nvidia-smi -L; python -m loopwork.remote {shlex.join(spec.args)}"
+        f"nvidia-smi -L; {runner}"
     )
     env = {"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True", "CUDA_DEVICE_MAX_CONNECTIONS": "1"}
     (build / "config.py").write_text(
         _CONFIG_TEMPLATE.format(
             image=HALO_IMAGE,
+            cpus=8 * max(1, spec.count),
+            mem_gi=f"{64 * max(1, spec.count)}Gi",
             gpu=spec.gpu,
             count=spec.count,
             command=f"bash -c {shlex.quote(command)}",

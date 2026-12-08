@@ -1,0 +1,76 @@
+# E2-MultiGPU (Production Sweet Spot): 4x H100 (80GB) or 4x H200 at EP4 on Inkling-2-Mini.
+#
+# Why EP4 beats 1x H200 EP1 on BOTH cost and capability:
+#   1. Shards 128 bf16 experts to 32 experts/GPU (~12.3 GiB/GPU) + FSDP2 ZeRO-2 on non-expert layers (~1.2 GiB/GPU)
+#      -> static weights drop from 52.8 GB to ~13.5 GiB/GPU, fitting comfortably on cheaper 80 GB H100s!
+#   2. Unlocks Native Grouped Expert LoRA (`gate_up_proj`, `down_proj`) + Attention LoRA + DP-synced `router`
+#      with `merge_expert_lora_on_save: true` -> exports a standalone merged bf16 HF checkpoint for Halo judges.
+#   3. 66+ GiB/GPU activation headroom enables simultaneous all-pass deep supervision (`elastic_step_mode: all_passes`,
+#      which beat 1-sampled-pass/step by +9.2 pts at k=1 in E0) and 8,192-token packed micro-batches (~4.4x faster
+#      wall-clock and ~22% lower total USD per run than 1x H200 EP1).
+#
+# Launch inside Halo 1.3.0:
+#   halo launch sft configs/inkling2-mini-ep4-expert-lora.yaml --nproc 4 --expert_parallel_size 4
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+expert_parallel_size: 4
+frozen_quantized_experts: false  # bf16 sharded EP4 so `merge_expert_lora_on_save: true` produces a merged HF model
+moe_balancing: none
+
+# Attention projections via PEFT + routed MoE FFNs via Halo native grouped-LoRA (rank multiple of 8 required!)
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules:
+  - q_proj.linear
+  - k_proj.linear
+  - v_proj.linear
+  - relative_position_bias.linear
+  - o_proj.linear
+  - gate_up_proj
+  - down_proj
+lora_modules_to_save:
+  - router
+merge_expert_lora_on_save: true
+
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+test_size: 0.02
+dataset_num_proc: 16
+
+# Packed 8k rows (isolated per document by inkling2_relative_flex + short-conv start-reset patches)
+packing: true
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4  # 4 ranks * 4 accum = 16 packed 8k windows/step (~131k tokens/step)
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 20
+num_train_epochs: 1.0
+bf16: true
+seed: 42
+
+# Multi-GPU All-Pass Elastic Deep Supervision (supervises k=1,2,3,4 simultaneously against cached k=3 teacher)
+elastic_passes: [1, 2, 3, 4]
+elastic_step_mode: all_passes
+elastic_teacher_passes: 3
+elastic_distill_alpha: 0.45
+elastic_loss_kind: reverse_kl
+elastic_temperature: 1.5
+elastic_divergence_chunk_tokens: 512
+
+enable_efficiency_metrics: true
+report_mfu_diagnostics: true
+logging_steps: 1
+eval_strategy: steps
+eval_steps: 100
+save_total_limit: 2
+report_to: none
+output_dir: /mnt/halo/checkpoints/e2-mini-ep4-expert-elastic

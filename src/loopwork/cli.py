@@ -156,6 +156,26 @@ def cloud_e1(
     console.print(f"done: runs/{run_id}")
 
 
+@cloud.command("ep4")
+def cloud_ep4(
+    config: Annotated[Path, typer.Option(help="Halo YAML config.")] = Path(
+        "configs/inkling2-mini-ep4-expert-lora.yaml"
+    ),
+    trainer: Annotated[str, typer.Option(help="Halo launch target: sft or grpo/offline.")] = "sft",
+    detach: Annotated[bool, typer.Option()] = False,
+) -> None:
+    """Launch a 4x H100 (EP4) multi-GPU Halo training job on Modal."""
+    from loopwork.jobs import gpu_app, halo_ep4_train
+
+    yaml_txt = config.read_text()
+    with gpu_app.run(detach=detach):
+        if detach:
+            call = halo_ep4_train.spawn(trainer, yaml_txt)
+            console.print(f"spawned 4xH100 EP4 ({call.object_id}); follow with `loopwork sync --watch`")
+            return
+        halo_ep4_train.remote(trainer, yaml_txt)
+
+
 # --- baseten ----------------------------------------------------------------------------------------
 baseten = typer.Typer(no_args_is_help=True, help="Jobs on Baseten Training (Halo image).")
 app.add_typer(baseten, name="baseten")
@@ -223,6 +243,58 @@ def run_space(host: str = "127.0.0.1", port: int = 7860) -> None:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.serve_space(host=host, port=port)
+
+
+@app.command("plan-multigpu")
+def plan_multigpu(
+    seq_len: int = 8192,
+    steps: int = 300,
+    e1_delta: Annotated[float, typer.Option(help="Measured E1 acc(k=3) - acc(k=1).")] = 0.12,
+    e2_smoke_gap: Annotated[float, typer.Option(help="Attention-only smoke gap to k=3.")] = 0.045,
+    pass12_kl: Annotated[float, typer.Option(help="Measured Pass 1->2 KL (nats).")] = 0.42,
+) -> None:
+    """Compare 1-GPU vs. Multi-GPU (EP2/EP4/EP8) VRAM, speed, and USD cost + post-test adaptation plan."""
+    from loopwork.multigpu import compare_candidate_topologies, recommend_post_test_plan
+
+    t = Table(
+        "Topology",
+        "Weights/GPU",
+        "Peak/Cap GiB",
+        "Fits?",
+        "Merged HF?",
+        "Step (s)",
+        f"{steps}-Step Hrs",
+        "$/hr",
+        f"Total $ ({steps} st)",
+        box=None,
+    )
+    for row in compare_candidate_topologies(seq_len=seq_len, total_steps=steps):
+        fits_s = "[green]YES[/]" if row.fits_vram else "[red]OOM[/]"
+        mrg_s = "[green]YES[/]" if row.merged_hf_export_supported else "[yellow]adapter[/]"
+        t.add_row(
+            row.label,
+            f"{row.static_weights_gib_per_gpu:.1f} GiB",
+            f"{row.peak_allocated_gib_per_gpu:.1f} / {row.vram_limit_gib:.0f}",
+            fits_s,
+            mrg_s,
+            f"{row.step_time_s:.1f}s",
+            f"{row.wall_hours_300_steps:.2f}h",
+            f"${row.usd_per_hour_cluster:.2f}",
+            f"[bold]${row.total_usd_300_steps:.2f}[/]" if row.fits_vram else "—",
+        )
+    console.print(t)
+
+    plan = recommend_post_test_plan(
+        e1_k3_minus_k1_acc=e1_delta,
+        e2_smoke_attn_gap_to_k3=e2_smoke_gap,
+        pass1_to_pass2_kl_nats=pass12_kl,
+    )
+    console.print(
+        f"\n[bold teal]Recommended Post-Test Adaptation:[/] {plan.topology} -> [bold]{plan.recommended_config}[/]"
+    )
+    console.print(f"Trainable targets: {', '.join(plan.trainable_targets)}  |  step_mode={plan.step_mode}")
+    for r in plan.rationale:
+        console.print(f"  • {r}")
 
 
 @app.command("repo-sync")

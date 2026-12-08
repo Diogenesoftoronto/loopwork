@@ -69,3 +69,27 @@ def loop_sweep(run_id: str, cfg_json: str) -> str:
     with committing():
         remote.e1(run_id, cfg_json, "modal-H200", str(GPU_PRICE["H200"]))
     return run_id
+
+
+@gpu_app.function(image=halo_image, gpu="H100:4", volumes={MOUNT: volume}, cpu=32, memory=262144, timeout=6 * 3600)
+def halo_ep4_train(trainer_kind: str, config_yaml_text: str, extra_args: tuple[str, ...] = ()) -> int:
+    """Multi-GPU EP4 (4x H100 80GB) Halo launcher (`sft` or `grpo/offline`) with live volume commits."""
+    import subprocess
+    from pathlib import Path
+
+    cfg_path = Path("/tmp/loopwork_ep4_config.yaml")
+    cfg_path.write_text(config_yaml_text)
+    cmd = [
+        "halo",
+        "launch",
+        trainer_kind,
+        str(cfg_path),
+        "--nproc",
+        "4",
+        "--expert_parallel_size",
+        "4",
+        *extra_args,
+    ]
+    with committing():
+        res = subprocess.run(cmd, check=True)
+    return res.returncode
