@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+runs/*/
+!runs/.gitkeep
+.env
+*.log
+lab/.venv/
+dashboard/export/
+__marimo__/

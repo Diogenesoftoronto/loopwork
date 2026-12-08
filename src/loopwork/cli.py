@@ -1,0 +1,160 @@
+"""`loopwork` command line. Subcommands are small wrappers around the library."""
+
+from __future__ import annotations
+
+import subprocess
+import time
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from loopwork.schema import iter_runs, new_run_id
+
+app = typer.Typer(no_args_is_help=True, help="Elastic-depth looped transformers on Halo.")
+cloud = typer.Typer(no_args_is_help=True, help="Jobs on Modal (Halo image, H200).")
+app.add_typer(cloud, name="modal")
+console = Console()
+
+RUNS_DIR = Path("runs")
+NOTEBOOKS = Path("notebooks")
+
+
+def _mount_optional(module: str, name: str, help_: str) -> None:
+    """Sub-apps owned by other parts of the codebase; absent ones are skipped, not fatal."""
+    try:
+        sub = __import__(module, fromlist=["app"]).app
+    except ImportError:
+        return
+    app.add_typer(sub, name=name, help=help_)
+
+
+_mount_optional("loopwork.lab.cli", "lab", "E0: tiny looped transformers on the local GPU.")
+_mount_optional("loopwork.dashboard.cli", "dashboard", "Run dashboard (live) and static export.")
+
+
+# --- runs ------------------------------------------------------------------------------------------
+@app.command()
+def runs(root: Path = RUNS_DIR, demo: bool = False) -> None:
+    """List runs with status and cost."""
+    t = Table("run_id", "exp", "kind", "status", "host", "gpu-h", "$", "tags", box=None)
+    total = 0.0
+    for r in iter_runs(root, include_demo=demo):
+        m = r.meta
+        total += m.usd
+        style = {"running": "yellow", "done": "green", "failed": "red"}[m.status]
+        t.add_row(
+            m.run_id,
+            m.experiment,
+            m.kind,
+            f"[{style}]{m.status}",
+            m.host,
+            f"{m.gpu_hours:.2f}",
+            f"{m.usd:.2f}",
+            " ".join(m.tags),
+        )
+    console.print(t)
+    console.print(f"total spend: [bold]${total:.2f}")
+
+
+@app.command()
+def sync(
+    root: Path = RUNS_DIR,
+    watch: Annotated[bool, typer.Option(help="Keep pulling until interrupted.")] = False,
+    every: float = 20.0,
+) -> None:
+    """Pull run files from the Modal volume into ./runs (only files that changed)."""
+    from loopwork.cloud import volume
+
+    seen: dict[str, tuple[int, float]] = {}
+    while True:
+        n = 0
+        for e in volume.listdir("runs", recursive=True):
+            if e.type.name != "FILE" or seen.get(e.path) == (e.size, e.mtime):
+                continue
+            dest = root / Path(e.path).relative_to("runs")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(b"".join(volume.read_file(e.path)))
+            seen[e.path] = (e.size, e.mtime)
+            n += 1
+        console.print(f"[dim]{time.strftime('%H:%M:%S')}[/] synced {n} file(s)")
+        if not watch:
+            return
+        time.sleep(every)
+
+
+@app.command()
+def nb(name: Annotated[str, typer.Argument(help="Notebook stem in notebooks/, e.g. runs")] = "runs") -> None:
+    """Open a marimo notebook for editing."""
+    subprocess.run(["marimo", "edit", str(NOTEBOOKS / f"{name}.py")], check=False)
+
+
+@app.command()
+def smoke(root: Path = RUNS_DIR, n: int = 64) -> None:
+    """Run the full E1 sweep code path locally on a toy Inkling2Loop (random weights) -> runs/_demo-*."""
+    import torch
+
+    from loopwork.evals.loop_sweep import SweepConfig, run_sweep
+    from loopwork.evals.tiny import VOCAB, CharTokenizer, tiny_mini
+    from loopwork.schema import RunMeta, RunWriter
+
+    cfg = SweepConfig(
+        passes=(1, 2, 3, 4, 6), n_per_task=n, tasks=("add_2d", "mul_2dx1d"), nll_chunks=8, nll_chunk_len=64
+    )
+    meta = RunMeta(new_run_id("tiny-e1"), "smoke", "eval", "local", tags=["toy-model"])
+    meta.run_id = "_demo-" + meta.run_id
+    with RunWriter(root, meta) as w:
+        run_sweep(tiny_mini(), CharTokenizer(), cfg, w, text_chunks=torch.randint(1, VOCAB, (8, 64)))
+    console.print(f"wrote {root / meta.run_id}")
+
+
+# --- modal ------------------------------------------------------------------------------------------
+@cloud.command("download")
+def cloud_download(datasets: bool = True) -> None:
+    """Fetch Inkling-2-Mini and eval sets into the volume (CPU container)."""
+    from loopwork.jobs import cpu_app, download
+
+    with cpu_app.run():
+        console.print(download.remote(datasets=datasets))
+
+
+@cloud.command("image")
+def cloud_image() -> None:
+    """Print package versions inside the Halo image."""
+    from loopwork.jobs import cpu_app, image_info
+
+    with cpu_app.run():
+        console.print(image_info.remote())
+
+
+@cloud.command("e1")
+def cloud_e1(
+    passes: str = "1,2,3,4,5,6,8",
+    n: Annotated[int, typer.Option(help="Items per task.")] = 400,
+    tasks: Annotated[str, typer.Option(help="Comma list; empty = all.")] = "",
+    name: str = "e1-loop-sweep",
+    detach: Annotated[bool, typer.Option(help="Return immediately; follow with `loopwork sync --watch`.")] = False,
+) -> None:
+    """E1: loop-depth sweep of Inkling-2-Mini on one H200 (no training)."""
+    from loopwork.evals.loop_sweep import SweepConfig
+    from loopwork.jobs import gpu_app, loop_sweep
+
+    cfg = SweepConfig(
+        passes=tuple(int(x) for x in passes.split(",")), n_per_task=n, tasks=tuple(t for t in tasks.split(",") if t)
+    )
+    run_id = new_run_id(name)
+    payload = cfg.to_json()
+    with gpu_app.run(detach=detach):
+        if detach:
+            call = loop_sweep.spawn(run_id, payload)
+            console.print(f"spawned [bold]{run_id}[/] ({call.object_id}); follow with `loopwork sync --watch`")
+            return
+        loop_sweep.remote(run_id, payload)
+    sync(RUNS_DIR)
+    console.print(f"done: runs/{run_id}")
+
+
+if __name__ == "__main__":
+    app()

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Halo — Looped-Depth Research Observatory</title>
+  <link rel="stylesheet" href="./static/vendor/uPlot.min.css" />
+  <link rel="stylesheet" href="./static/styles.css" />
+  <!-- HALO_STATIC_HOOK -->
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◎</span>
+        <div>
+          <h1 class="brand-title">Halo <span class="brand-sub">Looped-Depth Observatory</span></h1>
+        </div>
+      </div>
+
+      <div class="masthead-right">
+        <div class="cost-widget" id="cost-widget" title="Click budget to edit default USD cap">
+          <div class="cost-row">
+            <span class="cost-label">SPEND</span>
+            <span class="cost-values">
+              <strong id="cost-usd">$0.00</strong>
+              <span class="muted">/</span>
+              <button type="button" class="budget-btn" id="budget-btn" title="Edit budget">$450</button>
+              <span class="cost-gpuh" id="cost-gpuh">0.0 GPU·h</span>
+            </span>
+          </div>
+          <div class="cost-bar"><div class="cost-bar-fill" id="cost-bar-fill"></div></div>
+        </div>
+
+        <label class="toggle-chip" title="Toggle synthetic _demo-* runs">
+          <input type="checkbox" id="toggle-demo" checked />
+          <span>_demo</span>
+        </label>
+
+        <div class="live-pill" id="live-pill" title="Polling metrics.jsonl every 3s">
+          <span class="live-dot" id="live-dot"></span>
+          <span id="live-text">CONNECTING</span>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" title="Toggle dark/light theme" aria-label="Toggle theme">
+          <span id="theme-icon">☀</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabbar" role="tablist" aria-label="Dashboard views">
+      <div class="tabbar-inner">
+        <button class="tab active" data-tab="runs" role="tab" aria-selected="true">
+          <span class="tab-idx">01</span> Runs <span class="tab-badge" id="badge-runs">0</span>
+        </button>
+        <button class="tab" data-tab="metrics" role="tab" aria-selected="false">
+          <span class="tab-idx">02</span> Metrics <span class="tab-badge" id="badge-selected">0</span>
+        </button>
+        <button class="tab" data-tab="frontier" role="tab" aria-selected="false">
+          <span class="tab-idx">03</span> Compute Frontier <span class="tab-badge" id="badge-evals">0</span>
+        </button>
+        <button class="tab" data-tab="probes" role="tab" aria-selected="false">
+          <span class="tab-idx">04</span> Probes <span class="tab-badge" id="badge-probes">0</span>
+        </button>
+        <button class="tab" data-tab="samples" role="tab" aria-selected="false">
+          <span class="tab-idx">05</span> Samples <span class="tab-badge" id="badge-samples">0</span>
+        </button>
+        <button class="tab" data-tab="deadfish" role="tab" aria-selected="false">
+          <span class="tab-idx">06</span> Dead-Fish Checks <span class="tab-badge" id="badge-deadfish">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <section id="view-runs" class="view active"></section>
+    <section id="view-metrics" class="view"></section>
+    <section id="view-frontier" class="view"></section>
+    <section id="view-probes" class="view"></section>
+    <section id="view-samples" class="view"></section>
+    <section id="view-deadfish" class="view"></section>
+  </main>
+
+  <footer class="footbar">
+    <div class="footbar-inner">
+      <span>Schema: <code>docs/RUN_SCHEMA.md</code> · Inkling-2-Mini (layers 6–17 × k passes)</span>
+      <span id="foot-status">Ready</span>
+    </div>
+  </footer>
+
+  <script src="./static/vendor/uPlot.iife.min.js"></script>
+  <script type="module" src="./static/js/app.js"></script>
+</body>
+</html>

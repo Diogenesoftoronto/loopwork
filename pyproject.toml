@@ -1,0 +1,61 @@
+[project]
+name = "loopwork"
+version = "0.1.0"
+description = "Elastic-depth post-training of looped transformers (Inkling-2-Mini) on Halo, with dead-fish controls."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+# Core stays tiny: it is imported inside the Halo image on Modal as well as locally.
+dependencies = ["numpy>=1.26", "typer>=0.16", "rich>=13.9"]
+
+[dependency-groups]
+dev = ["ruff>=0.17", "ty>=1.3", "pytest>=8.3"]
+lab = ["torch>=2.9", "pytorch-triton-rocm"]
+notebooks = ["marimo>=0.20", "polars>=1.30", "altair>=5.5"]
+modal = ["modal>=1.2"]
+# Same pins as the Halo 1.3.0 image, for local type checking and tiny CPU tests.
+hf = ["transformers>=5.24.1,<5.25", "datasets>=3.0", "huggingface_hub>=0.34"]
+
+[tool.uv]
+default-groups = ["dev", "lab", "notebooks", "modal", "hf"]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+# Local GPU is an AMD RX 6950 XT: take torch from the ROCm index. Modal jobs never install
+# torch from here; they use the torch inside Halo's image.
+[tool.uv.sources]
+torch = [{ index = "pytorch-rocm" }]
+pytorch-triton-rocm = [{ index = "pytorch-rocm" }]
+
+[[tool.uv.index]]
+name = "pytorch-rocm"
+url = "https://download.pytorch.org/whl/rocm6.4"
+explicit = true
+
+[build-system]
+requires = ["uv_build>=0.9,<0.20"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["dashboard/static/vendor", "runs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "NPY", "PERF"]
+ignore = ["PLR0913", "PLR2004", "PLR0915", "PLR0912", "E501", "PLC0415"]  # lazy imports keep Modal/CPU paths light
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*.py" = ["B018", "PLW0603", "E402", "PLR0917"]  # marimo cells receive their inputs as args
+"tests/*.py" = ["PLR2004"]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["src", "modal_jobs", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[project.scripts]
+loopwork = "loopwork.cli:app"

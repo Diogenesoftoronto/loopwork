@@ -1,0 +1,186 @@
+<page> Post-training
+  <text> Goal: post-train a model with Halo so it gets measurably better at something useful. The task, data, and evals are up to you. We recommend post-training only small models under 30B parameters, otherwise you will run out of credits quickly.
+  <table> 
+    | Track | Partner | Model |
+    | ft-gpt-oss | ‣ OpenAI | gpt-oss |
+    | ft-gemma | ‣ Google DeepMind | Gemma |
+    | ft-meta | ‣ Meta | Muse Spark Open / Glimmer |
+    | ft-mistral | ‣ Mistral | Mistral |
+    | ft-inkling | ‣ Thinking Machines | Inkling 2 Mini / 2 Small |
+    | ft-nemotron | ‣ NVIDIA | Nemotron 3.5 Lightning |
+    | ft-hf | ‣ HuggingFace | Any small model from HuggingFace that is not covered by partner tracks (as an example, Qwen) |
+  <text> The first five are the same models as the ‣Optimization. You can use any method Halo supports: SFT, DPO, SMPO, KTO, GRPO, Offline GRPO, SDPG, reward modeling, or embedding training.
+  <sub_header> Go big
+  <divider> 
+  <text> You can go crazy with this one.
+  <bulleted_list> Synthetic data: ‣Nebius Token Factory and ‣OpenRouter give you credits to generate synthetic data. Those credits also cover building your own evals. Do something useful!
+  <bulleted_list> White Circle as the reward: at ‣WhiteCircle we build a control layer for AI, and the same layer can teach a model how to behave through offline and online RL. You get credits to train models with our API as the reward. The most impressive use of it gets a special prize. See ‣White Circle.
+  <bulleted_list> Build for local use: we recommend building something useful for local use, but you’re not limited to that.
+  <sub_sub_header> Other ideas
+  <text> Try fine-tuning one of these large open-weight models on a useful task:
+  <bulleted_list> [Muse Spark Open](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B) (Meta): 816B total / 42B active parameters. Support and tests are on you.
+  <bulleted_list> [Inkling 2 Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) (Thinking Machines): 594B total / 17B active parameters. Halo supports [LoRA over its frozen quantized experts](https://github.com/whitecircle/halo/blob/competition/agent-docs/models/inkling2.md), with expert parallelism across at least two GPUs. Can you make it looped with like Mini ? (just a crazy idea)
+  <text> We recommend trying them if you’re up for a challenge: both are complicated, compute-intensive, and can burn through credits (very) quickly.
+  <sub_sub_header> Why we judge the result and dont have an online leaderboard
+  <text> In similar competitions built around a single fixed private eval, we’ve seen a lot of cheating and hacking, and modern coding agents make a fixed benchmark easy to game. So we judge the result itself.
+  <text> A good example: train a model to use fewer or lighter tool calls. Performance on the eval you chose stays the same, while the model uses fewer tokens and less compute, and anyone can check that.
+  <sub_header> What a submission includes
+  <divider> 
+  <text> You submit your final code with competition/submission.yaml and competition/SUBMISSION.md in your public fork before the cutoff. See ‣How to submit. 
+  <text> A fine-tune submission includes:
+  <bulleted_list> The checkpoint or adapter. Make it public for your final submission.
+  <bulleted_list> The training recipe: Halo config, seed, and the command you ran + any modifications you have made.
+  <bulleted_list> The full training dataset and the code that generated it, including which models generated it or harnesses.
+  <bulleted_list> Trajectories of your agent if you were using one. 
+  <bulleted_list> Your eval: code, data, and one command that scores a model, plus your numbers for the base model and for yours.
+  <bulleted_list> The writeup, public on your HuggingFace Space or on Lovable, plus a post on X linking to it. See What goes in your writeup in ‣How to submit.
+  <sub_sub_header> Everything must be open source
+  <text> By your final submission, everything is public:
+  <table> 
+    | What | Where |
+    | Training code, configs, data generation code, trajectories, eval code | Your private repo while you work, then your public fork at your final submission |
+    | Datasets (training data, synthetic data, eval sets) | [HuggingFace Hub](https://huggingface.co/datasets), private while you work, public at your final submission |
+    | Model (checkpoint or LoRA adapter) | [HuggingFace Hub](https://huggingface.co/models), private while you work, public at your final submission |
+    | Writeup | HuggingFace Space or Lovable, no sign-in required |
+    | Post | X, linking to your writeup |
+  <sub_sub_header> Pushing datasets and models to HuggingFace
+  <code> pip install -U huggingface_hub
+hf auth login                        # paste a token with write access
+
+# Upload a dataset
+hf upload YOUR_HF_USERNAME/my-dataset ./data --repo-type dataset
+
+# Upload a model (keep it private while you work)
+hf repos create my-model --private
+hf upload YOUR_HF_USERNAME/my-model ./checkpoints/final
+  <text> Write a proper model card and dataset card: what the data or model is, how it was made, the license, and a link to your writeup. Before your final submission, switch the model and datasets to public in each repo’s Settings on HuggingFace. Don’t commit to them after the cutoff; we check.
+  <sub_header> What we do with your submission
+  <divider> 
+  <text> In this order:
+  <numbered_list> Rerun your eval. We run your command on the base model and on your checkpoint, with the same sampling settings and 3 seeds. The numbers have to match what you reported, within noise.
+  <numbered_list> Fresh items. We make new eval items of the same kind that nobody has seen, from your eval’s generator if it has one, and otherwise we write them ourselves. We rerun the base model and yours on them. The gain has to hold there too. This catches a model fit to its own eval.
+  <numbered_list> Contamination check. We look for exact and near-duplicate overlap between your training data and both your eval and the fresh items.
+  <numbered_list> General check. We run a short fixed set on the base model and yours: instruction following, general knowledge, math, and tool use. A clear drop in any of them costs points. A large drop disqualifies.
+  <numbered_list> Data review. We read a random sample of 100 training rows and check that the data is what the writeup says it is, and where it came from.
+  <numbered_list> Efficiency claims. If you claim fewer tokens, fewer tool calls, or lower latency, we measure them on the same serving setup for the base model and yours.
+  <numbered_list> Retrain. For the top 5 in each track, we retrain from your recipe and seed on our compute, then rerun steps 1 and 2. The result has to reproduce.
+  <sub_sub_header> How we run your eval
+  <bulleted_list> We clone your private diff to our secure code storage, then run it on our nodes with the GPU type you asked for, in a sandbox with general internet access. Downloads only: no uploads, except to partner services.
+  <bulleted_list> Everything must work on the public Halo image. A patched image is OK if the patch can be applied without a restart or rebuild, and you leave clear instructions.
+  <bulleted_list> The limit for everything except retraining and evaluating the model is 30 minutes, then it’s a hard cut. Don’t make complicated or compile-heavy optimizations. We don’t need them.
+  <sub_header> How we score
+  <divider> 
+  <text> ‣WhiteCircle and the track partner score each submission:
+  <table> 
+    | Criterion | Points |
+    | Objective result on your eval and on the fresh items, as we measured it | 35 |
+    | Usefulness | 20 |
+    | Data and evals make sense and drive the result | 20 |
+    | Writeup | 25 |
+  <text> In short, we ask:
+  <bulleted_list> Usefulness: does the model get measurably better at something people care about?
+  <bulleted_list> Reproducibility: we rerun your evals and check that the results hold.
+  <bulleted_list> Data: is your dataset meaningful, and does it drive the improvement?
+  <bulleted_list> Writeup: clear results, the benchmarks you chose and why, and any real applications you’ve already tried the model in. A clean writeup with no ai slop about why your post-training makes the model useful is a large part of a strong submission. Please actually spend time on it and do not send us random vibe coded articles.
+  <text> Rankings are based on the overall quality of the submission.
+  <sub_header> Showcasing your work
+  <divider> 
+  <text> Your writeup has to be on your HuggingFace Space or on Lovable. A demo people can try makes it much stronger:
+  <bulleted_list> Lovable: host your writeup. See the ‣Lovable.
+  <bulleted_list> HuggingFace Space: a Gradio app running your model. See the ‣HuggingFace.
+  <bulleted_list> X: share your space and model with the community!
+  <text> Remember the Platforms used section and your team lead in the writeup.
+  <text> Deadline: Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). 
+  <text> See ‣How to submit.
+
+=========
+
+<page> Modal
+  <table> 
+    | Amount | $200 per participant |
+    | What you get | Compute credits for serverless GPUs and sandboxes |
+    | Good for | Running Halo training jobs on H100s and B200s with no servers to manage, and sandboxed code execution for RL rollouts |
+    | Related tracks | Best use of Modal |
+    | Support | #support-modal on Discord |
+  <sub_header> 1. Create a Modal account
+  <numbered_list> Sign up at [modal.com/signup](https://modal.com/signup). A workspace is created for you automatically.
+  <numbered_list> Note your workspace name. It’s in the top-left corner of [modal.com/apps](https://modal.com/apps). You’ll need it to redeem your code, and it’s case-sensitive.
+  <numbered_list> Add a payment method under Settings → Usage & Billing. Modal requires a card on file to use GPUs, even when you’re paying with credits.
+  <sub_header> 2. Claim and redeem your code
+  <numbered_list> Sign up and pass billing authorization
+    <numbered_list> If you have a trouble signing up, fill in in ‣Modal / Credit claim (card or code issues)  —e will automatically add credits to your account.
+      <bulleted_list> There is going to be an alert about this in #announcements-credits  + you will receive an email about it
+  <numbered_list> Take code from your personal page (you have a link to it in the email titled “You’re in”) and insert into [https://modal.fillout.com/t/qMXCmRGseUus](https://modal.fillout.com/t/qMXCmRGseUus)
+  <text> Credits go to the workspace you name, not to your email. If you’re on a team, decide which workspace you’ll share and redeem everyone’s codes there.
+  <text> Check that it worked: your balance is under Settings → Usage & Billing.
+  <sub_header> 3. Install and authenticate
+  <code> pip install modal
+modal setup          # or: python -m modal setup
+  <sub_header> 4. Use it with Halo
+  <bulleted_list> Hosted sandboxes for RL environments: Halo can run RL environments’ code execution on Modal sandboxes. Add MODAL_TOKEN_ID and MODAL_TOKEN_SECRET to your Halo .env, or mount ~/.modal.toml, then launch with --halo-rollout-backend modal. See [Halo’s sandbox docs](https://whitecircle.com/halo/docs/agent-docs/training-methods/async-grpo/environments/sandbox.md#modal).
+  <bulleted_list> GPUs: request them with gpu="H100", or gpu="H100:8" for 8 GPUs in one container (8 is the maximum). See the [GPU guide](https://modal.com/docs/guide/gpu).
+  <bulleted_list> There is the cookbook on how to use Modal to launch a training run in Halo ‣
+  <sub_header> Gotchas
+  <bulleted_list> Set a workspace budget under Settings → Usage & Billing, so you don’t keep spending after the credits run out.
+  <bulleted_list> Costs at a glance: H100 is about $3.95/hr and B200 about $6.25/hr, per GPU. See [pricing](https://modal.com/pricing).
+  <bulleted_list> If you belong to more than one workspace, switch with modal profile activate <workspace>.
+  <bulleted_list> Problems with the redemption form: ask in #support-modal, or contact Modal at [support@modal.com](mailto:support@modal.com).
+  <sub_header> Docs
+  <bulleted_list> [Getting started](https://modal.com/docs/guide)
+  <bulleted_list> [GPUs](https://modal.com/docs/guide/gpu)
+  <bulleted_list> [Billing](https://modal.com/docs/guide/billing) and [budgets](https://modal.com/docs/guide/budgets)
+  <bulleted_list> [Pricing](https://modal.com/pricing)
+
+=========
+
+<page> HuggingFace
+  <table> 
+    | Amount | 150 compute credits per participant |
+    | What you get | Compute credits to run your Halo project, plus a place to host your datasets, models, and demo |
+    | Good for | GPU Spaces for your showcase, HuggingFace Jobs, Inference Endpoints, and hosting everything you submit |
+    | Related tracks | Best HuggingFace optimization, Best HuggingFace post-training, and every ‣426c3dbe-9790-812f-b3bd-c4af48a98549 submission (datasets and models must go on the Hub) |
+    | Support | #support-huggingface on Discord |
+  <sub_header> 1. Create an account
+  <text> Sign up at [huggingface.co/join](https://huggingface.co/join) and verify your email.
+  <sub_header> 2. Claim your credits
+  <numbered_list> Coupon link from an email (huggingface.co/coupons/claim/...): open it while signed in to HuggingFace.
+  <numbered_list> Organization invite: accept the invite. Then bill compute to the organization, for example with hf jobs run --namespace ORG_NAME .... Otherwise it’s charged to your personal account.
+  <numbered_list> If you did not have an account before the previous step, PLEASE fill in this form ‣HuggingFace / Credit claim 
+  <text> Check that it worked: look at the Credits card in [Settings → Billing](https://huggingface.co/settings/billing), or in the organization’s settings if your credits are on an organization. Hover over it to see the expiry date.
+  <text> Credits cover Jobs, Inference Endpoints, Inference Providers, GPU Spaces, extra ZeroGPU quota, and private storage.
+  <sub_header> 3. Create a token
+  <text> Go to [Settings → Access Tokens](https://huggingface.co/settings/tokens), click New token, and choose Write, because you’ll be pushing datasets and models. Add it to your Halo .env:
+  <code> HF_TOKEN=hf_...
+  <sub_header> 4. Push your datasets and models
+  <code> pip install -U huggingface_hub     # or: brew install hf
+hf auth login
+
+hf upload YOUR_USERNAME/my-dataset ./data --repo-type dataset
+hf upload YOUR_USERNAME/my-model ./checkpoints/final
+  <text> huggingface-cli has been removed. Use hf.
+  <sub_header> 5. Build your demo Space
+  <text> Create one at [huggingface.co/new-space](https://huggingface.co/new-space), or from the CLI:
+  <code> hf repos create my-demo --repo-type space --sdk gradio
+  <text> Then pick GPU hardware for it in the Space’s Settings. That’s where your credits are used.
+  <sub_header> 6. Run compute with Jobs
+  <text> Jobs need a positive credit balance. The default timeout is 30 minutes, so set --timeout for longer runs.
+  <text> Here is a cookbook on how to run Halo on Jobs:
+  <sub_header> What 150 credits buy you
+  <text> Compute is billed per minute, so how far your hours go depends on the hardware:
+  <table> 
+    | Hardware | Price/hr | Good for |
+    | RTX 6000 PRO | $2.75 | Blackwell optimizations |
+    | H200 | $5.00 | Heavy training |
+  <sub_header> Gotchas
+  <bulleted_list> GPU Spaces run until you stop them. Set a sleep time or pause the Space when no one’s using it, or it’ll quietly use up your credits.
+  <bulleted_list> Gradio and Docker Spaces may need a paid plan to create (PRO for personal accounts), and brand-new accounts can’t host free ZeroGPU Spaces. If you’re blocked, ask in #support-huggingface, or use ‣Lovable for your demo.
+  <bulleted_list> Paying for compute needs a credit card with 3-D Secure.
+  <bulleted_list> Credits have an expiry date, shown on the billing page.
+  <sub_header> Docs
+  <bulleted_list> [Billing and credits](https://huggingface.co/docs/hub/billing)
+  <bulleted_list> [Spaces](https://huggingface.co/docs/hub/spaces-overview) and [Spaces GPUs](https://huggingface.co/docs/hub/spaces-gpus)
+  <bulleted_list> [Jobs quickstart](https://huggingface.co/docs/hub/jobs-quickstart)
+  <bulleted_list> [hf](https://huggingface.co/docs/huggingface_hub/main/en/guides/cli)[ CLI guide](https://huggingface.co/docs/huggingface_hub/main/en/guides/cli)
+
+=========
+

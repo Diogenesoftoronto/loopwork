@@ -1,0 +1,263 @@
+<page> Compute
+  <sub_sub_header> Where to get GPUs
+  <divider> 
+  <text> You don’t need your own GPUs. Our partners give every accepted participant compute credits. This page explains where to get GPUs and how to make the credits last.
+  <sub_sub_header> What Halo needs
+  <divider> 
+  <text> Halo runs in a Docker image on NVIDIA Hopper or Blackwell GPUs:
+  <table> 
+    | GPUs | Supported |
+    | H100 / H200 (Hopper) | Yes |
+    | B200 / B300 / RTX 6000 PRO (Blackwell) | Yes |
+    | Anything else (A100, RTX 3090 / 4090, Macs, laptops) | No |
+  <quote> Anything else (A100, RTX 3090 / 4090, Macs, laptops)
+  <text> Please do not waste time adding support for those, we do not plan to support older GPUs or other hardware (for now).
+  <text> whitehalo setup pulls the right image for your GPUs, and whitehalo doctor checks that a machine can run Halo. No Hopper or Blackwell GPU on your machine? That’s normal. Use Modal or HuggingFace Jobs, below.
+  <text> The images are x86_64 only and need NVIDIA driver R580+. Halo won’t run on a laptop or a Mac. See the [installation docs](https://whitecircle.com/halo/docs/installation.md).
+  <quote> About AWS: ‣ AWS provides the GPUs that we use to rerun and evaluate submissions. They aren’t available to participants, so there are no AWS credits to claim.
+  <sub_sub_header> Where to get GPUs
+  <divider> 
+  <table> 
+    | Source | What you can run |
+    | ‣Modal | Serverless H100, H200, B200, B300 and RTX 6000 PRO, up to 8 GPUs per container |
+    | ‣HuggingFace | Jobs (up to H200, plus RTX 6000 PRO) and GPU Spaces for demos |
+    | ‣429c3dbe-9790-8012-acd8-edf4a509909f Brev | On-demand VMs from several clouds: B200, H200, H100 and RTX PRO 6000, up to 8 GPUs per instance |
+    | [Your own hardware](https://whitecircle.com/halo/docs/installation) | Anything Hopper or Blackwell |
+  <sub_sub_header> Not training GPUs, but they save GPU time
+  <divider> 
+  <table> 
+    | Source | Use it for |
+    | ‣Baseten, ‣Modal, ‣429c3dbe-9790-8012-acd8-edf4a509909f  | Sandboxes for RL rollouts (for Baseten use --halo-rollout-backend baseten) and Model APIs for data generation |
+    | ‣OpenRouter , ‣Mistral , ‣OpenAI ‣Meta, ‣Nebius Token Factory  | Data generation, labelling, cleanup |
+    | ‣426c3dbe-9790-818f-a7c4-e0cd471ba247, ‣42dc3dbe-9790-8060-9e47-c771b416ccf0, ‣42ac3dbe-9790-8030-bc9f-ec3f40c3bafa  | Web search, scraping, and Firecrawl Alexandria for datasets, evals, and RL grounding |
+    | ‣426c3dbe-9790-817b-a1ba-e0be95627d32  | Scoring RL trajectories |
+  <text> Running data generation and judging through APIs means your GPU budget goes to training, not to hosting models.
+  <sub_sub_header> How far credits go
+  <divider> 
+  <bulleted_list> ‣Modal: an H100 costs about $3.95/hr, so $200 is about 50 H100-hours, or roughly 6 hours on an 8×H100 node. A B200 costs about $6.25/hr, so $200 is about 32 B200-hours.
+  <bulleted_list> ‣HuggingFace: 150 credits go furthest on the smaller of the supported GPUs.
+  <bulleted_list> Teams pool credits. Each member gets their own, so a team of four has four times as much. See ‣Teams.
+  <sub_sub_header> Making credits last
+  <divider> 
+  <bulleted_list> Debug small first. Get your pipeline working on one GPU with a small model before you scale up. The qwen3-4b-ultrachat-lora example is a good starting point.
+  <bulleted_list> Use LoRA on big models where it makes sense.
+  <bulleted_list> Move inference to APIs: data generation and judges on ‣Nebius Token Factory, ‣OpenRouter, ‣Mistral, ‣Meta, or ‣OpenAI, and code execution on ‣Modal or ‣Baseten sandboxes.
+  <bulleted_list> Shut down idle GPUs and set budgets on every platform that supports them.
+  <bulleted_list> Optimization tracks: you’re ranked against submissions on the same GPU type, and only H100, H200, B200, B300, and RTX 6000 PRO count. Measure on one of those, with the base commit and yours in the same job. See How we measure.
+  <sub_sub_header> Running out?
+  <divider> 
+  <text> If you run out of credits, let us know in #support. We can’t promise anything, but we’ll try to work something out.
+
+=========
+
+<page> FAQ
+  <header_4> When’s the deadline?
+  <text> December 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). See ‣How to submit.
+  <header_4> When are the winners announced?
+  <text> December 21, after we rerun and judge every submission (Dec 14–20).
+  <header_4> Is it free?
+  <text> Yes. Taking part costs nothing, and you get free credits from our partners.
+  <header_4> Do I need my own GPUs?
+  <text> No. Halo only runs on Hopper or Blackwell GPUs (H100, H200, B200, B300, RTX 6000 PRO), which most people don’t have locally. Run on ‣Modal or ‣HuggingFace with your credits. See ‣Compute.
+  <header_4> How do I run Halo?
+  <text> pip install whitehalo==1.3.0 (the stable release; use only this version), then whitehalo doctor and whitehalo setup on a machine with Hopper or Blackwell GPUs, for example inside a Modal or HuggingFace Jobs container. See Getting started on the main page of this guide.
+  <header_4> Does AWS give me GPUs or credits?
+  <text> No. AWS provides the GPUs we use to rerun and evaluate submissions. They aren’t available to participants.
+  <header_4> Can I use AI coding agents?
+  <text> Yes! AI agents and elaborate harnesses are allowed and welcome, and your credits cover two of them: OpenAI credits work for Codex, and Mistral credits work for Mistral Vibe. See ‣OpenAI and ‣Mistral. Some tracks judge how you worked with agents, so attach your trajectories (see ‣How to submit).
+  <header_4> Do I need a separate project for the best-use tracks?
+  <text> No. Use partner platforms inside your optimization or post-training project, list them when you submit, and disclose them in your writeup’s Platforms used section (see ‣How to submit). See ‣Best-use.
+  <header_4> Can I enter several tracks?
+  <text> Yes, as many as you like. One project can compete for its main track and several best-use prizes at once.
+  <header_4> Can I use work I’ve already done?
+  <text> Yes, as long as your submission uses Halo, plus the partner’s platform for best-use tracks.
+  <header_4> Does my final submission have to be open source?
+  <text> Yes. Public code and a public writeup are strict conditions for a prize. By your final submission, push your code to your public fork and make your HuggingFace model and datasets public. See ‣How to submit.
+  <header_4> Who owns what I build?
+  <text> You do. By entering, you let White Circle and the track’s partner rerun your submission and publish the results. See ‣How to submit. Note that trained models inherit their base licenses and are not affected by us.
+  <header_4> Can I compete in a team?
+  <text> Yes, with up to 4 people, all of whom must be accepted participants. Your team is your private repo’s collaborators on GitHub. See ‣Teams.
+  <header_4> Which of my submissions is judged?
+  <text> Your final code in your public fork at the cutoff, with competition/submission.yaml and competition/SUBMISSION.md filled in and final_review: true. If your public fork has nothing, the latest commit in your private repo is judged, with no writeup points. See ‣How to submit.
+  <header_4> Are there limits on submissions?
+  <text> Yes: no file over 10 MB, and the files you change stay under 100 MB together, history included. Link to checkpoints and datasets instead of committing them. No symlinks (Halo’s own .claude/skills and .agents/skills stay as they are) and no git submodules.
+  <header_4> What if I commit after the deadline?
+  <text> It doesn’t count. We check for commits after Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC), on GitHub and on HuggingFace.
+  <header_4> Can I spend credits on anything?
+  <text> Credits are for work on the competition tracks. Inside the tracks, spend them however you like. Budgeting is up to you.
+  <header_4> What happens if a submission tries to manipulate the reviewer agents?
+  <text> It’s discarded automatically, and the participant is disqualified, removed from all partner services, and reported. There’s no appeal.
+  <header_4> I didn’t give my GitHub username on Luma.
+  <text> Reach out in #support with your name, your Luma email, and your GitHub username. We use it to match you to your team.
+  <header_4> I work at a partner company. Can I enter?
+  <text> Yes, but not in tracks your own company organizes or judges.
+  <header_4> I can only join for part of the competition. Is that OK?
+  <text> Yes. Drop in and out as you like, as long as you submit something that runs before the cutoff.
+  <header_4> My credits didn’t arrive, or a code doesn’t work.
+  <text> Ask in #support-credits, or in that partner’s channel, like #support-modal. See ‣Discord.
+  <header_4> I ran out of credits.
+  <text> Let us know in #support. We can’t promise anything, but we’ll try to work something out.
+  <header_4> I found a bug in Halo.
+  <text> Report it in #halo, with your Halo version, the command, your config, and the full error.
+  <header_4> I found a loophole in a benchmark.
+  <text> Don’t exploit it. Report it privately by messaging an organizer or emailing [halo@whitecircle.ai](mailto:halo@whitecircle.ai). Gains from loopholes don’t count, and exploiting one breaks the rules (Terms §5).
+  <header_4> Where are the full rules?
+  <text> In the [Halo Competition Terms](https://whitecircle.com/halo/competition/terms.md).
+
+=========
+
+<page> Credits
+  <text> Every accepted participant gets free compute and API credits from our partners, $5M in total across the competition. You don’t need your own GPUs. Credits are for work on the competition tracks. Inside the tracks, spend them however you like. Budgeting is up to you. See ‣Compute for where to get GPUs and how to make the credits last.
+  <quote> Coding agents included: your OpenAI credits cover Codex, and your Mistral credits cover Mistral Vibe. Both are useful for finding your way around the Halo codebase.
+  <quote> AWS provides the GPUs we use to evaluate submissions. It doesn’t give GPUs or credits to participants.
+  <sub_header> What you get
+  <table> 
+    | Partner | Per participant | What it’s for |
+    | ‣WhiteCircle  | $500 | Grading agent trajectories for RL training |
+    | ‣Modal  | $200 | Serverless GPUs and sandboxes for your Halo runs |
+    | ‣Baseten  | $200 | Sandboxes for your rollouts, and API credits for data generation |
+    | ‣Daytona | $200 | Sandboxes for your rollouts |
+    | ‣HuggingFace  | 150 credits | Compute to run your Halo runs, plus Spaces to show it off |
+    | ‣Nebius Token Factory | $150 | Generating synthetic training data with open models |
+    | ‣Meta  | $100 | Label or generate data for your post-training needs |
+    | ‣OpenAI  | $100 | Credits for the OpenAI API and Codex |
+    | ‣Mistral  | $100 + 2 months Mistral Pro | Mistral API and Mistral Vibe, Mistral’s coding agent |
+    | ‣OpenRouter  | $15 | We strongly recommend using OpenRouter for hundreds of models behind one API, for data generation and judging |
+    | ‣Lovable  | 100 credits | Generations on Lovable, for demos and tools |
+    | ‣Firecrawl  | 10,000 credits | Web search, scraping, and Firecrawl Alexandria for datasets, evals, and RL grounding |
+    | ‣NVIDIA | $100 | GPU compute |
+    | ‣Tavily  | 50,000 credits | Web search, scraping, etc |
+    | ‣Linkup  | 1,000,000 credits (Training web search)
+20,000 credits (Inference web search) | Web search and fetching
+RL / Post-training |
+    | ‣You.com  |  | Web search and fetching |
+  <sub_header> Credits flow
+  <divider> 
+    <text> Attention: for partners with “Credit claim” forms, we are gonna be issuing credits in batches every once in a while (sometimes once a day).
+  <bulleted_list>  ‣Modal 
+    <bulleted_list> Click the link in the acceptance email we sent you — check your spam folder if you can't find it, if there’s nothing please submit ‣I have not received an initial email.
+    <bulleted_list> If you have an issue with card authorization or code being maxed out, submit ‣Modal / Credit claim (card or code issues) 
+  <bulleted_list> ‣Baseten
+    <bulleted_list> After you complete instructions on the page, submit ‣Baseten / Credit claim 
+  <bulleted_list> ‣Meta
+    <bulleted_list> After you complete instructions on the page, submit ‣Meta / Credit claim 
+  <bulleted_list> ‣Mistral 
+    <bulleted_list> After you complete instructions on the page, submit ‣Mistral / Credit claim
+  <bulleted_list> ‣HuggingFace 
+    <bulleted_list> You should receive an email that grants you credits automatically.
+  <bulleted_list>  ‣Nebius Token Factory
+    <bulleted_list> Please follow the process on the page.
+  <bulleted_list> ‣Linkup 
+    <bulleted_list> Please follow the process on the page.
+  <bulleted_list> ‣Lovable, ‣Firecrawl, ‣WhiteCircle, ‣OpenRouter, ‣OpenAI, ‣NVIDIA, ‣Tavily 
+    <bulleted_list> Click the link in the acceptance email we sent you — check your spam folder if you can't find it, if there’s nothing please submit ‣I have not received an initial email.
+  <bulleted_list> ‣Daytona — 🚧 under construction
+  <sub_header> Tips
+  <divider> 
+  <bulleted_list> Activate early. Some platforms need a card on file or processing time. Don’t leave this until you’re about to start a big run.
+  <bulleted_list> In all the forms, please use the same email you used to sign up for the competition on Luma. If you use a different email, we can’t match you to your registration.
+  <bulleted_list> Set spending limits and budget alerts where the platform supports them (Modal workspace budgets, OpenRouter key limits, and so on). When credits run out, some platforms start charging your card.
+  <bulleted_list> Shut down idle GPUs and sandboxes. An 8-GPU node left running overnight can use up a whole credit allowance.
+  <bulleted_list> Keep your keys in Halo’s .env, not in your code. Never commit them, especially since your submission has to be public.
+  <sub_header> Problems?
+  <divider> 
+  <bulleted_list> A code doesn’t work, or a partner question: ask in that partner’s Discord channel. See ‣Discord.
+  <bulleted_list> Couldn’t claim at all: ask in #support-credits.
+  <bulleted_list> Ran out of credits? Let us know in #support. We can’t promise anything, but we’ll try to work something out.
+  <sub_header> Special thanks to ‣ AWS
+  <divider> 
+  <text> A huge thank you to ‣ AWS for providing the GPUs we use to rerun and evaluate every submission. Thanks to them, we are able to check every result in this competition on the same hardware, so the competition is fair for everyone. AWS also picks the Best overall project from across all tracks.
+  <text> Build your startup on AWS and get up to $200,000 in AWS Activate Credits and expert support to build what’s next: [https://aws.amazon.com/startups/](https://aws.amazon.com/startups/)
+  <sub_header> Pages
+  <divider> 
+  [PAGE] OpenAI (426c3dbe-9790-817b-91eb-c0fb499380bf)
+  [PAGE] Mistral (426c3dbe-9790-81c4-ad60-da5cf9ce84fe)
+  [PAGE] Meta (428c3dbe-9790-8043-b4cd-dccfa8606df2)
+  [PAGE] Modal (426c3dbe-9790-8187-8023-df62bbcd391a)
+  [PAGE] Baseten (426c3dbe-9790-81fa-88ed-c33276a7d3bf)
+  [PAGE] HuggingFace (426c3dbe-9790-81f3-ab02-f5dd8e1048cc)
+  [PAGE] Firecrawl (426c3dbe-9790-818f-a7c4-e0cd471ba247)
+  [PAGE] Nebius Token Factory (426c3dbe-9790-814a-806a-e1468d9d5cc7)
+  [PAGE] OpenRouter (426c3dbe-9790-81a0-ba40-d04f0ed7a466)
+  [PAGE] Lovable (426c3dbe-9790-8160-9a08-fcd8065e75e4)
+  [PAGE] WhiteCircle (426c3dbe-9790-817b-a1ba-e0be95627d32)
+  [PAGE] NVIDIA (429c3dbe-9790-8012-acd8-edf4a509909f)
+  [PAGE] Tavily (42ac3dbe-9790-8030-bc9f-ec3f40c3bafa)
+  [PAGE] Linkup (42dc3dbe-9790-8060-9e47-c771b416ccf0)
+  [PAGE] Daytona (42ec3dbe-9790-8092-bc03-cc731b3b3cc1)
+  [PAGE] You.com (42fc3dbe-9790-8058-bd69-e60f26bc4428)
+
+=========
+
+<page> Prizes
+  <sub_header> Best projects overall
+  <table> 
+    | Place | Prize |
+    | 1st | $30,000 |
+    | 2nd | $15,000 |
+    | 3rd | $10,000 |
+  <sub_header> Every track
+  <text> Every one of the 22 tracks pays:
+  <table> 
+    | Place | Prize |
+    | 1st | $5,000 |
+    | 2nd | $3,000 |
+    | 3rd | $1,000 |
+  <text> On top of that, each partner gives a special prize for its track
+  <table> 
+    | Partner | Prize |
+    | ‣426c3dbe-9790-817b-91eb-c0fb499380bf  | $10k, $5k, $2.5k in credits |
+    | ‣428c3dbe-9790-8043-b4cd-dccfa8606df2  | $10k, $5k, $2.5k Meta Model API Credits |
+    | ‣ Thinking Machines | $7k, $5k, $3k in Tinker credits |
+    | ‣426c3dbe-9790-8187-8023-df62bbcd391a  | $5k, $3k, $2k in credits |
+    | ‣426c3dbe-9790-81fa-88ed-c33276a7d3bf  | $5k, $3k, $2k in credits |
+    | ‣426c3dbe-9790-814a-806a-e1468d9d5cc7  | $5k, $3k, $2k in credits |
+    | ‣426c3dbe-9790-81f3-ab02-f5dd8e1048cc  | 5k, 3k, 2k in credits |
+    | ‣426c3dbe-9790-81a0-ba40-d04f0ed7a466  | $2k, $1k, $0.5k in credits |
+    | ‣ Google DeepMind | $2k, $1k, $0.5k in credits |
+    | ‣426c3dbe-9790-81c4-ad60-da5cf9ce84fe  | $1k, $0.5k, $0.25k in credits |
+    | ‣ NVIDIA | RTX 5080 for the winner |
+    | ‣426c3dbe-9790-8160-9a08-fcd8065e75e4  | 3k credits, 1.5k credits, 500 credits |
+    | ‣426c3dbe-9790-818f-a7c4-e0cd471ba247  | One month of the Firecrawl Standard plan for each winner |
+    | ‣ AWS | 🎁 Surprize |
+  <sub_header> All 22 tracks and their partners
+  <table> 
+    | Partner | Track | Type |
+    | ‣426c3dbe-9790-817b-91eb-c0fb499380bf  | Best gpt-oss optimization | ‣426c3dbe-9790-812b-871c-fa762a2b283e |
+    | ‣426c3dbe-9790-817b-91eb-c0fb499380bf  | Best gpt-oss post-training | ‣426c3dbe-9790-812f-b3bd-c4af48a98549 |
+    | ‣ Google DeepMind | Best Gemma optimization | ‣426c3dbe-9790-812b-871c-fa762a2b283e |
+    | ‣ Google DeepMind | Best Gemma post-training | ‣426c3dbe-9790-812f-b3bd-c4af48a98549 |
+    | ‣426c3dbe-9790-81c4-ad60-da5cf9ce84fe  | Best Mistral optimization | ‣426c3dbe-9790-812b-871c-fa762a2b283e |
+    | ‣426c3dbe-9790-81c4-ad60-da5cf9ce84fe  | Best Mistral post-training | ‣426c3dbe-9790-812f-b3bd-c4af48a98549 |
+    | ‣ Thinking Machines | Best Inkling optimization | ‣426c3dbe-9790-812b-871c-fa762a2b283e |
+    | ‣ Thinking Machines | Best Inkling post-training | ‣426c3dbe-9790-812f-b3bd-c4af48a98549 |
+    | ‣428c3dbe-9790-8043-b4cd-dccfa8606df2  | Best Muse optimization | ‣426c3dbe-9790-812b-871c-fa762a2b283e |
+    | ‣428c3dbe-9790-8043-b4cd-dccfa8606df2  | Best Muse post-training | ‣426c3dbe-9790-812f-b3bd-c4af48a98549 |
+    | ‣429c3dbe-9790-8012-acd8-edf4a509909f  | Best Nemotron optimization | ‣426c3dbe-9790-812b-871c-fa762a2b283e |
+    | ‣429c3dbe-9790-8012-acd8-edf4a509909f  | Best Nemotron post-training | ‣426c3dbe-9790-812f-b3bd-c4af48a98549 |
+    | ‣426c3dbe-9790-81f3-ab02-f5dd8e1048cc | Best HuggingFace optimization | ‣426c3dbe-9790-812b-871c-fa762a2b283e |
+    | ‣426c3dbe-9790-81f3-ab02-f5dd8e1048cc | Best HuggingFace post-training | ‣426c3dbe-9790-812f-b3bd-c4af48a98549 |
+    | ‣426c3dbe-9790-8187-8023-df62bbcd391a | Best use of Modal | ‣Best-use |
+    | ‣426c3dbe-9790-81fa-88ed-c33276a7d3bf | Best use of Baseten | ‣Best-use |
+    | ‣426c3dbe-9790-814a-806a-e1468d9d5cc7  | Best use of Token Factory | ‣Best-use |
+    | ‣426c3dbe-9790-81a0-ba40-d04f0ed7a466 | Best use of OpenRouter | ‣Best-use |
+    | ‣426c3dbe-9790-8160-9a08-fcd8065e75e4 | Best use of Lovable | ‣Best-use |
+    | ‣426c3dbe-9790-818f-a7c4-e0cd471ba247 | Best use of Firecrawl | ‣Best-use |
+    | ‣426c3dbe-9790-817b-a1ba-e0be95627d32 | Best use of White Circle | ‣Best-use |
+    | ‣ AWS | Best overall project | ‣Best-use, awarded across all tracks |
+  <text> You can enter as many tracks as you like. Best-use tracks aren’t separate projects, see ‣Best-use.
+  <sub_header> How prizes are paid
+  <text> The [Competition Terms](https://whitecircle.com/halo/competition/terms.md) (§7–8) are the source of truth. 
+  <text> Short version:
+  <bulleted_list> Cash is paid in US dollars by bank transfer, about 30 days after we have all the information we need from you.
+  <bulleted_list> Teams: cash prizes are split equally by default, and the team lead named in your writeup confirms the split with us. An unequal split also needs every member’s confirmation in writing. Each member is paid directly. See ‣Teams 
+  <bulleted_list> Winners have 14 days after we ask to:
+    <bulleted_list> confirm eligibility and complete identity verification
+    <bulleted_list> send tax forms (W-9 or W-8BEN) and payment details
+    <bulleted_list> make the winning submission public and publish a short write-up of the approach
+  <bulleted_list> Ties: the earlier submission wins. In judged tracks, the prize may be split instead.
+  <bulleted_list> If a track doesn’t get enough valid submissions, it may award fewer prizes.
+  <bulleted_list> Partner employees can take part, but not in tracks their own company organizes or judges.
+
+=========
+
