@@ -14,6 +14,7 @@ as environment variables only; they are never written to the sandbox filesystem 
 
 from __future__ import annotations
 
+import importlib
 import io
 import os
 import shlex
@@ -36,18 +37,23 @@ FORWARD_ENV = (
 RESULT_PATHS = ("runs", "space/assets/decision_benchmark.json", "space/assets/ood_itch_benchmark.json")
 
 
+# Baseten's library "Python App" image: Debian slim + Python 3.12 + git + pip. The default base image is
+# Alpine (musl), for which PyTorch publishes no wheels.
+IMAGE = "baseten/py-app:latest"
+UV_VERSION = "0.13.5"
+
+
 def _script(ref: str, stages: str, quick: bool) -> str:
     repro = f"uv run --frozen loopwork reproduce --stages {shlex.quote(stages)}" + (" --quick" if quick else "")
     return " && ".join(
         [
             "set -euo pipefail",
             "export PATH=$HOME/.local/bin:$PATH",
-            "command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq git >/dev/null)",
-            "command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh",
+            f"command -v uv >/dev/null || python3 -m pip install -q --user --break-system-packages uv=={UV_VERSION}",
             "rm -rf /work && git clone -q " + REPO_URL + " /work",
             "cd /work && git checkout -q " + shlex.quote(ref),
             "git log -1 --format='checkout %H %s'",
-            "uv sync --frozen --group torch-cpu",
+            "uv sync --frozen -q --group torch-cpu",
             "rm -rf runs && mkdir runs",
             repro,
             "tar czf /tmp/results.tgz " + " ".join(RESULT_PATHS),
@@ -61,24 +67,30 @@ def sandbox_reproduce(
     stages: str,
     quick: bool,
     dest: Path,
-    memory_mib: int = 32768,
-    cpu: int = 8,
+    memory_mib: int = 4096,  # default per-account cap on Baseten Sandboxes
+    cpu: int = 2,
     timeout: timedelta = timedelta(hours=3),
     keep: bool = False,
 ) -> Path:
     """Run the reproduction in a fresh Baseten Sandbox; returns the local results directory."""
-    from baseten.sandbox import (  # ty: ignore[import-not-found]  (`--group baseten`)
-        SandboxClient,
-        SandboxExpirationPolicyMaxAge,
-        SandboxLifecycle,
+    # Optional dependency (`uv run --group baseten ...`); imported dynamically so type checks pass with or without it.
+    sdk = importlib.import_module("baseten.sandbox")
+    SandboxClient, SandboxExpirationPolicyMaxAge, SandboxLifecycle = (
+        sdk.SandboxClient,
+        sdk.SandboxExpirationPolicyMaxAge,
+        sdk.SandboxLifecycle,
     )
 
     env = {k: os.environ[k] for k in FORWARD_ENV if os.environ.get(k)}
     print(f"[sandbox] forwarding credentials: {sorted(env) or 'none'}", flush=True)
     name = f"loopwork-repro-{time.strftime('%Y%m%d-%H%M%S')}"
-    client = SandboxClient()  # BASETEN_API_KEY from the environment
+    api_key = os.environ.get("BASETEN_API_KEY")
+    if not api_key:
+        raise SystemExit("BASETEN_API_KEY is not set")
+    client = SandboxClient(api_key=api_key)
     client.create(
         name=name,
+        image=IMAGE,
         memory=memory_mib,
         cpu=cpu,
         labels={"project": "loopwork", "purpose": "reproduce"},

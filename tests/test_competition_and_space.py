@@ -72,6 +72,13 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
     assert (synced / "space" / "vendor" / "chess.min.js").is_file()
     assert (synced / "space" / "vendor" / "underrun" / "index.html").is_file()
     assert (synced / "space" / "assets" / "ood_itch_benchmark.json").is_file()
+    assert (synced / "scripts" / "halo_rerun.py").is_file()
+    # Manifest drafts land at the Halo root and keep the base_commit setup.sh wrote.
+    manifest = (halo / "competition" / "submission.yaml").read_text()
+    assert f'base_commit: "{rep.base_commit}"' in manifest
+    assert 'command: "python experiments/loopwork/scripts/halo_rerun.py"' in manifest
+    assert (halo / "competition" / "SUBMISSION.md").is_file()
+    assert check_halo_checkout(halo).ok
 
 
 def test_sync_rejects_secrets_and_oversized_files(tmp_path: Path) -> None:

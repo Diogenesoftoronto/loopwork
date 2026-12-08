@@ -80,25 +80,30 @@ def parse_stages(raw: str) -> tuple[str, ...]:
     return tuple(s for s in ALL_STAGES if s in stages)  # canonical order
 
 
-def run_gpu_stages(stages: Sequence[str], runs_dir: Path, scale: Scale) -> None:
-    """e0/e3/e5 on the local torch device. Also the body of the Baseten job (`remote reproduce`)."""
+def run_gpu_stages(stages: Sequence[str], runs_dir: Path, scale: Scale) -> dict[str, object]:
+    """e0/e3/e5 on the local torch device. Also the body of the Modal job (`remote reproduce`).
+
+    Returns what each stage produced: e0 run count, the e3 run id, and the e5 multi-seed summary.
+    """
     from loopwork.hosts import accelerator, detect_host
 
+    out: dict[str, object] = {}
     print(f"[reproduce] host={detect_host()} accelerator={accelerator()} stages={list(stages)}", flush=True)
     if "e0" in stages:
         from loopwork.lab.sweeps import control_configs, loop_scaling_configs, run_suite, scaling_law_configs
 
-        run_suite(
-            [
-                *loop_scaling_configs(seeds=scale.seeds, steps=scale.loop_steps, runs_dir=runs_dir),
-                *scaling_law_configs(seeds=scale.seeds, steps=scale.scaling_steps, runs_dir=runs_dir),
-                *control_configs(seeds=scale.control_seeds, steps=scale.control_steps, runs_dir=runs_dir),
-            ]
-        )
+        e0 = [
+            *loop_scaling_configs(seeds=scale.seeds, steps=scale.loop_steps, runs_dir=runs_dir),
+            *scaling_law_configs(seeds=scale.seeds, steps=scale.scaling_steps, runs_dir=runs_dir),
+            *control_configs(seeds=scale.control_seeds, steps=scale.control_steps, runs_dir=runs_dir),
+        ]
+        run_suite(e0)
+        out["e0_runs"] = len(e0)
     if "e3" in stages:
         from loopwork.fws.e3 import run_e3
 
-        print("[reproduce] e3", run_e3(runs_dir, n_samples=scale.e3_samples), flush=True)
+        out["e3_run"] = run_e3(runs_dir, n_samples=scale.e3_samples)
+        print("[reproduce] e3", out["e3_run"], flush=True)
     if "e5" in stages:
         from loopwork.rl.experiment import E5SuiteConfig, run_e5_multi_seed
 
@@ -108,7 +113,8 @@ def run_gpu_stages(stages: Sequence[str], runs_dir: Path, scale: Scale) -> None:
             post_steps=scale.e5_post_steps,
             concert_elastic_steps=(scale.e5_post_steps * 2) // 3,
         )
-        run_e5_multi_seed(seeds=scale.seeds, cfg=cfg)
+        out["e5"] = run_e5_multi_seed(seeds=scale.seeds, cfg=cfg)
+    return out
 
 
 def run_api_stages(stages: Sequence[str], runs_dir: Path, *, providers: Sequence[str] = BENCH_PROVIDERS) -> None:

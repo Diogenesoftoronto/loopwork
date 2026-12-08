@@ -3205,19 +3205,23 @@
     document.getElementById("videoPreviewDrawer").classList.remove("open");
   });
 
+  // Benchmark tables show only measured rows from assets/*.json; nothing is drawn from built-in numbers.
+  function benchStatus(boxId, text) {
+    const box = document.getElementById(boxId);
+    if (box) box.innerHTML = `<p class="card-subtitle">${text}</p>`;
+  }
+  function loadBench(url, boxId, render) {
+    benchStatus(boxId, "Loading measured results…");
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data) => {
+        if (data && Array.isArray(data.summaries) && data.summaries.length > 0) render(data.summaries);
+        else benchStatus(boxId, `No results in <code>${url}</code>.`);
+      })
+      .catch(() => benchStatus(boxId, `Could not load <code>${url}</code>.`));
+  }
+
   // --- Load & Render Live E6 `/v1/systemone` Benchmark Table ---
-  const FALLBACK_E6_ROWS = [
-    { provider_id: "baseten-mammoth-27b", label: "Baseten Mammoth-27B (/v1/systemone)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.009, p50_latency_ms: 119.0, mean_passes: 1.0 },
-    { provider_id: "baseten-bison-31b", label: "Baseten Bison-31B (/v1/systemone)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.016, p50_latency_ms: 108.6, mean_passes: 1.0 },
-    { provider_id: "baseten-elephant-9b", label: "Baseten Elephant-9B (/v1/systemone)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.036, p50_latency_ms: 102.8, mean_passes: 1.0 },
-    { provider_id: "loopwork-auto", label: "Loopwork Elastic Auto-k (PyTorch GPU)", live: true, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.145, p50_latency_ms: 9.2, mean_passes: 1.92 },
-    { provider_id: "loopwork-k4", label: "Loopwork Fixed k=4 (PyTorch GPU)", live: true, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.145, p50_latency_ms: 9.3, mean_passes: 4.0 },
-    { provider_id: "typesafe-jev", label: "TypeSafe Jev 1.14 (/v1/systemone)", live: false, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.15, p50_latency_ms: 32.1, mean_passes: 1.0 },
-    { provider_id: "subq-snap", label: "SubQ Snap 1.3 (/v1/systemone)", live: false, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.15, p50_latency_ms: 38.3, mean_passes: 1.0 },
-    { provider_id: "baseten-joey-2b", label: "Baseten Joey-2B (/v1/systemone)", live: true, overall_acc: 0.917, onehop_acc: 0.9, multihop_acc: 0.929, blunder_rate: 0.042, noul_brier: 0.142, p50_latency_ms: 101.7, mean_passes: 1.0 },
-    { provider_id: "baseten-cot-120b", label: "GPT-OSS-120B CoT (/v1/chat/completions)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.119, p50_latency_ms: 1038.1, mean_passes: 1.0 },
-    { provider_id: "loopwork-k1", label: "Loopwork Fixed k=1 (1-Loop Reflex)", live: true, overall_acc: 0.625, onehop_acc: 0.8, multihop_acc: 0.5, blunder_rate: 0.292, noul_brier: 0.294, p50_latency_ms: 4.2, mean_passes: 1.0 },
-  ];
 
   function renderE6Table(rows) {
     const box = document.getElementById("e6BenchTableBox");
@@ -3258,15 +3262,7 @@
       </table>`;
   }
 
-  renderE6Table(FALLBACK_E6_ROWS);
-  fetch("assets/decision_benchmark.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (data && Array.isArray(data.summaries) && data.summaries.length > 0) {
-        renderE6Table(data.summaries);
-      }
-    })
-    .catch(() => {});
+  loadBench("assets/decision_benchmark.json", "e6BenchTableBox", renderE6Table);
 
   // --- itch.io Novelty OOD: Live 3D WebGL `UNDERRUN` Bridge + E7 Novelty Inspector ---
   const ITCH_SCENARIO_PREVIEWS = [
@@ -3442,16 +3438,6 @@
     }
   }
 
-  const FALLBACK_E7_ROWS = [
-    { provider_id: "baseten-bison-31b", label: "Baseten Bison-31B (/v1/systemone)", live: true, overall_acc: 0.938, doom_quake_ood_acc: 1.0, itchio_novel_acc: 0.9, trap_capture_rate: 0.062, p50_latency_ms: 127.6 },
-    { provider_id: "baseten-mammoth-27b", label: "Baseten Mammoth-27B (/v1/systemone)", live: true, overall_acc: 0.875, doom_quake_ood_acc: 0.833, itchio_novel_acc: 0.9, trap_capture_rate: 0.062, p50_latency_ms: 127.9 },
-    { provider_id: "loopwork-zs-auto", label: "Loopwork Zero-Shot Auto-k (2.12 loops)", live: true, overall_acc: 0.875, doom_quake_ood_acc: 0.833, itchio_novel_acc: 0.9, trap_capture_rate: 0.0, p50_latency_ms: 9.2 },
-    { provider_id: "loopwork-zs-k1", label: "Loopwork Zero-Shot k=1 (1-Loop)", live: true, overall_acc: 0.812, doom_quake_ood_acc: 0.667, itchio_novel_acc: 0.9, trap_capture_rate: 0.0, p50_latency_ms: 5.5 },
-    { provider_id: "baseten-elephant-9b", label: "Baseten Elephant-9B (/v1/systemone)", live: true, overall_acc: 0.75, doom_quake_ood_acc: 0.667, itchio_novel_acc: 0.8, trap_capture_rate: 0.062, p50_latency_ms: 98.2 },
-    { provider_id: "baseten-cot-120b", label: "GPT-OSS-120B CoT (/v1/chat/completions)", live: true, overall_acc: 0.5, doom_quake_ood_acc: 0.333, itchio_novel_acc: 0.6, trap_capture_rate: 0.375, p50_latency_ms: 1560.3 },
-    { provider_id: "baseten-joey-2b", label: "Baseten Joey-2B (Fast 2B /v1/systemone)", live: true, overall_acc: 0.438, doom_quake_ood_acc: 0.333, itchio_novel_acc: 0.5, trap_capture_rate: 0.25, p50_latency_ms: 102.5 },
-    { provider_id: "control:shuffled-deadfish", label: "Dead-Fish Control (Shuffled Rules k=4)", live: true, overall_acc: 0.188, doom_quake_ood_acc: 0.333, itchio_novel_acc: 0.1, trap_capture_rate: 0.188, p50_latency_ms: 16.7 },
-  ];
 
   function renderE7Table(rows) {
     const box = document.getElementById("e7OodTableBox");
@@ -3504,15 +3490,7 @@
       if (underrunState.autopilot) deployUnderrunLevel();
     });
   }
-  renderE7Table(FALLBACK_E7_ROWS);
-  fetch("assets/ood_itch_benchmark.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (data && Array.isArray(data.summaries) && data.summaries.length > 0) {
-        renderE7Table(data.summaries);
-      }
-    })
-    .catch(() => {});
+  loadBench("assets/ood_itch_benchmark.json", "e7OodTableBox", renderE7Table);
 
   // ---------------------------------------------------------------------------
   // Boot All Classic Engines & Master 60 FPS / 12 Hz Clock

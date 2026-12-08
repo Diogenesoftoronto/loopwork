@@ -32,9 +32,13 @@ SYNC_ITEMS: tuple[str, ...] = (
     "notebooks",
     "paper",
     "space",
+    "scripts",
     "src",
     "tests",
 )
+
+#: Manifest drafts that go to the Halo checkout's own `competition/` directory, not under `subdir`.
+MANIFEST_ITEMS: tuple[str, ...] = ("competition/submission.yaml", "competition/SUBMISSION.md")
 
 IGNORE_GLOBS: tuple[str, ...] = (
     "__pycache__",
@@ -160,4 +164,20 @@ def sync_into_halo_checkout(
         shutil.rmtree(dest_root, ignore_errors=True)
         raise RuntimeError("Aborted sync due to competition safety checks:\n  - " + "\n  - ".join(issues))
 
+    _install_manifest(src_root, halo_dir)
     return n_files, total_bytes
+
+
+def _install_manifest(src_root: Path, halo_dir: Path) -> None:
+    """Copy the manifest drafts to `<halo_dir>/competition/`, keeping the base_commit setup.sh wrote there."""
+    dest_yaml = halo_dir / "competition" / "submission.yaml"
+    existing = _HEX40.search(dest_yaml.read_text()) if dest_yaml.exists() else None
+    for rel in MANIFEST_ITEMS:
+        src = src_root / rel
+        if not src.exists():
+            continue
+        text = src.read_text()
+        if rel.endswith(".yaml") and existing:
+            text = re.sub(r'^base_commit:\s*".*"\s*$', f'base_commit: "{existing.group(1)}"', text, flags=re.MULTILINE)
+        (halo_dir / rel).parent.mkdir(parents=True, exist_ok=True)
+        (halo_dir / rel).write_text(text)

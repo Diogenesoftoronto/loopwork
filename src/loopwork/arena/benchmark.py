@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from loopwork.arena.providers import PROVIDER_SPECS, DecisionProviderRegistry
+from loopwork.hosts import detect_host
 from loopwork.schema import EvalRow, RunMeta, RunWriter, new_run_id
 from loopwork.stats import bootstrap_ci
 
@@ -721,12 +722,11 @@ def run_decision_benchmark(
     }
 
     if runs_root is not None:
-        live_count = sum(1 for s in summaries if s.live)
         meta = RunMeta(
             run_id=new_run_id("e6-systemone-decision-bench"),
             experiment="E6",
             kind="eval",
-            host="local+baseten-live" if live_count > 0 else "local",
+            host=detect_host(),
             config={"providers": list(provider_ids), "n_scenarios": len(scenarios)},
             tags=["systemone", "baseten", "jev", "subq-snap", "quake-arena"],
             notes="Multi-provider /v1/systemone + CoT + Loopwork decision benchmark",

@@ -1,0 +1,87 @@
+# DRAFT of the Halo competition manifest (template: whitecircle/halo@competition, competition/submission.yaml,
+# schema 1). `loopwork repo-sync <halo-private>` copies it to <halo-private>/competition/submission.yaml and
+# keeps the base_commit that Halo's setup.sh wrote there. Keys and value types follow the template exactly:
+# an unknown key outside `extra`, a quoted number or a YAML error makes the whole file unreadable.
+#
+# Still open before final_review: true (see competition/SUBMISSION.md, "Open items"):
+#   - ft-inkling needs a trained Inkling-2-Mini adapter (finetune.*), which needs Modal GPUs (card on file).
+#   - result.* holds the E5 numbers from the rerun below until the Inkling eval exists.
+#   - writeup, finetune.post, trajectories.
+
+schema: 1
+
+# 1. What this is
+track: "ft-inkling"
+partner_tracks: [baseten, modal, white-circle]
+title: "Loopwork: elastic loop depth turns a looped MoE into a fast-or-slow decision engine"
+description: >-
+  Loopwork trains looped transformers whose loop count k can change at inference time (elastic depth), so one
+  model answers fast at k=1 or thinks longer at k=4. It adds elastic-depth LoRA SFT with zero-extra-VRAM
+  self-distillation for Inkling-2-Mini on Halo (experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml,
+  experiments/loopwork/src/loopwork/elastic/halo_patch.py), a projection sampler that spends extra loops only
+  where they change the answer (E3), and GRPO vs elastic self-distillation on small looped models (E5). A
+  /v1/systemone decision benchmark compares it with Baseten Model APIs, Cloudflare Clef and CLM-8B.
+base_commit: ""
+
+# 2. How we run it
+run:
+  command: "python experiments/loopwork/scripts/halo_rerun.py"
+  config: ""
+  gpus: 1
+  hardware: "H100"
+  minutes: null
+
+# 3. What you measured
+result:
+  metric: ""
+  unit: ""
+  baseline: null
+  value: null
+  repeats: null
+  seed: 42
+  conditions: ""
+  points: []
+
+# 4. Optimization tracks (not entered)
+optimization:
+  category: ""
+  dataset: ""
+  subset: ""
+  dataset_reason: ""
+  post: ""
+
+# 5. Post-training tracks
+finetune:
+  checkpoint: ""
+  recipe: "experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml"
+  command: ""
+  dataset: ""
+  dataset_code: ""
+  generated_with: []
+  eval_command: ""
+  eval_data: ""
+  post: ""
+
+# 6. Best-use tracks
+partner:
+  used: >-
+    Baseten: Model APIs (Joey-2B, Elephant-9B, Mammoth-27B, Bison-31B, Groundhog-26B, GPT-OSS-120B) as the
+    comparison models in the E6/E7 decision benchmarks, and Baseten Sandboxes to rerun those benchmarks from a
+    clean public checkout (`loopwork baseten sandbox-reproduce`). Modal: the GPU stages (`loopwork reproduce
+    --on modal`, 1x H100 in the Halo 1.3.0 image). White Circle: Halo 1.3.0 for training and the rerun image.
+  url: "https://research.notorganic.info/loopwork/"
+  video: ""
+
+# 7. Which submission is judged, and the rest
+final_review: false
+trajectories: []
+builds_on: []
+writeup: "https://huggingface.co/spaces/diogenesoftoronto/loopwork"
+artifacts: []
+agents: []
+notes: >-
+  run.command is the quick rerun of the GPU experiments (E0, E3, E5): no network, no tokens, only packages
+  in the Halo image. The provider benchmarks (E6/E7) need API credentials, so they are rerun separately with
+  `uv run loopwork reproduce --stages e6,e7` or in a Baseten Sandbox; see experiments/loopwork/README.md.
+limitations: ""
+extra: {model: "thinkingmachines/Inkling-2-Mini"}

@@ -30,6 +30,7 @@ C_CRIMSON = "#991b1b"
 
 
 def configure_style() -> None:
+    mpl.rcParams["svg.hashsalt"] = "loopwork"  # stable clip-path ids: same data, same SVG bytes
     mpl.rcParams.update(
         {
             "font.family": "serif",
@@ -170,7 +171,7 @@ def make_fig1_elastic_frontier(runs: list) -> Path:
 
     fig.tight_layout(pad=0.9)
     out = OUT_DIR / "fig1_elastic_frontier.svg"
-    fig.savefig(out, format="svg", bbox_inches="tight")
+    fig.savefig(out, format="svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
     return out
 
@@ -292,7 +293,7 @@ def make_fig2_scaling_and_kl(runs: list) -> Path:
 
     fig.tight_layout(pad=0.85)
     out = OUT_DIR / "fig2_scaling_and_kl.svg"
-    fig.savefig(out, format="svg", bbox_inches="tight")
+    fig.savefig(out, format="svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
     return out
 
@@ -388,7 +389,7 @@ def make_fig3_fws_verification() -> Path:
 
     fig.tight_layout(pad=0.85)
     out = OUT_DIR / "fig3_fws_verification.svg"
-    fig.savefig(out, format="svg", bbox_inches="tight")
+    fig.savefig(out, format="svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
     return out
 
@@ -486,7 +487,7 @@ def make_fig4_rl_concert(runs: list) -> Path | None:
 
     fig.tight_layout(pad=0.85)
     out = OUT_DIR / "fig4_rl_concert.svg"
-    fig.savefig(out, format="svg", bbox_inches="tight")
+    fig.savefig(out, format="svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
     return out
 
@@ -583,7 +584,7 @@ def make_fig5_ood_novel_games(runs: list) -> Path | None:
 
     fig.tight_layout(pad=0.85)
     out = OUT_DIR / "fig5_ood_novel_games.svg"
-    fig.savefig(out, format="svg", bbox_inches="tight")
+    fig.savefig(out, format="svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
     return out
 

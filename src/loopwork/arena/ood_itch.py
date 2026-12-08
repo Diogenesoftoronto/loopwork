@@ -32,6 +32,7 @@ import torch
 import torch.nn.functional as F
 
 from loopwork.arena.providers import PROVIDER_SPECS, DecisionProviderRegistry
+from loopwork.hosts import detect_host
 from loopwork.lab.model import LoopedTransformer, LoopedTransformerConfig
 from loopwork.schema import EvalRow, RunMeta, RunWriter, new_run_id
 from loopwork.stats import bootstrap_ci
@@ -503,7 +504,8 @@ class ZeroShotSymbolicLoopedJudge:
     def __init__(self, *, steps: int | None = None, seed: int = 2026, shuffled_deadfish: bool = False) -> None:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.shuffled_deadfish = shuffled_deadfish
-        actual_steps = steps if steps is not None else (1500 if self.device.type == "cuda" else 700)
+        # Same budget on every device, so the result does not depend on the hardware that runs it.
+        actual_steps = steps if steps is not None else 1500
         torch.manual_seed(seed)
         cfg = LoopedTransformerConfig(
             vocab_size=self.VOCAB,
@@ -550,7 +552,7 @@ class ZeroShotSymbolicLoopedJudge:
         base_lr = 1.0e-3
         opt = torch.optim.AdamW(self.model.parameters(), lr=base_lr, weight_decay=1e-2)
         self.model.train()
-        bsz = 256 if self.device.type == "cuda" else 128
+        bsz = 256
         for step in range(steps):
             # Cosine LR decay with 8% warmup so multi-hop grokking settles cleanly
             if step < steps * 0.08:
@@ -821,7 +823,7 @@ def run_ood_itch_benchmark(
             run_id=new_run_id("e7-ood-doom-quake-itchio"),
             experiment="E7",
             kind="eval",
-            host="local+baseten-live",
+            host=detect_host(),
             config={"n_scenarios": len(scenarios), "external_providers": list(external_provider_ids)},
             tags=["ood", "itchio", "underrun", "doom", "quake", "control:shuffled-deadfish"],
             notes="Strict zero-shot OOD & contamination-free itch.io novel-mechanics evaluation",

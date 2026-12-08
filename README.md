@@ -65,6 +65,16 @@ uv run loopwork reproduce --quick           # minutes-long smoke of every code p
 uv run --group baseten loopwork baseten sandbox-reproduce --ref master   # e6/e7 from a fresh Baseten Sandbox
 ```
 
+**The judges' rerun** (`run.command` in [`competition/submission.yaml`](competition/submission.yaml)) follows
+the Halo rules: from the root of the Halo fork, on the public Halo 1.3.0 image, one NVIDIA GPU, no
+tokens, no network, nothing installed. It imports Loopwork from `src/` and uses only torch, numpy,
+typer and rich, which the image already ships:
+
+```bash
+python experiments/loopwork/scripts/halo_rerun.py          # quick E0/E3/E5, prints the E5 summary as JSON
+python experiments/loopwork/scripts/halo_rerun.py --full   # paper scale (~1.25 GPU-hours)
+```
+
 | Stage | What it re-runs | Where it runs |
 |---|---|---|
 | `e0` | Looped-transformer loop-scaling + scaling-law suites (seeds 42–44) and dead-fish controls | local GPU/CPU, or Modal H100 (Halo image) |
@@ -101,16 +111,14 @@ Cloudflare Clef / Clef-flash (Apache-2.0, via Workers AI), Baseten decision mode
 Per Halo's Participant Guide and `AGENTS.md`:
 1. **Create `halo-private` via Halo's official `setup.sh`** (installs the `halo-competition` GitHub App so 30-minute branch snapshots establish timestamped idea priority while keeping all code private from competitors until judging concludes):
    ```bash
-   export PATH="$HOME/.local/bin:$PATH"
-   gh auth login
-   # Run inside a fresh clone of whitecircle/halo (competition branch):
-   bash competition/setup.sh
+   curl -fsSL https://raw.githubusercontent.com/whitecircle/halo/competition/competition/setup.sh -o setup.sh
+   bash setup.sh   # forks whitecircle/halo (public) + creates halo-private, then opens the GitHub App install page
    ```
-2. **Verify `AGENTS.md` hygiene & sync Loopwork + Typst proposal + HF Space into `halo-private`:**
+2. **Verify `AGENTS.md` hygiene & sync Loopwork + Typst proposal + HF Space into `halo-private`.** This also copies the manifest drafts in [`competition/`](competition/) to the Halo root, keeping the `base_commit` that `setup.sh` wrote:
    ```bash
    uv run loopwork repo-sync /path/to/halo-private
    cd /path/to/halo-private
-   git add experiments/loopwork
+   git add experiments/loopwork competition/submission.yaml competition/SUBMISSION.md
    git commit -m "Add Loopwork elastic looped transformer suite, Typst proposal, and HF Space"
    git push -u origin work
    ```
