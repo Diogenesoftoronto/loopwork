@@ -1,5 +1,5 @@
 ---
-title: Loopwork Nostalgia Arcade · Real DOOM, Tetris, Pac-Man & Chess
+title: Loopwork Arena · Quake DM, Real DOOM, Tetris, Pac-Man & Chess
 emoji: 🕹️
 colorFrom: teal
 colorTo: red
@@ -7,32 +7,36 @@ sdk: static
 app_file: index.html
 pinned: true
 license: apache-2.0
-short_description: Watch k=1..4 looped transformers play real DOOM, Tetris, Pac-Man & Bullet Chess
+short_description: Pit Loopwork, SubQ Snap, TypeSafe Jev & Baseten models in Quake DM & DOOM
 tags:
   - white-circle-halo
+  - quake
   - doom
   - looped-transformers
   - inkling-2-mini
-  - contrastive-lm
+  - systemone
   - guardrails
 ---
 
-# Loopwork Nostalgia Arcade — *How Many Loops Does a Thought Need?*
+# Loopwork Arena — *Looping, Fast and Slow: Turning a Looped MoE into an Elastic-Speed Decision Engine*
 
-Interactive benchmark and playable showcase for our **White Circle Halo Competition** entry (**Track `ft-inkling`**, post-training `thinkingmachines/Inkling-2-Mini` on **Halo 1.3.0**, plus partner tracks for **Modal**, **Baseten**, and **White Circle**).
+Interactive multi-model combat arena, nostalgic arcade, and `/v1/systemone` benchmark for our **White Circle Halo Competition** entry (**Track `ft-inkling`**, post-training `thinkingmachines/Inkling-2-Mini` on **Halo 1.3.0**, plus partner tracks for **Modal**, **Baseten**, and **White Circle**).
 
-Instead of writing hundreds of chain-of-thought tokens just to dodge one fireball or drop one tetromino, a **looped transformer** re-runs its middle 12 layers $k \in \{1..4\}$ times silently inside one forward pass—and scores pre-embedded actions via **Contrastive Decision Heads** (`Choice`, `Noul`, `Score`).
+Instead of writing hundreds of chain-of-thought tokens just to dodge one railgun slug or drop one tetromino, an **elastic looped transformer** re-runs its middle 12 layers $k \in \{1..4\}$ times silently inside one forward pass—exiting at $k=1$ on clear System-1 reflexes and escalating to $k=3\text{--}4$ on multi-hop tactical traps via `/v1/systemone` (`Choice`, `Noul`, `Score`).
 
-### Four Authentic Nostalgic Classics Wired to Live Looped Decision Heads
+### Multi-Model Decision Arena + Five Nostalgic Classics + Built-In Video Recorder
 
-1. **REAL DOOM (1993 — `linuxdoom-1.10` WebAssembly + Shareware `doom1.wad` Episode 1 *Knee-Deep in the Dead*):** Play real 1993 DOOM E1M1 in your browser, or switch on our TypeSafe *Jev*-style **12 Hz System-1 Looped Autopilot / Co-Pilot** (`k=1..4` & `Elastic Auto-k`) reading live WASM RAM (`players[0]` health, armor, ammo, X/Y/angle) + framebuffer threat sectors and injecting real Doom hardware key events (`add_browser_event`) with zero generated text tokens.
-2. **TETRIS Versus Battle (1989 Link-Cable 2-Player Garbage Duel):** Real 10×20 7-bag SRS Versus Tetris against live gravity. `Fixed k=4` plans 2-piece 4-line **TETRIS!** clears (+4 garbage rows) *until* high-level gravity locks pieces mid-loop; `Elastic Auto-k` stacks 4-line Tetrises when safe and drops to `k=1` fast skimming in the danger zone (or **play Left Board yourself** with Arrow Keys + Space!).
-3. **PAC-MAN (1980 Arcade Maze + Original Blinky / Pinky / Inky / Clyde AI):** Authentic 4-ghost target-tile personalities where `k=1` walks into Pinky + Inky pincer traps while `Elastic Auto-k` cruises corridors at `k=1` and runs 4-loop pincer lookahead at intersections.
-4. **HYPERBULLET CHESS (`chess.js` Full Legal Chess + 5.0s Clocks):** Every recurrent loop pass burns real milliseconds off a 5-second bullet chess clock—`k=1` never flags on time but blunders into 2-ply forks; `k=4` finds deep tactics but flags on the clock; `Elastic Auto-k` wins both the board and the clock (playable by humans!).
-5. **White Circle Search Guardrail + Six Degrees of Wikipedia (`WikiHop`) & Full Research Proposal (`proposal.pdf` + 63 GPU Runs).**
+1. **QUAKE DEATHMATCH ARENA (`DM4: The Bad Place` — 4-Model Free-For-All & 1v1 Duel):** Pit **4 different decision models simultaneously** (`Loopwork Elastic Auto-k`, `Baseten Mammoth-27B`, `Baseten Elephant-9B`, `Baseten Joey-2B`, `TypeSafe Jev 1.14`, `SubQ Snap 1.3`, `GPT-OSS-120B CoT`, or **Human WASD+Mouse**) in a 3D raycasted Quake Arena with **Railgun**, **Rocket Launcher**, **Lightning Gun**, and **3× Quad Damage**, where each model's real `ms` latency physically delays its aim and dodging—plus an ELO tournament runner and 1-click **Record Match Video (`.webm`)**!
+2. **REAL DOOM (1993 — `linuxdoom-1.10` WebAssembly + Shareware `doom1.wad` Episode 1 *Knee-Deep in the Dead*):** Play real 1993 DOOM E1M1 in your browser, or select `Loopwork Auto-k`, `TypeSafe Jev`, `SubQ Snap`, or `Baseten Mammoth-27B / Joey-2B` to drive our **12 Hz System-1 Autopilot** reading live WASM RAM (`players[0]`) + framebuffer threat sectors.
+3. **TETRIS Versus Battle (1989 Link-Cable 2-Player Garbage Duel):** Real 10×20 7-bag SRS Versus Tetris against live gravity (`k=1` vs. `k=4` vs. `Elastic Auto-k` or Human!).
+4. **PAC-MAN (1980 Arcade Maze + Original Blinky / Pinky / Inky / Clyde AI):** Authentic 4-ghost target-tile personalities testing 1-loop reflexes vs. 4-loop pincer lookahead.
+5. **HYPERBULLET CHESS (`chess.js` Full Legal Chess + 5.0s Clocks), White Circle Guardrail, WikiHop & Research Proposal (`proposal.pdf`).**
 
-### Run Locally (with Live PyTorch `ContrastiveDecisionHead` Backend)
+### Run Locally (with Live `/v1/systemone` Connections to Baseten, SubQ Snap & TypeSafe Jev)
 
 ```bash
-just space   # opens http://127.0.0.1:7860
+export BASETEN_API_KEY="..."    # optional: enables live Baseten Joey/Elephant/Mammoth/Bison
+export SUBQ_API_KEY="..."       # optional: enables live SubQ Snap 1.3
+export TYPESAFE_API_KEY="..."   # optional: enables live TypeSafe Jev 1.14
+just space                      # opens http://127.0.0.1:7860
 ```

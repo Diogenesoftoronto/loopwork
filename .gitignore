@@ -11,3 +11,4 @@ lab/.venv/
 dashboard/export/
 __marimo__/
 build/
+demos/

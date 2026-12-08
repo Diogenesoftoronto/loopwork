@@ -338,7 +338,8 @@ class LoopedTransformer(nn.Module):
             pass_coda_logits=pass_coda_logits,
         )
 
-    def forward(self, input_ids: Tensor, num_passes: int | None = None) -> Tensor:
+    def forward_hidden(self, input_ids: Tensor, num_passes: int | None = None) -> Tensor:
+        """Return post-coda `final_norm` hidden states `[B, T, H]` with live autograd gradients."""
         k = self.cfg.default_passes if num_passes is None else num_passes
         seq_len = input_ids.size(1)
         cos = self.rope_cos[:seq_len]
@@ -381,7 +382,10 @@ class LoopedTransformer(nn.Module):
 
         h = prev_out if prev_out is not None else h_pre
         h = self.run_coda(h, cos, sin)
-        return self.project_to_logits(h)
+        return self.final_norm(h)
+
+    def forward(self, input_ids: Tensor, num_passes: int | None = None) -> Tensor:
+        return self.lm_head(self.forward_hidden(input_ids, num_passes=num_passes))
 
     def forward_all_pass_logits(
         self,

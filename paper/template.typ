@@ -82,7 +82,7 @@
   highlights: (),
   body,
 ) = {
-  set document(title: "How Many Loops Does a Thought Need? — Loopwork Proposal")
+  set document(title: "Looping, Fast and Slow — Loopwork Proposal")
   set page(
     paper: "us-letter",
     margin: (top: 0.85in, bottom: 0.82in, x: 0.95in),
@@ -92,7 +92,7 @@
         grid(
           columns: (1fr, auto),
           align: (left, right),
-          [How Many Loops Does a Thought Need? · White Circle Halo Competition],
+          [#title · White Circle Halo Competition],
           [#venue],
         )
         v(-3pt)

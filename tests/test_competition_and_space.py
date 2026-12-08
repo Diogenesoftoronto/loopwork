@@ -109,7 +109,33 @@ def test_space_live_clm_engine_and_http_endpoints() -> None:
             assert status_data["ok"] is True
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as resp:
             html = resp.read().decode()
-            assert "Loopwork Nostalgia Arcade" in html
+            assert "Looping, Fast and Slow" in html
+            assert "Quake Arena DM" in html
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/providers", timeout=5) as resp:
+            p_data = json.loads(resp.read().decode())
+            assert p_data["ok"] is True
+            pids = {p["id"] for p in p_data["providers"]}
+            assert {"loopwork-auto", "subq-snap", "typesafe-jev", "baseten-mammoth-27b"}.issubset(pids)
+        req_s1 = urllib.request.Request(
+            f"http://127.0.0.1:{port}/v1/systemone",
+            data=json.dumps(
+                {
+                    "model": "inkling-loopwork-auto",
+                    "state": "QUAKE_DM4 SELF_HP=LOW ENEMY_AIM=RAILGUN LOS=OPEN",
+                    "questions": {
+                        "move": {"type": "choice", "criteria": {"COVER": "hide pillar", "RUSH": "rush open"}},
+                        "safe": {"type": "noul", "instructions": "Safe in open LOS?"},
+                        "risk": {"type": "score", "criteria": ["low", "medium", "critical"]},
+                    },
+                }
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_s1, timeout=5) as resp:
+            s1_out = json.loads(resp.read().decode())
+            assert "move" in s1_out["answers"] and "safe" in s1_out["answers"] and "risk" in s1_out["answers"]
+            assert 0.0 <= s1_out["answers"]["safe"]["noul"] <= 1.0
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/vendor/doom.wasm", timeout=5) as resp:
             assert resp.headers.get("Content-Type") == "application/wasm"
             assert int(resp.headers.get("Content-Length", "0")) > 5_000_000

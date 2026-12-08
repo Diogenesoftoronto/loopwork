@@ -1,8 +1,8 @@
 #import "template.typ": *
 
 #show: proposal.with(
-  title: [How Many Loops Does a Thought Need?],
-  subtitle: [Turning a Looped Transformer into an Elastic-Speed Decision Engine on White Circle's Halo],
+  title: [Looping, Fast and Slow],
+  subtitle: [Turning a Looped MoE into an Elastic-Speed Decision Engine],
   authors: (
     (
       name: "Loopwork Research Team",
@@ -333,19 +333,19 @@ Fast ML competitions carry the exact same risk: a chart can look exciting becaus
   ],
 ) <tab:deadfish>
 
-= The Interactive HuggingFace Space: Real Nostalgic Classics vs. Loop Latency
+= The Interactive HuggingFace Space: Multi-Model Quake Arena, Real DOOM & Video Studio
 
-Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 25 milliseconds of loop time for a smarter decision matters. Rather than inventing synthetic toy games nobody has played before, we built the *Loopwork Nostalgia Arcade* (`space/`) around *four iconic classics everyone already knows*—including *actual 1993 DOOM in WebAssembly*—plus our White Circle web-search guardrail and Wikipedia speedrun:
+Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 25 milliseconds of loop time for a smarter decision matters. We built the *Loopwork Nostalgia Arcade & Multi-Model Arena* (`space/`) around a unified *`/v1/systemone` decision harness* (`loopwork.arena`) that connects *Loopwork (`k=1..4` & `Elastic Auto-k`)*, *SubQ Snap 1.3*, *TypeSafe Jev 1.14*, *Baseten's live Decision Models* (`joey-2b`, `elephant-9b`, `mammoth-27b`, `bison-31b`), and slow *`gpt-oss-120b` CoT LLMs* across *real nostalgic classics*—complete with a built-in *1280×720 WebM/MP4 broadcast video recorder*:
 
 #grid(
   columns: (1fr, 1fr),
   column-gutter: 11pt,
   row-gutter: 10pt,
   block(width: 100%, fill: c-surface, stroke: 0.6pt + c-verm, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-verm)[1. Real 1993 DOOM (`linuxdoom-1.10` WASM)]
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-verm)[1. Quake Deathmatch Arena (`DM4`) + Real 1993 DOOM]
     #v(3pt)
     #set text(size: 8.7pt)
-    Boots id Software's actual GPLv2 C engine + unmodified Shareware Episode 1 (`doom1.wad`, _E1M1 Hangar_) at 35 Hz in the browser. A TypeSafe *Jev*-style 12 Hz Contrastive Co-Pilot reads live WASM RAM (`players[0]` health, armor, ammo, X/Y) + viewport threat sectors to drive `Choice`, `Noul`, and `Score` hardware inputs—or hands keyboard control to you at any instant.
+    Pits *4 different decision models simultaneously* (`Loopwork Auto-k` vs. `Baseten Mammoth-27B` vs. `SubQ Snap` / `TypeSafe Jev` vs. `Joey-2B` / `CoT 120B`) in a 3D raycasted *Quake Deathmatch Arena* (*Railgun*, *Rocket Launcher*, *Lightning Gun*, *3× Quad Damage*) where real `ms` API latency physically delays aim and dodging—alongside *id Software's 1993 `linuxdoom-1.10` WASM* (`doom1.wad` _E1M1 Hangar_).
   ],
   block(width: 100%, fill: c-surface, stroke: 0.6pt + c-teal, radius: 4pt, inset: 9.5pt)[
     #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-teal)[2. 1989 TETRIS Versus (Link-Cable Battle)]
@@ -360,10 +360,10 @@ Numbers in a table tell you accuracy, but they don't let you _feel_ why trading 
     Authentic Toru Iwatani 4-ghost rules (*Blinky* direct chase, *Pinky* 4-tile front ambush, *Inky* 2-ghost vector pincer, *Clyde* feint). Shallow $k=1$ greedy reflexes walk into Pinky + Inky pincers; *Elastic Auto-$k$* zips down open halls at $k=1$ and runs 4-loop pincer lookahead at intersections.
   ],
   block(width: 100%, fill: c-surface, stroke: 0.6pt + c-crimson, radius: 4pt, inset: 9.5pt)[
-    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-crimson)[4. Hyperbullet Chess + White Circle & WikiHop]
+    #text(font: font-sans, size: 9.1pt, weight: "bold", fill: c-crimson)[4. Bullet Chess, White Circle Shield & Video Studio]
     #v(3pt)
     #set text(size: 8.7pt)
-    Full FIDE Chess (`chess.js`) with a ruthless *5.00s bullet clock* where every loop pass burns real clock time ($k=1$ blunders into forks; $k=4$ flags at `0:00.0`; *Elastic Auto-$k$* blitzes recaptures at $k=1$ and loops on tactics)—paired with our *White Circle prompt-injection shield* and *Six Degrees of Wikipedia* race.
+    Full FIDE Chess (`chess.js`) with a ruthless *5.00s bullet clock* ($k=1$ blunders; $k=4$ flags; *Elastic Auto-$k$* wins on tactics + clock), paired with our *24-scenario `/v1/systemone` live benchmark* (where `gpt-oss-120b` CoT takes `1,113 ms` vs. `~15–102 ms` zero-token decisions) and 1-click `.webm`/`.mp4` video export.
   ],
 )
 

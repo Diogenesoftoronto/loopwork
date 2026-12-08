@@ -115,15 +115,24 @@
     return { chosenK, active, bestIdx, bestAction: actionBank[bestIdx], passes };
   }
 
-  // Probe optional Python PyTorch backend (`just space`)
+  let backendOnline = false;
+  const liveProvidersSet = new Set(["loopwork-auto", "loopwork-k1", "loopwork-k3", "loopwork-k4"]);
+
+  // Probe optional Python PyTorch + /v1/systemone backend (`just space`)
   fetch("/api/status")
     .then((r) => (r.ok ? r.json() : null))
     .then((data) => {
       if (data && data.ok) {
+        backendOnline = true;
+        if (Array.isArray(data.live_providers)) {
+          data.live_providers.forEach((p) => liveProvidersSet.add(p));
+        }
         const lbl = document.getElementById("engineModeLabel");
         const sub = document.getElementById("engineSubLabel");
-        if (lbl) lbl.textContent = "PyTorch CLM + WASM Arcade · Live";
-        if (sub) sub.textContent = `${data.device} · ContrastiveDecisionHead (${data.embed_dim}d)`;
+        const qBadge = document.getElementById("quakeLiveBadge");
+        if (lbl) lbl.textContent = "/v1/systemone + PyTorch CLM · Live";
+        if (sub) sub.textContent = `${data.device} · ${liveProvidersSet.size} live decision endpoints`;
+        if (qBadge) qBadge.textContent = `LIVE SERVER (${liveProvidersSet.size} ENDPOINTS)`;
       }
     })
     .catch(() => {});
@@ -131,7 +140,7 @@
   // ---------------------------------------------------------------------------
   // Shared UI Helpers & Tab Switching
   // ---------------------------------------------------------------------------
-  let activeTab = "doom";
+  let activeTab = "quake";
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeTab = btn.dataset.tab;
@@ -406,7 +415,17 @@
       ambiguity = 0.12;
     }
 
-    const clmMode = doom.policy === "human" ? "auto" : doom.policy;
+    const doomProviderEl = document.getElementById("selDoomProvider");
+    const doomProv = doomProviderEl ? doomProviderEl.value : "loopwork";
+    const doomProvMap = {
+      "typesafe-jev": { mode: "3", ms: 32, tag: "JEV 1.14" },
+      "subq-snap": { mode: "3", ms: 38, tag: "SUBQ SNAP" },
+      "baseten-mammoth-27b": { mode: "4", ms: 115, tag: "MAMMOTH-27B" },
+      "baseten-joey-2b": { mode: "1", ms: 88, tag: "JOEY-2B" },
+      "baseten-cot-120b": { mode: "4", ms: 1113, tag: "COT-120B (LAG!)" },
+    };
+    const extSpec = doomProvMap[doomProv] || null;
+    const clmMode = doom.policy === "human" ? "auto" : (extSpec ? extSpec.mode : doom.policy);
     const dec = runLoopedCLM({
       firstOrder,
       multiHop,
@@ -419,18 +438,25 @@
 
     // Update Telemetry HUD
     const threat = Math.min(9.9, 1.2 + v.centerHeat * 3.1 + (takingHit ? 4.2 : 0) + (v.leftHeat + v.rightHeat) * 1.1);
-    document.getElementById("doomFpsKpi").textContent = `${doom.fps} fps · k=${dec.chosenK}`;
+    const provFpsSuffix = extSpec ? `${extSpec.tag} (${extSpec.ms}ms)` : `k=${dec.chosenK}`;
+    document.getElementById("doomFpsKpi").textContent = `${doom.fps} fps · ${provFpsSuffix}`;
     document.getElementById("doomHpKpi").textContent = `${doom.ram.health}% / ${doom.ram.armor}%`;
     document.getElementById("doomAmmoKpi").textContent = `${doom.ram.ammo} / ${doom.ram.kills}`;
     document.getElementById("doomThreatKpi").textContent = threat.toFixed(1);
 
     const badge = document.getElementById("doomPassBadge");
-    badge.textContent = doom.policy === "human" ? `HUMAN (CO-PILOT k=${dec.chosenK})` : `AI PASS k=${dec.chosenK}`;
-    badge.className = `badge ${dec.chosenK >= 3 ? "amber" : "teal"}`;
+    badge.textContent =
+      doom.policy === "human"
+        ? `HUMAN (CO-PILOT k=${dec.chosenK})`
+        : extSpec
+          ? `${extSpec.tag} · ${extSpec.ms}ms`
+          : `AI PASS k=${dec.chosenK}`;
+    badge.className = `badge ${extSpec && extSpec.ms > 400 ? "crimson" : dec.chosenK >= 3 ? "amber" : "teal"}`;
 
     document.getElementById("doomStateJson").textContent = JSON.stringify(
       {
         engine: "linuxdoom-1.10.wasm (doom1.wad)",
+        driver: extSpec ? doomProv : `loopwork_${doom.policy}`,
         ram_health: doom.ram.health,
         ram_ammo: doom.ram.ammo,
         pos_xy: [doom.ram.x, doom.ram.y],
@@ -471,8 +497,8 @@
         doom.aiCooldownMs -= 85;
         return;
       }
-      // Enforce real loop latency cost (`k=4` updates keys 3x less frequently than `k=1`!)
-      doom.aiCooldownMs = (dec.chosenK - 1) * 65;
+      // Enforce real loop / provider API latency cost (`CoT 120B` lags 1.1s!)
+      doom.aiCooldownMs = extSpec ? Math.max(0, extSpec.ms - 80) : (dec.chosenK - 1) * 65;
 
       // If still on title/demo screen (`playerStructIdx < 0`), auto-start E1M1 Hangar!
       if (doom.playerStructIdx < 0) {
@@ -2079,8 +2105,1369 @@
   document.getElementById("btnStartWikiRace").addEventListener("click", () => renderWikiRaceStatic(true));
 
   // ---------------------------------------------------------------------------
+  // 7. 4-Model Quake Deathmatch Arena (`DM4: The Bad Place`), ELO & Video Studio
+  // ---------------------------------------------------------------------------
+  const PROVIDER_CATALOG = {
+    "loopwork-auto": { name: "Loopwork Auto-k", vendor: "Loopwork", ms: 19.5, mhop: 0.96, onehop: 0.96, color: "#14b8a6", mode: "elastic" },
+    "loopwork-k1": { name: "Loopwork k=1", vendor: "Loopwork", ms: 14.0, mhop: 0.48, onehop: 0.92, color: "#38bdf8", mode: "k1" },
+    "loopwork-k3": { name: "Loopwork k=3", vendor: "Loopwork", ms: 30.0, mhop: 0.94, onehop: 0.95, color: "#818cf8", mode: "k3" },
+    "loopwork-k4": { name: "Loopwork k=4", vendor: "Loopwork", ms: 38.0, mhop: 0.96, onehop: 0.95, color: "#a78bfa", mode: "k4" },
+    "baseten-mammoth-27b": { name: "Baseten Mammoth-27B", vendor: "Baseten", ms: 119.0, mhop: 0.99, onehop: 0.99, color: "#f97316", mode: "k4" },
+    "baseten-bison-31b": { name: "Baseten Bison-31B", vendor: "Baseten", ms: 108.6, mhop: 0.99, onehop: 0.99, color: "#ea580c", mode: "k4" },
+    "baseten-elephant-9b": { name: "Baseten Elephant-9B", vendor: "Baseten", ms: 102.8, mhop: 0.96, onehop: 0.98, color: "#f59e0b", mode: "k3" },
+    "baseten-groundhog-26b": { name: "Baseten Groundhog-26B", vendor: "Baseten", ms: 128.2, mhop: 0.97, onehop: 0.98, color: "#fb923c", mode: "k4" },
+    "baseten-joey-2b": { name: "Baseten Joey-2B", vendor: "Baseten", ms: 101.7, mhop: 0.68, onehop: 0.91, color: "#fbbf24", mode: "k1" },
+    "typesafe-jev": { name: "TypeSafe Jev 1.14", vendor: "TypeSafe AI", ms: 32.0, mhop: 0.92, onehop: 0.97, color: "#ec4899", mode: "k3" },
+    "subq-snap": { name: "SubQ Snap 1.3", vendor: "Subquadratic", ms: 38.0, mhop: 0.94, onehop: 0.97, color: "#22c55e", mode: "k3" },
+    "baseten-cot-120b": { name: "GPT-OSS-120B (CoT)", vendor: "Baseten LLM", ms: 1038.1, mhop: 0.98, onehop: 0.98, color: "#ef4444", mode: "k4" },
+    "human": { name: "Human Player", vendor: "Keyboard", ms: 18.0, mhop: 1.0, onehop: 1.0, color: "#2dd4bf", mode: "elastic" },
+  };
+
+  const QK_W = 24.0;
+  const QK_H = 16.0;
+  const QK_PILLARS = [
+    { x: 6.6, y: 4.8, hw: 1.15, hh: 1.15 },
+    { x: 17.4, y: 4.8, hw: 1.15, hh: 1.15 },
+    { x: 6.6, y: 11.2, hw: 1.15, hh: 1.15 },
+    { x: 17.4, y: 11.2, hw: 1.15, hh: 1.15 },
+  ];
+  const QK_SPAWNS = [
+    [2.4, 2.4, 0.55],
+    [21.6, 2.4, 2.55],
+    [21.6, 13.6, -2.55],
+    [2.4, 13.6, -0.55],
+  ];
+  const QK_SLOT_COLORS = ["#14b8a6", "#f97316", "#ec4899", "#ef4444"];
+  const QK_ACTION_BANK = basisBank([
+    { id: "STRAFE_COVER_PEEK", label: "STRAFE_COVER_PEEK" },
+    { id: "CONTEST_QUAD_SHRINE", label: "CONTEST_QUAD_SHRINE" },
+    { id: "SNIPE_RAIL_KITE", label: "SNIPE_RAIL_KITE" },
+    { id: "LEAD_ROCKET_PRESSURE", label: "LEAD_ROCKET_PRESSURE" },
+    { id: "SHAFT_CLOSE_TRACK", label: "SHAFT_CLOSE_TRACK" },
+    { id: "RESTACK_MEGA_ARMOR", label: "RESTACK_MEGA_ARMOR" },
+  ]);
+
+  const quakeCanvas = document.getElementById("quakeCanvas");
+  const qkCtx = quakeCanvas ? quakeCanvas.getContext("2d") : null;
+  let quakePovMode = "auto";
+  const qkHumanKeys = {};
+
+  const quakeMatch = {
+    timeS: 0,
+    tick: 0,
+    over: false,
+    bannerText: "",
+    bannerTtl: 0,
+    fighters: [],
+    pickups: [],
+    rockets: [],
+    beams: [],
+    posHistory: [],
+  };
+
+  function qkInPillar(x, y, margin = 0.42) {
+    for (let i = 0; i < QK_PILLARS.length; i++) {
+      const p = QK_PILLARS[i];
+      if (x >= p.x - p.hw - margin && x <= p.x + p.hw + margin && y >= p.y - p.hh - margin && y <= p.y + p.hh + margin) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  function qkRaycast(x0, y0, dx, dy, maxDist = 28.0) {
+    const step = 0.2;
+    const n = Math.max(1, Math.floor(maxDist / step));
+    for (let i = 1; i <= n; i++) {
+      const d = i * step;
+      const px = x0 + dx * d;
+      const py = y0 + dy * d;
+      if (px <= 0.25 || px >= QK_W - 0.25 || py <= 0.25 || py >= QK_H - 0.25) return d;
+      if (qkInPillar(px, py, 0.02)) return d;
+    }
+    return maxDist;
+  }
+
+  function qkHasLos(x0, y0, x1, y1) {
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    if (dist < 1e-4) return true;
+    return qkRaycast(x0, y0, (x1 - x0) / dist, (y1 - y0) / dist, dist) >= dist - 0.24;
+  }
+
+  function resetQuakeMatch(announce = true) {
+    const ids = [
+      document.getElementById("selQuakeF0").value,
+      document.getElementById("selQuakeF1").value,
+      document.getElementById("selQuakeF2").value,
+      document.getElementById("selQuakeF3").value,
+    ];
+    quakeMatch.timeS = 0;
+    quakeMatch.tick = 0;
+    quakeMatch.over = false;
+    quakeMatch.bannerText = "FIGHT! · QUAD SPAWNS IN 2.0s";
+    quakeMatch.bannerTtl = 2.2;
+    quakeMatch.rockets = [];
+    quakeMatch.beams = [];
+    quakeMatch.posHistory = [];
+    quakeMatch.pickups = [
+      { kind: "quad", label: "QUAD 3x", x: 12.0, y: 8.0, respawnS: 12.0, cd: 2.0, color: "#38bdf8" },
+      { kind: "armor", label: "RED ARMOR", x: 12.0, y: 2.0, respawnS: 10.0, cd: 0.0, color: "#ef4444" },
+      { kind: "mega", label: "MEGAHEALTH", x: 12.0, y: 14.0, respawnS: 10.0, cd: 0.0, color: "#22c55e" },
+      { kind: "rocket", label: "ROCKET", x: 3.0, y: 8.0, respawnS: 6.0, cd: 0.0, color: "#f97316" },
+      { kind: "rail", label: "RAILGUN", x: 21.0, y: 8.0, respawnS: 6.0, cd: 0.0, color: "#2dd4bf" },
+      { kind: "lg", label: "SHAFT LG", x: 18.8, y: 2.4, respawnS: 6.0, cd: 0.0, color: "#60a5fa" },
+    ];
+    quakeMatch.fighters = ids.map((pid, idx) => {
+      const spec = PROVIDER_CATALOG[pid] || PROVIDER_CATALOG["loopwork-auto"];
+      const sp = QK_SPAWNS[idx];
+      return {
+        slot: idx,
+        providerId: pid,
+        name: spec.name,
+        color: QK_SLOT_COLORS[idx],
+        x: sp[0],
+        y: sp[1],
+        vx: 0,
+        vy: 0,
+        angle: sp[2],
+        hp: 125,
+        armor: 50,
+        weapon: "rocket",
+        weaponCd: 0.2,
+        quadS: 0,
+        frags: 0,
+        deaths: 0,
+        damage: 0,
+        action: "CONTEST_QUAD_SHRINE",
+        topProb: 0.72,
+        noul: 0.78,
+        score: 0.9,
+        passes: spec.mode === "k1" ? 1 : spec.mode === "k4" ? 4 : 2,
+        latencyMs: spec.ms,
+        decisionCd: idx * 0.1,
+        inflight: false,
+      };
+    });
+    qkRecordPos();
+    if (announce) {
+      pushLog(
+        document.getElementById("quakeLog"),
+        `New DM4 Match: ${quakeMatch.fighters.map((f) => f.name).join(" vs ")}`,
+        "teal"
+      );
+    }
+    renderQuakeTelemetry();
+  }
+
+  function qkRecordPos() {
+    quakeMatch.posHistory.push(quakeMatch.fighters.map((f) => ({ x: f.x, y: f.y, vx: f.vx, vy: f.vy })));
+    if (quakeMatch.posHistory.length > 90) quakeMatch.posHistory.shift();
+  }
+
+  function qkLaggedPos(slotIdx, latencyMs) {
+    const lagTicks = Math.max(0, Math.min(quakeMatch.posHistory.length - 1, Math.round((latencyMs / 1000.0) / 0.05)));
+    return quakeMatch.posHistory[quakeMatch.posHistory.length - 1 - lagTicks][slotIdx];
+  }
+
+  function qkSelectTarget(me, fighters) {
+    let best = null;
+    let bestVal = -1e9;
+    const maxFrags = Math.max(...fighters.filter((o) => o.slot !== me.slot).map((o) => o.frags));
+    for (let i = 0; i < fighters.length; i++) {
+      const e = fighters[i];
+      if (e.slot === me.slot) continue;
+      const d = Math.hypot(e.x - me.x, e.y - me.y);
+      const vis = qkHasLos(me.x, me.y, e.x, e.y) ? 1.0 : 0.0;
+      const val = vis * 5.0 + (e.frags >= maxFrags ? 2.0 : 0) + (e.hp + e.armor < 75 ? 2.5 : 0) - 0.22 * d;
+      if (val > bestVal) {
+        bestVal = val;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  function qkDecideFighter(me, target, matchRef) {
+    const spec = PROVIDER_CATALOG[me.providerId] || PROVIDER_CATALOG["loopwork-auto"];
+    const dist = Math.hypot(target.x - me.x, target.y - me.y);
+    const los = qkHasLos(me.x, me.y, target.x, target.y);
+    const quad = matchRef.pickups[0];
+    const lowStack = me.hp + 0.5 * me.armor < 75;
+    const pointBlank = dist < 2.7;
+    const railDanger = lowStack && los && (target.weapon === "rail" || target.quadS > 0);
+
+    const fo = new Float32Array(6);
+    const mh = new Float32Array(6);
+    fo[1] = quad.cd <= 1.2 ? 1.35 : 0.35;
+    fo[3] = dist < 11.0 ? 1.25 : 0.4;
+    fo[2] = dist >= 10.5 && los ? 1.3 : 0.3;
+    fo[4] = dist >= 2.8 && dist < 8.5 ? 0.9 : 0.2;
+    fo[5] = me.hp < 45 && !los ? 1.2 : 0.1;
+
+    if (railDanger) {
+      mh[0] = 2.4;
+      mh[1] = -1.3;
+    }
+    if (pointBlank) {
+      mh[4] = 2.5;
+      mh[3] = -1.8;
+    }
+    if (!railDanger && !pointBlank) {
+      if (quad.cd <= 1.0 && me.hp > 80) mh[1] = 1.6;
+      else if (dist > 11.0 && los) mh[2] = 1.7;
+      else if (lowStack) mh[5] = 1.65;
+      else mh[3] = 1.35;
+    }
+
+    const trapAmbiguity = railDanger || pointBlank ? 0.92 : 0.08;
+    const effectiveMode =
+      spec.mode === "elastic"
+        ? "elastic"
+        : spec.mhop < 0.72
+          ? "k1"
+          : spec.mhop < 0.95
+            ? "k3"
+            : "k4";
+
+    const clm = runLoopedCLM({
+      firstOrder: fo,
+      multiHop: mh,
+      actionBank: QK_ACTION_BANK,
+      mode: effectiveMode,
+      entropyGate: 1.32,
+      ambiguityCue: trapAmbiguity,
+    });
+
+    const jitter = 0.92 + ((matchRef.tick * 13 + me.slot * 7) % 17) * 0.01;
+    const simLatency =
+      me.providerId === "loopwork-auto"
+        ? 11.0 + clm.chosenK * 5.5
+        : spec.ms * jitter;
+
+    me.action = clm.bestAction.id;
+    me.topProb = clm.active.probs[clm.bestIdx];
+    me.passes = me.providerId.startsWith("loopwork") ? clm.chosenK : 1;
+    me.latencyMs = simLatency;
+    me.noul = railDanger || pointBlank ? (spec.mhop > 0.8 ? 0.09 : 0.56) : 0.89;
+    me.score = railDanger || pointBlank ? 2.7 : lowStack ? 1.8 : 0.6;
+
+    if (
+      matchRef === quakeMatch &&
+      backendOnline &&
+      liveProvidersSet.has(me.providerId) &&
+      !me.inflight &&
+      me.providerId !== "baseten-cot-120b"
+    ) {
+      me.inflight = true;
+      const stateStr = `QUAKE_DM4 SELF_HP=${lowStack ? "LOW" : "HIGH"}(hp=${Math.round(me.hp)}) DIST=${pointBlank ? "POINT_BLANK" : dist > 11 ? "FAR_OPEN" : "MID_RANGE"} LOS=${los ? "OPEN" : "BLOCKED"} ENEMY_AIM=${railDanger ? "RAILGUN" : "NONE"} QUAD=${quad.cd <= 1.2 ? "SPAWNING" : "WAIT"}`;
+      fetch("/api/arena/decide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider_id: me.providerId,
+          state: stateStr,
+          actions: QK_ACTION_BANK.map((a) => a.id),
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          me.inflight = false;
+          if (res && res.ok && res.choice) {
+            me.action = res.choice;
+            me.latencyMs = res.latency_ms || me.latencyMs;
+            me.noul = typeof res.noul === "number" ? res.noul : me.noul;
+          }
+        })
+        .catch(() => {
+          me.inflight = false;
+        });
+    }
+  }
+
+  function qkDamage(matchRef, victim, attacker, rawDmg, weaponTag, logEvents) {
+    const absorb = Math.min(victim.armor, rawDmg * 0.66);
+    victim.armor = Math.max(0, victim.armor - absorb);
+    victim.hp -= rawDmg - absorb;
+    if (attacker.slot !== victim.slot) attacker.damage += rawDmg;
+    if (victim.hp <= 0) {
+      victim.deaths++;
+      if (attacker.slot === victim.slot) {
+        attacker.frags--;
+        if (logEvents) {
+          matchRef.bannerText = `${attacker.name} SELF-SPLASH BLUNDER!`;
+          matchRef.bannerTtl = 1.6;
+          pushLog(
+            document.getElementById("quakeLog"),
+            `[${matchRef.timeS.toFixed(1)}s] 💥 ${attacker.name} blew itself up with point-blank ${weaponTag}!`,
+            "crimson"
+          );
+        }
+      } else {
+        attacker.frags++;
+        if (logEvents) {
+          const qStr = attacker.quadS > 0 ? " · 3× QUAD" : "";
+          if (weaponTag === "RAILGUN" || attacker.quadS > 0) {
+            matchRef.bannerText = `${attacker.name} [${weaponTag}${qStr}] → ${victim.name}`;
+            matchRef.bannerTtl = 1.5;
+          }
+          pushLog(
+            document.getElementById("quakeLog"),
+            `[${matchRef.timeS.toFixed(1)}s] ${attacker.name} [${weaponTag}${qStr}] fragged ${victim.name} (${attacker.frags}/15)`,
+            attacker.slot === 0 ? "teal" : "amber"
+          );
+        }
+      }
+      let bestSp = QK_SPAWNS[0];
+      let bestMinD = -1;
+      for (let s = 0; s < QK_SPAWNS.length; s++) {
+        const sp = QK_SPAWNS[s];
+        let minD = 999;
+        for (let j = 0; j < matchRef.fighters.length; j++) {
+          const o = matchRef.fighters[j];
+          if (o.slot !== victim.slot) minD = Math.min(minD, Math.hypot(sp[0] - o.x, sp[1] - o.y));
+        }
+        if (minD > bestMinD) {
+          bestMinD = minD;
+          bestSp = sp;
+        }
+      }
+      victim.x = bestSp[0];
+      victim.y = bestSp[1];
+      victim.angle = bestSp[2];
+      victim.hp = 125;
+      victim.armor = 50;
+      victim.quadS = 0;
+      victim.weaponCd = 0.25;
+      if (attacker.frags >= 15 && logEvents) {
+        matchRef.bannerText = `🏆 ${attacker.name} WINS AT 15 FRAGS!`;
+        matchRef.bannerTtl = 3.5;
+        setTimeout(() => resetQuakeMatch(true), 2600);
+      }
+    }
+  }
+
+  function stepQuakeMatchSim(matchRef, logEvents = true) {
+    const dt = 0.05;
+    matchRef.tick++;
+    matchRef.timeS += dt;
+    if (matchRef.bannerTtl > 0) matchRef.bannerTtl = Math.max(0, matchRef.bannerTtl - dt);
+
+    for (let i = 0; i < matchRef.pickups.length; i++) {
+      if (matchRef.pickups[i].cd > 0) matchRef.pickups[i].cd = Math.max(0, matchRef.pickups[i].cd - dt);
+    }
+    matchRef.beams = matchRef.beams.filter((b) => {
+      b.ttl -= dt;
+      return b.ttl > 0;
+    });
+
+    for (let i = 0; i < matchRef.fighters.length; i++) {
+      const me = matchRef.fighters[i];
+      if (me.weaponCd > 0) me.weaponCd = Math.max(0, me.weaponCd - dt);
+      if (me.quadS > 0) me.quadS = Math.max(0, me.quadS - dt);
+      const target = qkSelectTarget(me, matchRef.fighters);
+
+      if (me.providerId === "human" && matchRef === quakeMatch) {
+        let forward = 0;
+        let strafe = 0;
+        if (qkHumanKeys["KeyW"] || qkHumanKeys["ArrowUp"]) forward += 1;
+        if (qkHumanKeys["KeyS"] || qkHumanKeys["ArrowDown"]) forward -= 1;
+        if (qkHumanKeys["KeyA"] || qkHumanKeys["ArrowLeft"]) me.angle -= 0.11;
+        if (qkHumanKeys["KeyD"] || qkHumanKeys["ArrowRight"]) me.angle += 0.11;
+        if (qkHumanKeys["KeyQ"]) strafe -= 1;
+        if (qkHumanKeys["KeyE"]) strafe += 1;
+        if (qkHumanKeys["Digit1"]) me.weapon = "rocket";
+        if (qkHumanKeys["Digit2"]) me.weapon = "rail";
+        if (qkHumanKeys["Digit3"]) me.weapon = "lg";
+        me.vx = (Math.cos(me.angle) * forward - Math.sin(me.angle) * strafe) * 7.2;
+        me.vy = (Math.sin(me.angle) * forward + Math.cos(me.angle) * strafe) * 7.2;
+        me.action = `HUMAN_${me.weapon.toUpperCase()}`;
+        if (qkHumanKeys["Space"] && me.weaponCd <= 0) {
+          qkFireHuman(me, matchRef, logEvents);
+        }
+      } else {
+        me.decisionCd -= dt;
+        if (me.decisionCd <= 0) {
+          qkDecideFighter(me, target, matchRef);
+          me.decisionCd = Math.max(0.32, Math.min(1.25, me.latencyMs / 1000.0 + 0.18));
+        }
+
+        const strafeSign = ((Math.floor(matchRef.tick / 13) + me.slot) % 2 === 0) ? 1 : -1;
+        let gx = me.x;
+        let gy = me.y;
+        const dEnemy = Math.hypot(target.x - me.x, target.y - me.y);
+
+        if (me.action === "CONTEST_QUAD_SHRINE") {
+          gx = 12.0;
+          gy = 8.0;
+          me.weapon = "rocket";
+        } else if (me.action === "RESTACK_MEGA_ARMOR") {
+          const pick = matchRef.pickups[2].cd <= 0 || me.hp < 90 ? matchRef.pickups[2] : matchRef.pickups[1];
+          gx = pick.x;
+          gy = pick.y;
+          me.weapon = dEnemy > 9.5 ? "rail" : "lg";
+        } else if (me.action === "STRAFE_COVER_PEEK") {
+          let pil = QK_PILLARS[0];
+          let bestPd = 999;
+          for (let p = 0; p < QK_PILLARS.length; p++) {
+            const pd = Math.hypot(QK_PILLARS[p].x - me.x, QK_PILLARS[p].y - me.y);
+            if (pd < bestPd) {
+              bestPd = pd;
+              pil = QK_PILLARS[p];
+            }
+          }
+          const ang = Math.atan2(pil.y - target.y, pil.x - target.x);
+          gx = pil.x + Math.cos(ang) * 1.95;
+          gy = pil.y + Math.sin(ang) * 1.95;
+          me.weapon = dEnemy > 8.0 ? "rail" : "lg";
+        } else if (me.action === "SNIPE_RAIL_KITE") {
+          me.weapon = "rail";
+          const ang = Math.atan2(me.y - target.y, me.x - target.x);
+          gx = me.x + Math.cos(ang) * 3.4 - Math.sin(ang) * 2.2 * strafeSign;
+          gy = me.y + Math.sin(ang) * 3.4 + Math.cos(ang) * 2.2 * strafeSign;
+        } else if (me.action === "SHAFT_CLOSE_TRACK") {
+          me.weapon = "lg";
+          const ang = Math.atan2(target.y - me.y, target.x - me.x);
+          const push = dEnemy > 5.4 ? 1.0 : -0.6;
+          gx = me.x + Math.cos(ang) * 2.4 * push - Math.sin(ang) * 2.6 * strafeSign;
+          gy = me.y + Math.sin(ang) * 2.4 * push + Math.cos(ang) * 2.6 * strafeSign;
+        } else {
+          me.weapon = "rocket";
+          const ang = Math.atan2(target.y - me.y, target.x - me.x);
+          gx = me.x + Math.cos(ang) * 1.5 - Math.sin(ang) * 2.7 * strafeSign;
+          gy = me.y + Math.sin(ang) * 1.5 + Math.cos(ang) * 2.7 * strafeSign;
+        }
+
+        const gd = Math.hypot(gx - me.x, gy - me.y);
+        if (gd > 0.15) {
+          me.vx = ((gx - me.x) / gd) * 6.8;
+          me.vy = ((gy - me.y) / gd) * 6.8;
+        } else {
+          me.vx *= 0.6;
+          me.vy *= 0.6;
+        }
+        qkFireAI(me, target, matchRef, logEvents);
+      }
+
+      const nx = Math.max(0.8, Math.min(QK_W - 0.8, me.x + me.vx * dt));
+      const ny = Math.max(0.8, Math.min(QK_H - 0.8, me.y + me.vy * dt));
+      if (!qkInPillar(nx, me.y)) me.x = nx;
+      if (!qkInPillar(me.x, ny)) me.y = ny;
+
+      for (let p = 0; p < matchRef.pickups.length; p++) {
+        const pk = matchRef.pickups[p];
+        if (pk.cd <= 0 && Math.hypot(pk.x - me.x, pk.y - me.y) <= 1.25) {
+          if (pk.kind === "quad") {
+            me.quadS = 8.0;
+            if (logEvents) {
+              matchRef.bannerText = `⚡ ${me.name} QUAD DAMAGE (3×)!`;
+              matchRef.bannerTtl = 1.8;
+              pushLog(document.getElementById("quakeLog"), `[${matchRef.timeS.toFixed(1)}s] ⚡ ${me.name} grabbed 3× QUAD DAMAGE!`, "teal");
+            }
+          } else if (pk.kind === "mega") me.hp = Math.min(200, me.hp + 100);
+          else if (pk.kind === "armor") me.armor = Math.min(150, me.armor + 100);
+          else me.hp = Math.min(150, me.hp + 15);
+          pk.cd = pk.respawnS;
+        }
+      }
+    }
+
+    const nextRockets = [];
+    for (let i = 0; i < matchRef.rockets.length; i++) {
+      const r = matchRef.rockets[i];
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.ttl -= dt;
+      let boom = r.ttl <= 0 || r.x <= 0.35 || r.x >= QK_W - 0.35 || r.y <= 0.35 || r.y >= QK_H - 0.35 || Boolean(qkInPillar(r.x, r.y, 0.08));
+      if (!boom) {
+        for (let j = 0; j < matchRef.fighters.length; j++) {
+          const f = matchRef.fighters[j];
+          if (f.slot !== r.owner && Math.hypot(f.x - r.x, f.y - r.y) <= 0.78) {
+            boom = true;
+            break;
+          }
+        }
+      }
+      if (boom) {
+        matchRef.beams.push({ kind: "explosion", x0: r.x, y0: r.y, x1: r.x, y1: r.y, color: "#f97316", ttl: 0.25 });
+        const owner = matchRef.fighters[r.owner];
+        for (let j = 0; j < matchRef.fighters.length; j++) {
+          const f = matchRef.fighters[j];
+          const d = Math.hypot(f.x - r.x, f.y - r.y);
+          if (d <= 3.1) {
+            let dmg = 92.0 * Math.max(0.15, 1.0 - (d / 3.1) * 0.82) * r.mult;
+            if (f.slot === r.owner) dmg *= 0.7;
+            qkDamage(matchRef, f, owner, dmg, "ROCKET", logEvents);
+          }
+        }
+      } else {
+        nextRockets.push(r);
+      }
+    }
+    matchRef.rockets = nextRockets;
+
+    if (matchRef === quakeMatch) qkRecordPos();
+  }
+
+  function qkFireHuman(me, matchRef, logEvents) {
+    const dx = Math.cos(me.angle);
+    const dy = Math.sin(me.angle);
+    const mult = me.quadS > 0 ? 3.0 : 1.0;
+    if (me.weapon === "rail") {
+      me.weaponCd = 1.25;
+      const maxD = qkRaycast(me.x, me.y, dx, dy, 26.0);
+      matchRef.beams.push({ kind: "rail", x0: me.x, y0: me.y, x1: me.x + dx * maxD, y1: me.y + dy * maxD, color: me.color, ttl: 0.3 });
+      for (let j = 0; j < matchRef.fighters.length; j++) {
+        const e = matchRef.fighters[j];
+        if (e.slot === me.slot) continue;
+        const proj = (e.x - me.x) * dx + (e.y - me.y) * dy;
+        const perp = Math.abs((e.x - me.x) * -dy + (e.y - me.y) * dx);
+        if (proj > 0 && proj <= maxD && perp <= 0.7) {
+          qkDamage(matchRef, e, me, 95 * mult, "RAILGUN", logEvents);
+          break;
+        }
+      }
+    } else if (me.weapon === "lg") {
+      me.weaponCd = 0.14;
+      const maxD = Math.min(10.6, qkRaycast(me.x, me.y, dx, dy, 10.6));
+      matchRef.beams.push({ kind: "lg", x0: me.x, y0: me.y, x1: me.x + dx * maxD, y1: me.y + dy * maxD, color: "#60a5fa", ttl: 0.12 });
+      for (let j = 0; j < matchRef.fighters.length; j++) {
+        const e = matchRef.fighters[j];
+        if (e.slot === me.slot) continue;
+        const proj = (e.x - me.x) * dx + (e.y - me.y) * dy;
+        const perp = Math.abs((e.x - me.x) * -dy + (e.y - me.y) * dx);
+        if (proj > 0 && proj <= maxD && perp <= 0.75) {
+          qkDamage(matchRef, e, me, 17 * mult, "LIGHTNING", logEvents);
+        }
+      }
+    } else {
+      me.weaponCd = 0.75;
+      matchRef.rockets.push({ owner: me.slot, x: me.x + dx * 0.55, y: me.y + dy * 0.55, vx: dx * 13.5, vy: dy * 13.5, mult, ttl: 2.5 });
+    }
+  }
+
+  function qkFireAI(me, target, matchRef, logEvents) {
+    if (me.weaponCd > 0) return;
+    const spec = PROVIDER_CATALOG[me.providerId] || PROVIDER_CATALOG["loopwork-auto"];
+    const lagged =
+      matchRef === quakeMatch && quakeMatch.posHistory.length > 0
+        ? qkLaggedPos(target.slot, me.latencyMs)
+        : { x: target.x - target.vx * (me.latencyMs / 1000.0), y: target.y - target.vy * (me.latencyMs / 1000.0), vx: target.vx, vy: target.vy };
+
+    const dist = Math.hypot(lagged.x - me.x, lagged.y - me.y);
+    if (dist < 0.05) return;
+    const mult = me.quadS > 0 ? 3.0 : 1.0;
+
+    if (me.weapon === "rail") {
+      if (!qkHasLos(me.x, me.y, lagged.x, lagged.y)) return;
+      const dx = (lagged.x - me.x) / dist;
+      const dy = (lagged.y - me.y) / dist;
+      me.angle = Math.atan2(dy, dx);
+      me.weaponCd = 1.35;
+      const maxD = qkRaycast(me.x, me.y, dx, dy, 26.0);
+      matchRef.beams.push({ kind: "rail", x0: me.x, y0: me.y, x1: me.x + dx * maxD, y1: me.y + dy * maxD, color: me.color, ttl: 0.3 });
+      for (let j = 0; j < matchRef.fighters.length; j++) {
+        const e = matchRef.fighters[j];
+        if (e.slot === me.slot) continue;
+        const proj = (e.x - me.x) * dx + (e.y - me.y) * dy;
+        const perp = Math.abs((e.x - me.x) * -dy + (e.y - me.y) * dx);
+        if (proj > 0 && proj <= maxD && perp <= 0.64) {
+          qkDamage(matchRef, e, me, 95 * mult, "RAILGUN", logEvents);
+          break;
+        }
+      }
+    } else if (me.weapon === "lg") {
+      if (dist > 10.6 || !qkHasLos(me.x, me.y, lagged.x, lagged.y)) return;
+      const dx = (lagged.x - me.x) / dist;
+      const dy = (lagged.y - me.y) / dist;
+      me.angle = Math.atan2(dy, dx);
+      me.weaponCd = 0.15;
+      const len = Math.min(10.6, dist + 0.8);
+      matchRef.beams.push({ kind: "lg", x0: me.x, y0: me.y, x1: me.x + dx * len, y1: me.y + dy * len, color: "#60a5fa", ttl: 0.12 });
+      const realD = Math.hypot(target.x - me.x, target.y - me.y);
+      const perp = Math.abs((target.x - me.x) * -dy + (target.y - me.y) * dx);
+      if (realD <= 10.6 && perp <= 0.72 && qkHasLos(me.x, me.y, target.x, target.y)) {
+        qkDamage(matchRef, target, me, 16 * mult, "LIGHTNING", logEvents);
+      }
+    } else {
+      if (!qkHasLos(me.x, me.y, lagged.x, lagged.y) && dist > 6.5) return;
+      const speed = 13.5;
+      const lead = spec.mhop > 0.8 || me.passes >= 3 ? 0.85 : 0.15;
+      const tf = dist / speed;
+      const ax = lagged.x + lagged.vx * tf * lead;
+      const ay = lagged.y + lagged.vy * tf * lead;
+      const ad = Math.max(0.05, Math.hypot(ax - me.x, ay - me.y));
+      const dx = (ax - me.x) / ad;
+      const dy = (ay - me.y) / ad;
+      me.angle = Math.atan2(dy, dx);
+      me.weaponCd = 0.8;
+      matchRef.rockets.push({ owner: me.slot, x: me.x + dx * 0.55, y: me.y + dy * 0.55, vx: dx * speed, vy: dy * speed, mult, ttl: 2.5 });
+    }
+  }
+
+  function drawQuakeArena() {
+    if (!qkCtx) return;
+    const W = quakeCanvas.width;
+    const H = quakeCanvas.height;
+    const povW = 444;
+    const radX = povW + 6;
+    const radW = W - radX;
+
+    qkCtx.fillStyle = "#050811";
+    qkCtx.fillRect(0, 0, W, H);
+
+    let cam = quakeMatch.fighters[0];
+    if (quakePovMode === "auto") {
+      cam = [...quakeMatch.fighters].sort((a, b) => b.frags - a.frags || b.damage - a.damage)[0] || cam;
+    } else {
+      cam = quakeMatch.fighters[Number(quakePovMode)] || cam;
+    }
+
+    const horizon = Math.floor(H * 0.49);
+    const skyGrad = qkCtx.createLinearGradient(0, 0, 0, horizon);
+    skyGrad.addColorStop(0, "#090d1a");
+    skyGrad.addColorStop(1, "#182136");
+    qkCtx.fillStyle = skyGrad;
+    qkCtx.fillRect(0, 0, povW, horizon);
+
+    const floorGrad = qkCtx.createLinearGradient(0, horizon, 0, H);
+    floorGrad.addColorStop(0, "#171419");
+    floorGrad.addColorStop(1, "#2a242b");
+    qkCtx.fillStyle = floorGrad;
+    qkCtx.fillRect(0, horizon, povW, H - horizon);
+
+    const fov = 1.12;
+    const nCols = 110;
+    const colW = povW / nCols;
+    const zbuf = new Float32Array(nCols);
+
+    for (let c = 0; c < nCols; c++) {
+      const rel = c / (nCols - 1) - 0.5;
+      const rayAng = cam.angle + rel * fov;
+      const rawD = qkRaycast(cam.x, cam.y, Math.cos(rayAng), Math.sin(rayAng), 26.0);
+      const perpD = Math.max(0.25, rawD * Math.cos(rel * fov));
+      zbuf[c] = perpD;
+      const wallH = Math.min(H, (H * 0.9) / perpD);
+      const wy = horizon - wallH * 0.5;
+      const shade = Math.max(0.18, Math.min(1.0, 1.38 / (1.0 + 0.14 * perpD)));
+      const r = Math.floor(((c % 2 === 0 ? 114 : 98) * shade));
+      const g = Math.floor(((c % 2 === 0 ? 96 : 84) * shade));
+      const b = Math.floor(((c % 2 === 0 ? 80 : 72) * shade));
+      qkCtx.fillStyle = `rgb(${r},${g},${b})`;
+      qkCtx.fillRect(c * colW, wy, colW + 0.8, wallH);
+    }
+
+    const sprites = [];
+    for (let i = 0; i < quakeMatch.pickups.length; i++) {
+      const pk = quakeMatch.pickups[i];
+      if (pk.cd > 0) continue;
+      const dist = Math.hypot(pk.x - cam.x, pk.y - cam.y);
+      let ad = Math.atan2(pk.y - cam.y, pk.x - cam.x) - cam.angle;
+      while (ad > Math.PI) ad -= Math.PI * 2;
+      while (ad < -Math.PI) ad += Math.PI * 2;
+      if (Math.abs(ad) < fov * 0.6 && dist > 0.35) {
+        sprites.push({ dist, ad, type: "pickup", color: pk.color, label: pk.kind === "quad" ? "QUAD 3×" : "" });
+      }
+    }
+    for (let i = 0; i < quakeMatch.rockets.length; i++) {
+      const rk = quakeMatch.rockets[i];
+      const dist = Math.hypot(rk.x - cam.x, rk.y - cam.y);
+      let ad = Math.atan2(rk.y - cam.y, rk.x - cam.x) - cam.angle;
+      while (ad > Math.PI) ad -= Math.PI * 2;
+      while (ad < -Math.PI) ad += Math.PI * 2;
+      if (Math.abs(ad) < fov * 0.6 && dist > 0.3) {
+        sprites.push({ dist, ad, type: "rocket", color: "#fb923c" });
+      }
+    }
+    for (let i = 0; i < quakeMatch.fighters.length; i++) {
+      const f = quakeMatch.fighters[i];
+      if (f.slot === cam.slot) continue;
+      const dist = Math.hypot(f.x - cam.x, f.y - cam.y);
+      let ad = Math.atan2(f.y - cam.y, f.x - cam.x) - cam.angle;
+      while (ad > Math.PI) ad -= Math.PI * 2;
+      while (ad < -Math.PI) ad += Math.PI * 2;
+      if (Math.abs(ad) < fov * 0.58 && dist > 0.35) {
+        sprites.push({ dist, ad, type: "bot", bot: f });
+      }
+    }
+    sprites.sort((a, b) => b.dist - a.dist);
+
+    qkCtx.save();
+    qkCtx.beginPath();
+    qkCtx.rect(0, 0, povW, H);
+    qkCtx.clip();
+
+    for (let i = 0; i < sprites.length; i++) {
+      const s = sprites[i];
+      const sx = (0.5 + s.ad / fov) * povW;
+      const cIdx = Math.max(0, Math.min(nCols - 1, Math.floor((sx / povW) * nCols)));
+      if (s.dist > zbuf[cIdx] + 0.35) continue;
+
+      if (s.type === "bot") {
+        const bh = Math.min(H * 0.72, Math.max(18, (H * 0.74) / s.dist));
+        const bw = bh * 0.52;
+        const by = horizon - bh * 0.42;
+        if (s.bot.quadS > 0) {
+          qkCtx.strokeStyle = "#38bdf8";
+          qkCtx.lineWidth = 3;
+          qkCtx.strokeRect(sx - bw * 0.56, by - 3, bw * 1.12, bh + 6);
+        }
+        qkCtx.fillStyle = s.bot.color;
+        qkCtx.fillRect(sx - bw * 0.5, by, bw, bh);
+        qkCtx.fillStyle = "#f8fafc";
+        qkCtx.fillRect(sx - bw * 0.34, by + bh * 0.08, bw * 0.68, Math.max(4, bh * 0.16));
+        if (s.dist < 15.5) {
+          qkCtx.font = "bold 10px monospace";
+          qkCtx.fillStyle = "#ffffff";
+          qkCtx.textAlign = "center";
+          qkCtx.fillText(`${s.bot.name} (${Math.max(0, Math.round(s.bot.hp))})`, sx, Math.max(34, by - 6));
+        }
+      } else if (s.type === "rocket") {
+        const rad = Math.max(4, Math.min(18, 24 / s.dist));
+        qkCtx.fillStyle = "#fde047";
+        qkCtx.beginPath();
+        qkCtx.arc(sx, horizon, rad, 0, Math.PI * 2);
+        qkCtx.fill();
+      } else {
+        const rad = Math.max(5, Math.min(18, 28 / s.dist));
+        const py = Math.min(H - 36, horizon + 18 / Math.max(0.7, s.dist));
+        qkCtx.fillStyle = s.color;
+        qkCtx.beginPath();
+        qkCtx.moveTo(sx, py - rad);
+        qkCtx.lineTo(sx + rad, py);
+        qkCtx.lineTo(sx, py + rad);
+        qkCtx.lineTo(sx - rad, py);
+        qkCtx.closePath();
+        qkCtx.fill();
+        if (s.label && s.dist < 14) {
+          qkCtx.font = "bold 10px monospace";
+          qkCtx.fillStyle = "#7dd3fc";
+          qkCtx.textAlign = "center";
+          qkCtx.fillText(s.label, sx, py - rad - 5);
+        }
+      }
+    }
+
+    const cx = povW * 0.5;
+    if ((cam.weapon === "rail" && cam.weaponCd > 1.05) || (cam.weapon === "lg" && cam.weaponCd > 0.06)) {
+      qkCtx.strokeStyle = cam.weapon === "rail" ? "#2dd4bf" : "#60a5fa";
+      qkCtx.lineWidth = cam.weapon === "rail" ? 4 : 3;
+      qkCtx.beginPath();
+      qkCtx.moveTo(cx, H - 48);
+      qkCtx.lineTo(cx, horizon);
+      qkCtx.stroke();
+    }
+    qkCtx.fillStyle = cam.quadS > 0 ? "#0284c7" : "#334155";
+    qkCtx.strokeStyle = cam.color;
+    qkCtx.lineWidth = 2;
+    qkCtx.beginPath();
+    qkCtx.moveTo(cx - 26, H - 26);
+    qkCtx.lineTo(cx + 26, H - 26);
+    qkCtx.lineTo(cx + 11, H - 74);
+    qkCtx.lineTo(cx - 11, H - 74);
+    qkCtx.closePath();
+    qkCtx.fill();
+    qkCtx.stroke();
+
+    qkCtx.strokeStyle = "#5eead4";
+    qkCtx.lineWidth = 1.4;
+    qkCtx.beginPath();
+    qkCtx.moveTo(cx - 8, horizon);
+    qkCtx.lineTo(cx + 8, horizon);
+    qkCtx.moveTo(cx, horizon - 8);
+    qkCtx.lineTo(cx, horizon + 8);
+    qkCtx.stroke();
+
+    qkCtx.fillStyle = "rgba(9, 13, 22, 0.86)";
+    qkCtx.fillRect(0, 0, povW, 25);
+    qkCtx.fillRect(0, H - 26, povW, 26);
+    qkCtx.font = "bold 11px monospace";
+    qkCtx.textAlign = "left";
+    qkCtx.fillStyle = cam.color;
+    qkCtx.fillText(
+      `3D POV: ${cam.name} [${cam.weapon.toUpperCase()}] · ${Math.round(cam.latencyMs)}ms${cam.quadS > 0 ? " · ⚡3× QUAD" : ""}`,
+      8,
+      16
+    );
+    qkCtx.fillStyle = "#f1f5f9";
+    qkCtx.fillText(
+      `HP ${Math.max(0, Math.round(cam.hp))}   ARM ${Math.round(cam.armor)}   FRAGS ${cam.frags}/15   ${cam.action}`,
+      8,
+      H - 9
+    );
+
+    if (quakeMatch.bannerTtl > 0 && quakeMatch.bannerText) {
+      qkCtx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      qkCtx.fillRect(24, 38, povW - 48, 26);
+      qkCtx.strokeStyle = "#38bdf8";
+      qkCtx.strokeRect(24, 38, povW - 48, 26);
+      qkCtx.fillStyle = "#fef08a";
+      qkCtx.textAlign = "center";
+      qkCtx.font = "bold 11.5px monospace";
+      qkCtx.fillText(quakeMatch.bannerText, cx, 55);
+    }
+    qkCtx.restore();
+
+    qkCtx.fillStyle = "#0b111e";
+    qkCtx.fillRect(radX, 0, radW, H);
+    qkCtx.strokeStyle = "#24324d";
+    qkCtx.strokeRect(radX, 0, radW, H);
+
+    qkCtx.fillStyle = "#94a3b8";
+    qkCtx.font = "bold 10.5px monospace";
+    qkCtx.textAlign = "left";
+    qkCtx.fillText("DM4 TACTICAL RADAR & AIM-LAG GHOSTS", radX + 10, 17);
+
+    const pad = 12;
+    const mapY = 28;
+    const mapH = H - mapY - 38;
+    const sx = (radW - pad * 2) / QK_W;
+    const sy = mapH / QK_H;
+    const ox = radX + pad;
+    const oy = mapY;
+
+    qkCtx.strokeStyle = "#162136";
+    qkCtx.lineWidth = 1;
+    for (let gx = 0; gx <= QK_W; gx += 4) {
+      qkCtx.beginPath();
+      qkCtx.moveTo(ox + gx * sx, oy);
+      qkCtx.lineTo(ox + gx * sx, oy + QK_H * sy);
+      qkCtx.stroke();
+    }
+    for (let gy = 0; gy <= QK_H; gy += 4) {
+      qkCtx.beginPath();
+      qkCtx.moveTo(ox, oy + gy * sy);
+      qkCtx.lineTo(ox + QK_W * sx, oy + gy * sy);
+      qkCtx.stroke();
+    }
+
+    for (let i = 0; i < QK_PILLARS.length; i++) {
+      const p = QK_PILLARS[i];
+      qkCtx.fillStyle = "#334155";
+      qkCtx.strokeStyle = "#64748b";
+      qkCtx.fillRect(ox + (p.x - p.hw) * sx, oy + (p.y - p.hh) * sy, p.hw * 2 * sx, p.hh * 2 * sy);
+      qkCtx.strokeRect(ox + (p.x - p.hw) * sx, oy + (p.y - p.hh) * sy, p.hw * 2 * sx, p.hh * 2 * sy);
+    }
+
+    for (let i = 0; i < quakeMatch.pickups.length; i++) {
+      const pk = quakeMatch.pickups[i];
+      const px = ox + pk.x * sx;
+      const py = oy + pk.y * sy;
+      qkCtx.beginPath();
+      qkCtx.arc(px, py, 5.5, 0, Math.PI * 2);
+      if (pk.cd <= 0) {
+        qkCtx.fillStyle = pk.color;
+        qkCtx.fill();
+      } else {
+        qkCtx.strokeStyle = "#475569";
+        qkCtx.stroke();
+      }
+    }
+
+    for (let i = 0; i < quakeMatch.beams.length; i++) {
+      const b = quakeMatch.beams[i];
+      if (b.kind === "explosion") {
+        qkCtx.strokeStyle = "#fb923c";
+        qkCtx.lineWidth = 2.5;
+        qkCtx.beginPath();
+        qkCtx.arc(ox + b.x0 * sx, oy + b.y0 * sy, 18, 0, Math.PI * 2);
+        qkCtx.stroke();
+      } else {
+        qkCtx.strokeStyle = b.color;
+        qkCtx.lineWidth = b.kind === "rail" ? 2.8 : 1.8;
+        qkCtx.beginPath();
+        qkCtx.moveTo(ox + b.x0 * sx, oy + b.y0 * sy);
+        qkCtx.lineTo(ox + b.x1 * sx, oy + b.y1 * sy);
+        qkCtx.stroke();
+      }
+    }
+
+    for (let i = 0; i < quakeMatch.rockets.length; i++) {
+      const r = quakeMatch.rockets[i];
+      qkCtx.fillStyle = "#fde047";
+      qkCtx.beginPath();
+      qkCtx.arc(ox + r.x * sx, oy + r.y * sy, 3.5, 0, Math.PI * 2);
+      qkCtx.fill();
+    }
+
+    for (let i = 0; i < quakeMatch.fighters.length; i++) {
+      const f = quakeMatch.fighters[i];
+      const fx = ox + f.x * sx;
+      const fy = oy + f.y * sy;
+
+      if (f.latencyMs > 200 && quakeMatch.posHistory.length > 3) {
+        const tgt = qkSelectTarget(f, quakeMatch.fighters);
+        const ghost = qkLaggedPos(tgt.slot, f.latencyMs);
+        qkCtx.save();
+        qkCtx.setLineDash([3, 3]);
+        qkCtx.strokeStyle = f.color;
+        qkCtx.beginPath();
+        qkCtx.arc(ox + ghost.x * sx, oy + ghost.y * sy, 9, 0, Math.PI * 2);
+        qkCtx.stroke();
+        qkCtx.restore();
+      }
+
+      qkCtx.fillStyle = f.color;
+      qkCtx.beginPath();
+      qkCtx.arc(fx, fy, 7, 0, Math.PI * 2);
+      qkCtx.fill();
+      qkCtx.strokeStyle = "#ffffff";
+      qkCtx.lineWidth = 1.6;
+      qkCtx.stroke();
+
+      qkCtx.beginPath();
+      qkCtx.moveTo(fx, fy);
+      qkCtx.lineTo(fx + Math.cos(f.angle) * 12, fy + Math.sin(f.angle) * 12);
+      qkCtx.stroke();
+
+      qkCtx.font = "bold 9.5px monospace";
+      qkCtx.fillStyle = f.color;
+      qkCtx.fillText(`${f.frags}`, fx + 9, fy + 3);
+    }
+
+    qkCtx.fillStyle = "#64748b";
+    qkCtx.font = "10px monospace";
+    qkCtx.fillText("Dashed ring = CoT 1038ms stale enemy aim ghost", radX + 10, H - 12);
+  }
+
+  function renderQuakeTelemetry() {
+    const box = document.getElementById("quakeTelemetryCards");
+    if (!box) return;
+    const sorted = [...quakeMatch.fighters].sort((a, b) => b.frags - a.frags || b.damage - a.damage);
+    if (sorted.length > 0) {
+      document.getElementById("qkLeaderKpi").textContent = `${sorted[0].name} (${sorted[0].frags})`;
+      document.getElementById("qkLeaderKpi").style.color = sorted[0].color;
+    }
+    const qpk = quakeMatch.pickups[0];
+    document.getElementById("qkQuadKpi").textContent = qpk && qpk.cd <= 0 ? "READY (3×)" : `SPAWNS ${qpk ? qpk.cd.toFixed(1) : 0}s`;
+    const lats = quakeMatch.fighters.map((f) => Math.round(f.latencyMs));
+    document.getElementById("qkLagKpi").textContent = `${Math.min(...lats)}ms / ${Math.max(...lats)}ms`;
+    document.getElementById("qkClockKpi").textContent = `${quakeMatch.timeS.toFixed(1)}s`;
+
+    box.innerHTML = sorted
+      .map((f, idx) => {
+        const isLive = liveProvidersSet.has(f.providerId) && backendOnline;
+        const badgeTxt = f.providerId === "human" ? "KEYBOARD" : f.providerId.startsWith("loopwork") ? `k=${f.passes}` : isLive ? "LIVE API" : "/v1/systemone";
+        return `
+          <div class="fighter-tcard" style="border-left-color:${f.color};">
+            <div class="fighter-tcard-head">
+              <strong style="color:${f.color};">#${idx + 1} ${f.name} <span style="color:#94a3b8;font-weight:500;">[${badgeTxt}]</span></strong>
+              <span><strong>${f.frags}</strong> F / ${f.deaths} D · ${Math.round(f.damage)} dmg</span>
+            </div>
+            <div class="fighter-tcard-meta">
+              <span>Choice: <strong style="color:#e2e8f0;">${f.action}</strong> (${Math.round(f.topProb * 100)}%)</span>
+              <span>Lag: <strong style="color:${f.latencyMs > 300 ? "#f43f5e" : "#5eead4"};">${Math.round(f.latencyMs)}ms</strong> · Noul: ${f.noul.toFixed(2)}</span>
+            </div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function runQuakeEloTournament() {
+    const rosterPool = [
+      "loopwork-auto",
+      "baseten-mammoth-27b",
+      "subq-snap",
+      "typesafe-jev",
+      "baseten-elephant-9b",
+      "loopwork-k4",
+      "baseten-joey-2b",
+      "loopwork-k1",
+      "baseten-cot-120b",
+    ];
+    const elo = {};
+    const stats = {};
+    rosterPool.forEach((p) => {
+      elo[p] = 1500;
+      stats[p] = { frags: 0, deaths: 0, dmg: 0, ms: PROVIDER_CATALOG[p].ms };
+    });
+
+    for (let m = 0; m < 15; m++) {
+      const picks = [
+        rosterPool[m % rosterPool.length],
+        rosterPool[(m * 2 + 1) % rosterPool.length],
+        rosterPool[(m * 3 + 2) % rosterPool.length],
+        rosterPool[(m * 5 + 4) % rosterPool.length],
+      ];
+      const uniq = [];
+      for (let k = 0; k < rosterPool.length && uniq.length < 4; k++) {
+        const cand = picks[k] || rosterPool[(m + k) % rosterPool.length];
+        if (!uniq.includes(cand)) uniq.push(cand);
+      }
+      while (uniq.length < 4) {
+        for (const r of rosterPool) if (!uniq.includes(r) && uniq.length < 4) uniq.push(r);
+      }
+
+      const sim = {
+        timeS: 0,
+        tick: m * 31,
+        bannerText: "",
+        bannerTtl: 0,
+        rockets: [],
+        beams: [],
+        pickups: [
+          { kind: "quad", x: 12.0, y: 8.0, respawnS: 12.0, cd: 1.5 },
+          { kind: "armor", x: 12.0, y: 2.0, respawnS: 10.0, cd: 0 },
+          { kind: "mega", x: 12.0, y: 14.0, respawnS: 10.0, cd: 0 },
+        ],
+        fighters: uniq.map((pid, idx) => ({
+          slot: idx,
+          providerId: pid,
+          name: PROVIDER_CATALOG[pid].name,
+          color: PROVIDER_CATALOG[pid].color,
+          x: QK_SPAWNS[idx][0],
+          y: QK_SPAWNS[idx][1],
+          vx: 0,
+          vy: 0,
+          angle: QK_SPAWNS[idx][2],
+          hp: 125,
+          armor: 50,
+          weapon: "rocket",
+          weaponCd: 0.1,
+          quadS: 0,
+          frags: 0,
+          deaths: 0,
+          damage: 0,
+          action: "CONTEST_QUAD_SHRINE",
+          topProb: 0.7,
+          noul: 0.8,
+          score: 1.0,
+          passes: 2,
+          latencyMs: PROVIDER_CATALOG[pid].ms,
+          decisionCd: idx * 0.1,
+        })),
+      };
+
+      for (let t = 0; t < 440; t++) stepQuakeMatchSim(sim, false);
+
+      for (let a = 0; a < 4; a++) {
+        for (let b = a + 1; b < 4; b++) {
+          const fa = sim.fighters[a];
+          const fb = sim.fighters[b];
+          const sa = fa.frags > fb.frags || (fa.frags === fb.frags && fa.damage > fb.damage) ? 1 : 0;
+          const ea = 1 / (1 + Math.pow(10, (elo[fb.providerId] - elo[fa.providerId]) / 400));
+          const d = 12 * (sa - ea);
+          elo[fa.providerId] += d;
+          elo[fb.providerId] -= d;
+        }
+      }
+      sim.fighters.forEach((f) => {
+        stats[f.providerId].frags += f.frags;
+        stats[f.providerId].deaths += f.deaths;
+        stats[f.providerId].dmg += f.damage;
+      });
+    }
+
+    const rows = rosterPool
+      .map((pid) => ({
+        pid,
+        name: PROVIDER_CATALOG[pid].name,
+        color: PROVIDER_CATALOG[pid].color,
+        elo: Math.round(elo[pid]),
+        frags: stats[pid].frags,
+        deaths: stats[pid].deaths,
+        kd: (stats[pid].frags / Math.max(1, stats[pid].deaths)).toFixed(2),
+        ms: Math.round(stats[pid].ms),
+      }))
+      .sort((a, b) => b.elo - a.elo);
+
+    const box = document.getElementById("quakeEloTableBox");
+    if (box) {
+      box.innerHTML = `
+        <table class="bench-table">
+          <thead><tr><th>#</th><th>Decision Model</th><th>ELO</th><th>Frags</th><th>K/D</th><th>Latency</th></tr></thead>
+          <tbody>
+            ${rows
+              .map(
+                (r, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td><strong style="color:${r.color};">${r.name}</strong></td>
+                <td><strong>${r.elo}</strong></td>
+                <td>${r.frags}</td>
+                <td>${r.kd}</td>
+                <td>${r.ms} ms</td>
+              </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>`;
+    }
+  }
+
+  ["selQuakeF0", "selQuakeF1", "selQuakeF2", "selQuakeF3"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", () => resetQuakeMatch(true));
+  });
+  document.getElementById("btnQuakeReset").addEventListener("click", () => resetQuakeMatch(true));
+  document.getElementById("btnQuakeTourney").addEventListener("click", () => {
+    runQuakeEloTournament();
+    pushLog(document.getElementById("quakeLog"), "Completed 15-match pairwise Quake Arena ELO tournament!", "teal");
+  });
+  document.querySelectorAll("#quakePovGroup .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      quakePovMode = btn.dataset.qpov;
+      document.querySelectorAll("#quakePovGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+  document.querySelectorAll("#quakePresetGroup .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#quakePresetGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      const p = btn.dataset.qpre;
+      if (p === "flagship") {
+        document.getElementById("selQuakeF0").value = "loopwork-auto";
+        document.getElementById("selQuakeF1").value = "baseten-mammoth-27b";
+        document.getElementById("selQuakeF2").value = "subq-snap";
+        document.getElementById("selQuakeF3").value = "baseten-cot-120b";
+      } else if (p === "systemone") {
+        document.getElementById("selQuakeF0").value = "loopwork-auto";
+        document.getElementById("selQuakeF1").value = "baseten-mammoth-27b";
+        document.getElementById("selQuakeF2").value = "typesafe-jev";
+        document.getElementById("selQuakeF3").value = "subq-snap";
+      } else {
+        document.getElementById("selQuakeF0").value = "loopwork-auto";
+        document.getElementById("selQuakeF1").value = "baseten-mammoth-27b";
+        document.getElementById("selQuakeF2").value = "baseten-elephant-9b";
+        document.getElementById("selQuakeF3").value = "baseten-joey-2b";
+      }
+      resetQuakeMatch(true);
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (activeTab === "quake" && document.getElementById("selQuakeF0").value === "human") {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+      qkHumanKeys[e.code] = true;
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    qkHumanKeys[e.code] = false;
+  });
+
+  // --- 1280x720 30 FPS Broadcast Video Studio Recorder (`MediaRecorder`) ---
+  const studio = {
+    recording: false,
+    recorder: null,
+    chunks: [],
+    canvas: document.createElement("canvas"),
+    timerId: null,
+    startTime: 0,
+    blobUrl: null,
+  };
+  studio.canvas.width = 1280;
+  studio.canvas.height = 720;
+  const stCtx = studio.canvas.getContext("2d");
+
+  function renderStudioCompositeFrame() {
+    stCtx.fillStyle = "#060912";
+    stCtx.fillRect(0, 0, 1280, 720);
+
+    stCtx.fillStyle = "#0f172a";
+    stCtx.fillRect(0, 0, 1280, 48);
+    stCtx.fillStyle = "#14b8a6";
+    stCtx.fillRect(0, 46, 1280, 2);
+    stCtx.font = "bold 15px monospace";
+    stCtx.fillStyle = "#f8fafc";
+    stCtx.fillText(`LOOPING, FAST AND SLOW · LIVE ARENA RECORDING (${activeTab.toUpperCase()})`, 18, 29);
+    const elapsed = ((performance.now() - studio.startTime) / 1000).toFixed(1);
+    stCtx.fillStyle = "#fda4af";
+    stCtx.fillText(`● REC ${elapsed}s · /v1/systemone + PyTorch CLM`, 890, 29);
+
+    const canvasMap = {
+      quake: "quakeCanvas",
+      doom: "doomCanvas",
+      tetris: "tetrisCanvas",
+      pacman: "pacCanvas",
+      chess: "chessCanvas",
+    };
+    const srcCanvas = document.getElementById(canvasMap[activeTab] || "quakeCanvas");
+    if (srcCanvas) {
+      const scale = Math.min(820 / srcCanvas.width, 636 / srcCanvas.height);
+      const dw = srcCanvas.width * scale;
+      const dh = srcCanvas.height * scale;
+      const dx = 18 + (820 - dw) * 0.5;
+      const dy = 64 + (636 - dh) * 0.5;
+      stCtx.strokeStyle = "#334155";
+      stCtx.lineWidth = 2;
+      stCtx.strokeRect(dx - 2, dy - 2, dw + 4, dh + 4);
+      stCtx.drawImage(srcCanvas, dx, dy, dw, dh);
+    }
+
+    const rx = 854;
+    stCtx.fillStyle = "#0f1624";
+    stCtx.fillRect(rx, 64, 408, 636);
+    stCtx.strokeStyle = "#24324d";
+    stCtx.strokeRect(rx, 64, 408, 636);
+    stCtx.fillStyle = "#5eead4";
+    stCtx.font = "bold 13.5px monospace";
+    stCtx.fillText("LIVE DECISION MODEL TELEMETRY", rx + 14, 90);
+
+    const sorted = [...quakeMatch.fighters].sort((a, b) => b.frags - a.frags);
+    for (let i = 0; i < sorted.length; i++) {
+      const f = sorted[i];
+      const cy = 108 + i * 118;
+      stCtx.fillStyle = "#162033";
+      stCtx.fillRect(rx + 12, cy, 384, 106);
+      stCtx.fillStyle = f.color;
+      stCtx.fillRect(rx + 12, cy, 5, 106);
+      stCtx.font = "bold 13px monospace";
+      stCtx.fillText(`#${i + 1} ${f.name}  [${f.frags} FRAGS]`, rx + 26, cy + 24);
+      stCtx.fillStyle = "#cbd5e1";
+      stCtx.font = "11.5px monospace";
+      stCtx.fillText(`Choice: ${f.action} (${Math.round(f.topProb * 100)}%)`, rx + 26, cy + 48);
+      stCtx.fillText(`Latency: ${Math.round(f.latencyMs)} ms  |  Noul: ${f.noul.toFixed(2)}  |  HP: ${Math.max(0, Math.round(f.hp))}`, rx + 26, cy + 70);
+      stCtx.fillStyle = "#1e293b";
+      stCtx.fillRect(rx + 26, cy + 82, 354, 10);
+      stCtx.fillStyle = f.color;
+      stCtx.fillRect(rx + 26, cy + 82, Math.round(354 * Math.min(1, f.topProb)), 10);
+    }
+
+    stCtx.fillStyle = "#94a3b8";
+    stCtx.font = "11px monospace";
+    stCtx.fillText("White Circle Halo 1.3.0 · Track ft-inkling", rx + 14, 678);
+  }
+
+  function toggleStudioRecording() {
+    const btn = document.getElementById("btnRecordStudio");
+    if (!studio.recording) {
+      if (typeof MediaRecorder === "undefined" || !studio.canvas.captureStream) {
+        openSavedDemoVideo();
+        return;
+      }
+      studio.chunks = [];
+      studio.startTime = performance.now();
+      renderStudioCompositeFrame();
+      const stream = studio.canvas.captureStream(30);
+      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+      studio.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_600_000 });
+      studio.recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) studio.chunks.push(ev.data);
+      };
+      studio.recorder.onstop = () => {
+        const blob = new Blob(studio.chunks, { type: "video/webm" });
+        if (studio.blobUrl) URL.revokeObjectURL(studio.blobUrl);
+        studio.blobUrl = URL.createObjectURL(blob);
+        const drawer = document.getElementById("videoPreviewDrawer");
+        const player = document.getElementById("studioVideoPlayer");
+        const dl = document.getElementById("btnDownloadVideo");
+        document.getElementById("videoDrawerTitle").textContent = "Recorded 1280×720 Match Video (.webm)";
+        document.getElementById("videoDrawerMeta").textContent = `${(blob.size / 1e6).toFixed(2)} MB · Ready to download & share`;
+        player.src = studio.blobUrl;
+        dl.href = studio.blobUrl;
+        dl.download = `loopwork_${activeTab}_demo.webm`;
+        drawer.classList.add("open");
+      };
+      studio.recorder.start(200);
+      studio.recording = true;
+      btn.classList.add("recording");
+      btn.textContent = "■ Stop & Save Video (0.0s)";
+      studio.timerId = setInterval(() => {
+        if (!studio.recording) return;
+        renderStudioCompositeFrame();
+        const sec = ((performance.now() - studio.startTime) / 1000).toFixed(1);
+        btn.textContent = `■ Stop & Save Video (${sec}s)`;
+      }, 33);
+    } else {
+      studio.recording = false;
+      clearInterval(studio.timerId);
+      btn.classList.remove("recording");
+      btn.textContent = "● Record Demo Video (.webm)";
+      if (studio.recorder && studio.recorder.state !== "inactive") {
+        studio.recorder.stop();
+      }
+    }
+  }
+
+  function openSavedDemoVideo() {
+    const drawer = document.getElementById("videoPreviewDrawer");
+    const player = document.getElementById("studioVideoPlayer");
+    const dl = document.getElementById("btnDownloadVideo");
+    document.getElementById("videoDrawerTitle").textContent = "Live Baseten API vs. Loopwork Quake Arena Match (1280×720)";
+    document.getElementById("videoDrawerMeta").textContent = "Loopwork Elastic Auto-k vs. Baseten Mammoth-27B vs. Joey-2B vs. GPT-OSS-120B (CoT)";
+    player.src = "assets/quake_arena_demo.webm";
+    dl.href = "assets/quake_arena_demo.webm";
+    dl.download = "quake_arena_baseten_vs_loopwork.webm";
+    drawer.classList.add("open");
+  }
+
+  document.getElementById("btnRecordStudio").addEventListener("click", toggleStudioRecording);
+  document.getElementById("btnOpenSavedDemo").addEventListener("click", openSavedDemoVideo);
+  document.getElementById("btnCloseVideoDrawer").addEventListener("click", () => {
+    const player = document.getElementById("studioVideoPlayer");
+    player.pause();
+    document.getElementById("videoPreviewDrawer").classList.remove("open");
+  });
+
+  // --- Load & Render Live E6 `/v1/systemone` Benchmark Table ---
+  const FALLBACK_E6_ROWS = [
+    { provider_id: "baseten-mammoth-27b", label: "Baseten Mammoth-27B (/v1/systemone)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.009, p50_latency_ms: 119.0, mean_passes: 1.0 },
+    { provider_id: "baseten-bison-31b", label: "Baseten Bison-31B (/v1/systemone)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.016, p50_latency_ms: 108.6, mean_passes: 1.0 },
+    { provider_id: "baseten-elephant-9b", label: "Baseten Elephant-9B (/v1/systemone)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.036, p50_latency_ms: 102.8, mean_passes: 1.0 },
+    { provider_id: "loopwork-auto", label: "Loopwork Elastic Auto-k (PyTorch GPU)", live: true, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.145, p50_latency_ms: 9.2, mean_passes: 1.92 },
+    { provider_id: "loopwork-k4", label: "Loopwork Fixed k=4 (PyTorch GPU)", live: true, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.145, p50_latency_ms: 9.3, mean_passes: 4.0 },
+    { provider_id: "typesafe-jev", label: "TypeSafe Jev 1.14 (/v1/systemone)", live: false, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.15, p50_latency_ms: 32.1, mean_passes: 1.0 },
+    { provider_id: "subq-snap", label: "SubQ Snap 1.3 (/v1/systemone)", live: false, overall_acc: 0.958, onehop_acc: 0.9, multihop_acc: 1.0, blunder_rate: 0.042, noul_brier: 0.15, p50_latency_ms: 38.3, mean_passes: 1.0 },
+    { provider_id: "baseten-joey-2b", label: "Baseten Joey-2B (/v1/systemone)", live: true, overall_acc: 0.917, onehop_acc: 0.9, multihop_acc: 0.929, blunder_rate: 0.042, noul_brier: 0.142, p50_latency_ms: 101.7, mean_passes: 1.0 },
+    { provider_id: "baseten-cot-120b", label: "GPT-OSS-120B CoT (/v1/chat/completions)", live: true, overall_acc: 1.0, onehop_acc: 1.0, multihop_acc: 1.0, blunder_rate: 0.0, noul_brier: 0.119, p50_latency_ms: 1038.1, mean_passes: 1.0 },
+    { provider_id: "loopwork-k1", label: "Loopwork Fixed k=1 (1-Loop Reflex)", live: true, overall_acc: 0.625, onehop_acc: 0.8, multihop_acc: 0.5, blunder_rate: 0.292, noul_brier: 0.294, p50_latency_ms: 4.2, mean_passes: 1.0 },
+  ];
+
+  function renderE6Table(rows) {
+    const box = document.getElementById("e6BenchTableBox");
+    if (!box) return;
+    box.innerHTML = `
+      <table class="bench-table">
+        <thead>
+          <tr>
+            <th>Provider / Model</th>
+            <th>Source</th>
+            <th>Overall</th>
+            <th>1-Hop Fast</th>
+            <th>Multi-Hop Traps</th>
+            <th>Blunders</th>
+            <th>Noul Brier ↓</th>
+            <th>Avg Passes</th>
+            <th>p50 Latency</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map(
+              (r) => `
+            <tr>
+              <td><strong style="color:${(PROVIDER_CATALOG[r.provider_id] || {}).color || "#e2e8f0"};">${r.label}</strong></td>
+              <td>${r.live ? '<span style="color:#5eead4;">LIVE</span>' : '<span style="color:#fbbf24;">TWIN</span>'}</td>
+              <td><strong>${(r.overall_acc * 100).toFixed(1)}%</strong></td>
+              <td>${(r.onehop_acc * 100).toFixed(1)}%</td>
+              <td>${(r.multihop_acc * 100).toFixed(1)}%</td>
+              <td style="color:${r.blunder_rate > 0.1 ? "#f43f5e" : "#94a3b8"};">${(r.blunder_rate * 100).toFixed(1)}%</td>
+              <td>${Number(r.noul_brier).toFixed(3)}</td>
+              <td>${Number(r.mean_passes || 1).toFixed(2)}</td>
+              <td style="color:${r.p50_latency_ms > 400 ? "#f43f5e" : "#5eead4"};"><strong>${Number(r.p50_latency_ms).toFixed(1)} ms</strong></td>
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+  }
+
+  renderE6Table(FALLBACK_E6_ROWS);
+  fetch("assets/decision_benchmark.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && Array.isArray(data.summaries) && data.summaries.length > 0) {
+        renderE6Table(data.summaries);
+      }
+    })
+    .catch(() => {});
+
+  // ---------------------------------------------------------------------------
   // Boot All Classic Engines & Master 60 FPS / 12 Hz Clock
   // ---------------------------------------------------------------------------
+  resetQuakeMatch(false);
+  runQuakeEloTournament();
+  drawQuakeArena();
   bootRealDoomWasm();
   stepDoomContrastiveAutopilot(true);
   resetTetrisMatch(false);
@@ -2094,6 +3481,8 @@
   renderWikiRaceStatic(false);
 
   let lastTs = performance.now();
+  let quakeAccum = 0;
+  let quakeHudAccum = 0;
   let doomAiAccum = 0;
   let tetAccum = 0;
   let pacAccum = 0;
@@ -2102,7 +3491,19 @@
     const dt = Math.min(50, now - lastTs);
     lastTs = now;
 
-    if (activeTab === "doom") {
+    if (activeTab === "quake") {
+      quakeAccum += dt;
+      while (quakeAccum >= 50) {
+        stepQuakeMatchSim(quakeMatch, true);
+        quakeAccum -= 50;
+      }
+      drawQuakeArena();
+      quakeHudAccum += dt;
+      if (quakeHudAccum >= 180) {
+        renderQuakeTelemetry();
+        quakeHudAccum = 0;
+      }
+    } else if (activeTab === "doom") {
       if (doom.loaded && doom.exports) doom.exports.doom_loop_step();
       doomAiAccum += dt;
       if (doomAiAccum >= 83) {

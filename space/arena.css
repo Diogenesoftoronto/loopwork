@@ -153,14 +153,14 @@ html, body {
 /* Navigation Tabs */
 .arena-tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
   margin: 14px 0 16px;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1200px) {
   .arena-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -642,4 +642,157 @@ canvas {
   margin: 10px 0;
   color: #e2e8f0;
   font-size: 13px;
+}
+
+/* Video Studio Recorder & Preview Drawer */
+.studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 6px;
+  justify-content: flex-end;
+}
+
+.btn.rec-btn {
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  color: #fecdd3;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.btn.rec-btn.recording {
+  background: #e11d48;
+  border-color: #fda4af;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(225, 29, 72, 0.6);
+}
+
+.video-drawer {
+  display: none;
+  background: var(--bg-card);
+  border: 1px solid var(--teal);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+
+.video-drawer.open {
+  display: block;
+}
+
+.video-drawer video {
+  width: 100%;
+  max-width: 860px;
+  border-radius: 8px;
+  border: 1px solid var(--border-bright);
+  background: #050811;
+  display: block;
+  margin-top: 8px;
+}
+
+/* Quake 4-Model Arena Cards & Benchmark Tables */
+.fighter-slots-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 960px) {
+  .fighter-slots-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.fighter-slot-box {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+.fighter-slot-box label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.fighter-slot-box select {
+  width: 100%;
+  background: var(--bg-card);
+  color: var(--ink);
+  border: 1px solid var(--border-bright);
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 11.5px;
+}
+
+.fighter-telemetry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fighter-tcard {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.fighter-tcard-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.fighter-tcard-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  color: var(--muted);
+}
+
+.bench-table-wrap {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.bench-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11.2px;
+}
+
+.bench-table th,
+.bench-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.bench-table th:first-child,
+.bench-table td:first-child,
+.bench-table th:nth-child(2),
+.bench-table td:nth-child(2) {
+  text-align: left;
+}
+
+.bench-table th {
+  color: var(--muted);
+  font-weight: 700;
+  background: rgba(15, 22, 36, 0.7);
 }

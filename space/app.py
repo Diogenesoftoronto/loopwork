@@ -1,8 +1,12 @@
 """Local & HuggingFace Space server for Loopwork Arena (`space/`).
 
 `space/index.html` runs standalone as an instant zero-cold-start HF Static Space (`sdk: static`).
-Running `uv run python space/app.py` (or `uv run loopwork space`) additionally attaches a live
-PyTorch `LoopedTransformer` + `ContrastiveDecisionHead` inference endpoint at `/api/decide`.
+Running `uv run python space/app.py` (or `uv run loopwork space`) additionally attaches:
+  * `/v1/systemone` — drop-in SystemOne decision endpoint (`choice`, `noul`, `score`),
+  * `/api/providers` & `/api/arena/decide` — unified live adapter for SubQ Snap, TypeSafe Jev,
+    Baseten Decision Models (`joey-2b`, `elephant-9b`, `mammoth-27b`, `bison-31b`), CoT LLMs, and
+    Loopwork Elastic Looped CLMs (`k=1..4` & `Auto-k`),
+  * `/api/decide` — direct PyTorch `LoopedTransformer` + `ContrastiveDecisionHead` endpoint.
 """
 
 from __future__ import annotations
@@ -20,6 +24,8 @@ from typing import Any
 
 import torch
 
+from loopwork.arena.combat import run_elo_tournament
+from loopwork.arena.providers import DecisionProviderRegistry, LoopworkSystemOneEngine
 from loopwork.clm.heads import ContrastiveDecisionHead, DualEncoderConfig
 from loopwork.lab.model import LoopedTransformer, LoopedTransformerConfig
 
@@ -135,7 +141,16 @@ class LiveCLMEngine:
         }
 
 
-def make_handler(engine: LiveCLMEngine, static_dir: Path = SPACE_DIR) -> type[BaseHTTPRequestHandler]:
+def make_handler(
+    engine: LiveCLMEngine,
+    static_dir: Path = SPACE_DIR,
+    *,
+    registry: DecisionProviderRegistry | None = None,
+) -> type[BaseHTTPRequestHandler]:
+    arena_reg = registry or DecisionProviderRegistry(
+        loopwork_engine=LoopworkSystemOneEngine(device=str(engine.device), train_steps=80)
+    )
+
     class ArenaHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
             return
@@ -151,14 +166,21 @@ def make_handler(engine: LiveCLMEngine, static_dir: Path = SPACE_DIR) -> type[Ba
         def do_GET(self) -> None:
             path_part = self.path.split("?", 1)[0]
             if path_part == "/api/status":
+                live_providers = [p["id"] for p in arena_reg.status_catalog() if p["live"]]
                 self._send_json(
                     {
                         "ok": True,
                         "device": str(engine.device),
                         "embed_dim": engine.head.cfg.embed_dim,
                         "max_passes": 8,
+                        "systemone": True,
+                        "live_providers": live_providers,
                     }
                 )
+                return
+
+            if path_part == "/api/providers":
+                self._send_json({"ok": True, "providers": arena_reg.status_catalog()})
                 return
 
             rel = "index.html" if path_part in {"", "/"} else path_part.lstrip("/")
@@ -170,6 +192,10 @@ def make_handler(engine: LiveCLMEngine, static_dir: Path = SPACE_DIR) -> type[Ba
             mime, _ = mimetypes.guess_type(str(target))
             if target.suffix == ".wasm":
                 mime = "application/wasm"
+            elif target.suffix == ".webm":
+                mime = "video/webm"
+            elif target.suffix == ".mp4":
+                mime = "video/mp4"
             data = target.read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", mime or "application/octet-stream")
@@ -178,25 +204,75 @@ def make_handler(engine: LiveCLMEngine, static_dir: Path = SPACE_DIR) -> type[Ba
             self.wfile.write(data)
 
         def do_POST(self) -> None:
-            if self.path.split("?", 1)[0] != "/api/decide":
-                self._send_json({"ok": False, "error": "unknown endpoint"}, HTTPStatus.NOT_FOUND)
-                return
+            path_part = self.path.split("?", 1)[0]
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
-            result = engine.decide(
-                str(body.get("state", "")),
-                list(body.get("actions", ["ACTION_A", "ACTION_B"])),
-                passes=int(body.get("passes", 3)),
-            )
-            self._send_json({"ok": True, **result})
+
+            if path_part == "/api/decide":
+                result = engine.decide(
+                    str(body.get("state", "")),
+                    list(body.get("actions", ["ACTION_A", "ACTION_B"])),
+                    passes=int(body.get("passes", 3)),
+                )
+                self._send_json({"ok": True, **result})
+                return
+
+            if path_part == "/v1/systemone":
+                s1 = arena_reg.engine.evaluate_systemone(
+                    str(body.get("state", "")),
+                    dict(body.get("questions", {})),
+                    model=str(body.get("model", "inkling-loopwork-auto")),
+                )
+                self._send_json(s1)
+                return
+
+            if path_part == "/api/arena/decide":
+                pid = str(body.get("provider_id", "loopwork-auto"))
+                raw_crit = body.get("criteria")
+                if isinstance(raw_crit, dict):
+                    criteria = {str(k): (str(v) if v is not None else None) for k, v in raw_crit.items()}
+                else:
+                    acts = [str(x) for x in body.get("actions", ["ACTION_A", "ACTION_B"])]
+                    criteria = {a: a for a in acts}
+                dec = arena_reg.decide(
+                    pid,
+                    str(body.get("state", "")),
+                    instructions=str(body.get("instructions", "Select optimal tactical action.")),
+                    criteria=criteria,
+                    noul_instructions=body.get("noul_instructions"),
+                    score_criteria=body.get("score_criteria"),
+                )
+                self._send_json({"ok": True, **dec.to_dict()})
+                return
+
+            if path_part == "/api/arena/tournament":
+                pids = [
+                    str(x)
+                    for x in body.get(
+                        "providers",
+                        ["loopwork-auto", "baseten-mammoth-27b", "typesafe-jev", "subq-snap"],
+                    )
+                ]
+                n_matches = max(1, min(20, int(body.get("matches", 6))))
+                tourney = run_elo_tournament(arena_reg, pids, n_matches=n_matches, match_duration_s=20.0)
+                self._send_json({"ok": True, **tourney})
+                return
+
+            self._send_json({"ok": False, "error": "unknown endpoint"}, HTTPStatus.NOT_FOUND)
 
     return ArenaHandler
 
 
-def serve_space(host: str = "127.0.0.1", port: int = 7860) -> None:
+def serve_space(
+    host: str = "127.0.0.1",
+    port: int = 7860,
+    *,
+    baseten_key_file: Path | None = None,
+) -> None:
     sync_space_assets()
     engine = LiveCLMEngine()
-    srv = ThreadingHTTPServer((host, port), make_handler(engine, SPACE_DIR))
+    registry = DecisionProviderRegistry(baseten_key_file=baseten_key_file)
+    srv = ThreadingHTTPServer((host, port), make_handler(engine, SPACE_DIR, registry=registry))
     print(f"Loopwork Arena running on http://{host}:{port} (device={engine.device})")
     try:
         srv.serve_forever()
@@ -210,13 +286,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Serve the Loopwork Arena HuggingFace Space locally.")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=7860)
+    ap.add_argument("--baseten-key-file", type=Path, default=None)
     ap.add_argument("--sync-only", action="store_true", help="Copy proposal PDF + SVGs into space/assets and exit.")
     args = ap.parse_args()
     if args.sync_only:
         copied = sync_space_assets()
         print(f"Synced {len(copied)} assets into {SPACE_DIR / 'assets'}")
         return
-    serve_space(host=args.host, port=args.port)
+    serve_space(host=args.host, port=args.port, baseten_key_file=args.baseten_key_file)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
-# Loopwork — *How Many Loops Does a Thought Need?*
+# Loopwork — *Looping, Fast and Slow*
 
-**Turning a Looped Transformer into an Elastic-Speed Decision Engine on White Circle's Halo 1.3.0**
+**Turning a Looped MoE into an Elastic-Speed Decision Engine on White Circle's Halo 1.3.0**
 
 Competition repository for the **White Circle Halo Competition**:
 - **Primary Post-Training Track:** `ft-inkling` (`thinkingmachines/Inkling-2-Mini`, 26.4B looped MoE)
@@ -13,14 +13,15 @@ Competition repository for the **White Circle Halo Competition**:
 - **Plain-English Research Proposal (Typst + PDF):**
   - Source: [`paper/main.typ`](paper/main.typ) & [`paper/template.typ`](paper/template.typ)
   - Compiled PDF: [`paper/proposal.pdf`](paper/proposal.pdf) (regenerate anytime with `just paper`)
-- **Interactive HuggingFace Space — Loopwork Nostalgia Arcade (`space/`):**
-  - Launch locally with live PyTorch `ContrastiveDecisionHead`: `just space` (or `uv run loopwork space --port 7860`)
+- **Interactive HuggingFace Space — Loopwork Nostalgia Arcade & Multi-Model Arena (`space/`):**
+  - Launch locally with live PyTorch `ContrastiveDecisionHead` + `/v1/systemone` adapters (`SubQ Snap`, `TypeSafe Jev`, `Baseten Decision Models`): `just space` (or `uv run loopwork space --port 7860`)
   - Deployable directly as a zero-cold-start HuggingFace Space (`space/README.md`, `space/index.html`, `space/arena.js`, `space/vendor/doom.wasm`, `space/app.py`):
-    1. **Real 1993 DOOM (`linuxdoom-1.10` WASM + Shareware `doom1.wad`)** — Play E1M1 Hangar in your browser or engage the TypeSafe *Jev*-style 12 Hz Looped Contrastive Autopilot reading live WASM RAM (`players[0]`) + sector threat heat with zero generated tokens.
-    2. **1989 TETRIS Versus Battle** — 2-player 7-bag SRS Link-Cable Garbage Duel where continuous gravity runs while `k=1` vs. `k=4` vs. `Elastic Auto-k` (or Human player!) think.
-    3. **1980 Arcade PAC-MAN** — Authentic Blinky / Pinky / Inky / Clyde target-tile personalities testing 1-loop reflexes vs. 4-loop pincer lookahead at intersections.
-    4. **Hyperbullet Chess (`chess.js` FIDE Engine + 5.0s Clocks)** — Every recurrent loop pass burns real milliseconds off a 5-second bullet chess clock.
-    5. **White Circle Search Guardrail + Six Degrees of Wikipedia (`WikiHop`)** — 1-loop fast clearance on clean turns (`-50%` core compute) with automatic 4-loop escalation on indirect prompt injections.
+    1. **4-Model Quake Deathmatch Arena (`DM4: The Bad Place`) + Video Demo Studio** — Pit 4 different decision models (`Loopwork Auto-k`, `Baseten Mammoth-27B / Elephant-9B / Joey-2B`, `TypeSafe Jev`, `SubQ Snap`, `GPT-OSS-120B CoT`, or **Human WASD+Mouse**) against each other simultaneously in a 3D raycasted Quake Arena with Railgun, Rocket Launcher, Lightning Gun, and 3× Quad Damage, plus 1-click `.webm`/`.mp4` broadcast video recording.
+    2. **Real 1993 DOOM (`linuxdoom-1.10` WASM + Shareware `doom1.wad`)** — Play E1M1 Hangar in your browser or engage the TypeSafe *Jev*-style 12 Hz Looped Contrastive Autopilot reading live WASM RAM (`players[0]`) + sector threat heat with zero generated tokens.
+    3. **1989 TETRIS Versus Battle** — 2-player 7-bag SRS Link-Cable Garbage Duel where continuous gravity runs while `k=1` vs. `k=4` vs. `Elastic Auto-k` (or Human player!) think.
+    4. **1980 Arcade PAC-MAN** — Authentic Blinky / Pinky / Inky / Clyde target-tile personalities testing 1-loop reflexes vs. 4-loop pincer lookahead at intersections.
+    5. **Hyperbullet Chess (`chess.js` FIDE Engine + 5.0s Clocks)** — Every recurrent loop pass burns real milliseconds off a 5-second bullet chess clock.
+    6. **White Circle Search Guardrail, Six Degrees of Wikipedia (`WikiHop`) & Live `/v1/systemone` Benchmark.**
 - **Live Experiment & Dead-Fish Dashboard (`src/loopwork/dashboard/`):**
   - `just dash` (`http://127.0.0.1:8765`) — tails `runs/*/metrics.jsonl` and flags any treatment overlapping its negative control's 95% bootstrap CI.
 
@@ -33,6 +34,9 @@ just check          # ruff lint + format check, ty typecheck, pytest suite
 just paper          # regenerate SVG plots from runs/, compile paper/proposal.pdf, sync space/assets
 just space          # serve Loopwork Arena HF Space locally on http://127.0.0.1:7860
 just dash           # serve live training & dead-fish run dashboard on http://127.0.0.1:8765
+uv run loopwork arena providers
+uv run loopwork arena benchmark
+uv run loopwork arena record-video
 uv run loopwork runs
 ```
 
