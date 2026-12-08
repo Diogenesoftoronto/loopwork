@@ -156,5 +156,61 @@ def cloud_e1(
     console.print(f"done: runs/{run_id}")
 
 
+# --- baseten ----------------------------------------------------------------------------------------
+baseten = typer.Typer(no_args_is_help=True, help="Jobs on Baseten Training (Halo image).")
+app.add_typer(baseten, name="baseten")
+
+
+@baseten.command("probe")
+def baseten_probe(gpu: str = "H100", tail: bool = True) -> None:
+    """Launch a minutes-long job that reports GPU, driver and package versions."""
+    from loopwork.backends.baseten import JobSpec, push
+
+    console.print(push(JobSpec(new_run_id("probe"), ("probe",), gpu=gpu), tail=tail))
+
+
+@baseten.command("e1")
+def baseten_e1(
+    passes: str = "1,2,3,4,5,6,8",
+    n: Annotated[int, typer.Option(help="Items per task.")] = 400,
+    tasks: Annotated[str, typer.Option(help="Comma list; empty = all.")] = "",
+    name: str = "e1-loop-sweep",
+    gpu: Annotated[str, typer.Option(help="H100 (80GB) fits Mini for inference; H200 for headroom.")] = "H100",
+    tail: bool = False,
+) -> None:
+    """E1 loop sweep on Baseten. Results land in the job's checkpoint dir; pull with `baseten fetch`."""
+    from loopwork.backends.baseten import GPU_PRICE, JobSpec, push
+    from loopwork.evals.loop_sweep import SweepConfig
+
+    cfg = SweepConfig(passes=tuple(int(x) for x in passes.split(",")), n_per_task=n,
+                      tasks=tuple(t for t in tasks.split(",") if t))  # fmt: skip
+    run_id = new_run_id(name)
+    spec = JobSpec(run_id, ("e1", run_id, cfg.to_json(), f"baseten-{gpu}", str(GPU_PRICE[gpu])), gpu=gpu)
+    console.print(push(spec, tail=tail))
+    console.print(f"launched [bold]{run_id}[/]")
+
+
+@baseten.command("fetch")
+def baseten_fetch(job_id: str, root: Path = RUNS_DIR) -> None:
+    """Download a job's checkpoint files and merge their runs/ into ./runs."""
+    import urllib.request
+
+    from loopwork.backends.baseten import checkpoint_urls
+
+    urls = checkpoint_urls(job_id)
+    files = [f for f in urls.get("checkpoint_artifacts", urls.get("checkpoints", [])) if isinstance(f, dict)]
+    n = 0
+    for f in files:
+        rel, url = f.get("relative_file_name") or f.get("name", ""), f.get("url", "")
+        if not url or "runs/" not in rel:
+            continue
+        dest = root / rel.split("runs/", 1)[1]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(url) as r:
+            dest.write_bytes(r.read())
+        n += 1
+    console.print(f"fetched {n} file(s) into {root}" if n else urls)
+
+
 if __name__ == "__main__":
     app()

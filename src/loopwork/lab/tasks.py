@@ -53,7 +53,7 @@ NUM_OFFSET = 16  # 16..63 -> integers 0..47
 SYM_OFFSET = 64  # 64..95 -> node symbols v0..v31
 KEY_OFFSET = 96  # 96..111 -> keys k0..k15
 VAL_OFFSET = 112  # 112..127 -> values w0..w15
-MOD_P = 29
+MOD_P = 17
 
 STANDARD_TASKS: tuple[str, ...] = ("modadd", "khop4", "parity", "assoc", "pattern")
 ALL_TASKS: tuple[str, ...] = ("modadd", "khop2", "khop4", "khop6", "khop8", "parity", "assoc", "pattern")
@@ -77,12 +77,12 @@ class TaskSpec:
 
 TASK_SPECS: dict[str, TaskSpec] = {
     "modadd": TaskSpec("modadd", NUM_OFFSET, MOD_P, 7),
-    "khop2": TaskSpec("khop2", SYM_OFFSET, 10, 38),
-    "khop4": TaskSpec("khop4", SYM_OFFSET, 10, 38),
-    "khop6": TaskSpec("khop6", SYM_OFFSET, 12, 44),
-    "khop8": TaskSpec("khop8", SYM_OFFSET, 12, 44),
+    "khop2": TaskSpec("khop2", SYM_OFFSET, 8, 16),
+    "khop4": TaskSpec("khop4", SYM_OFFSET, 8, 16),
+    "khop6": TaskSpec("khop6", SYM_OFFSET, 10, 18),
+    "khop8": TaskSpec("khop8", SYM_OFFSET, 10, 18),
     "parity": TaskSpec("parity", NUM_OFFSET, 2, 15),
-    "assoc": TaskSpec("assoc", VAL_OFFSET, 16, 28),
+    "assoc": TaskSpec("assoc", VAL_OFFSET, 16, 20),
     "pattern": TaskSpec("pattern", NUM_OFFSET, MOD_P, 8),
 }
 
@@ -133,50 +133,62 @@ def generate_item(
 
     while True:
         if task == "modadd":
-            # 3-term modular addition (a + b + c) mod 29 (24,389 unique items)
+            # 3-term modular addition (a + b + c) mod 17 (4,913 unique items; 20% strictly held out)
             nums = rng.integers(0, MOD_P, size=3)
             key = bytes(int(x) for x in nums)
-            if (_split_hash_mod(key, 10) == 0) != want_eval:
+            if (_split_hash_mod(key, 5) == 0) != want_eval:
                 continue
             ans = int(nums.sum() % MOD_P)
             prompt = [BOS_ID, task_tok, *(NUM_OFFSET + int(x) for x in nums), EQ_ID]
             target = NUM_OFFSET + ans
 
         elif task.startswith("khop"):
-            hops = int(task[4:])
-            n_nodes = 10 if hops <= 4 else 12
-            perm = rng.permutation(n_nodes)
-            edge_order = rng.permutation(n_nodes)
-            start = int(rng.integers(0, n_nodes))
+            # Single Hamiltonian N-cycle (zero short cycles: guessing start or wrong hop gets 0%!)
+            # Ordered table: [perm(0), ..., perm(N-1)] | H hops start  -> predict perm^hops(start) at start
+            target_hops = int(task[4:])
+            n_nodes = 8 if target_hops <= 4 else 10
+            # On train for >=4 hops, mix 1..target_hops (50% target_hops, 50% shorter hops)
+            # to seed 1-hop pointer lookup; eval ALWAYS evaluates exact target_hops!
+            if not want_eval and target_hops >= 4 and rng.random() < 0.5:
+                hops = int(rng.integers(1, target_hops))
+            else:
+                hops = target_hops
+            cyc = rng.permutation(n_nodes)
+            perm = np.empty(n_nodes, dtype=np.int64)
+            for i in range(n_nodes):
+                perm[cyc[i]] = cyc[(i + 1) % n_nodes]
+            s_idx = int(rng.integers(0, n_nodes))
+            start = int(cyc[s_idx])
+            ans = int(cyc[(s_idx + hops) % n_nodes])
             key = bytes([hops, start]) + bytes(int(x) for x in perm)
             if (_split_hash_mod(key, 10) == 0) != want_eval:
                 continue
-            cur = start
-            for _ in range(hops):
-                cur = int(perm[cur])
-            prompt = [BOS_ID, task_tok]
-            for u in edge_order:
-                u_i = int(u)
-                v_i = int(perm[u_i])
-                prompt.extend((SYM_OFFSET + u_i, ARROW_ID, SYM_OFFSET + v_i))
-            prompt.extend((SEP_ID, HOPS_ID, NUM_OFFSET + hops, QUERY_ID, SYM_OFFSET + start, EQ_ID))
-            target = SYM_OFFSET + cur
+            prompt = [
+                BOS_ID,
+                task_tok,
+                *(SYM_OFFSET + int(perm[u]) for u in range(n_nodes)),
+                SEP_ID,
+                HOPS_ID,
+                NUM_OFFSET + hops,
+                SYM_OFFSET + start,
+            ]
+            target = SYM_OFFSET + ans
 
         elif task == "parity":
-            # Variable-length 5..11 bitstrings (4064 unique items; 25% strictly held out = ~1016 fresh eval items)
-            length = int(rng.integers(5, 12))
+            # Variable-length 3..10 bitstrings; eval strictly on 6..10 bits (40% hash-disjoint -> ~790 fresh items)
+            length = int(rng.integers(6, 11)) if want_eval else int(rng.integers(3, 11))
             bits = rng.integers(0, 2, size=length)
             key = bytes([length]) + bytes(int(b) for b in bits)
-            if (_split_hash_mod(key, 4) == 0) != want_eval:
+            if (_split_hash_mod(key, 5) < 2) != want_eval:
                 continue
             ans = int(bits.sum() % 2)
             prompt = [BOS_ID, task_tok, *(NUM_OFFSET + int(b) for b in bits), EQ_ID]
             target = NUM_OFFSET + ans
 
         elif task == "assoc":
-            # 10 key-value writes over 8 keys (forcing overwrites); query latest write
-            n_writes = 10
-            n_keys = 8
+            # 6 key-value writes over 6 keys (with overwrites); predict latest value directly at query key
+            n_writes = 6
+            n_keys = 6
             n_vals = 16
             keys = rng.integers(0, n_keys, size=n_writes)
             vals = rng.integers(0, n_vals, size=n_writes)
@@ -198,21 +210,23 @@ def generate_item(
             prompt = [BOS_ID, task_tok]
             for k_i, v_i in zip(keys, vals, strict=True):
                 prompt.extend((KEY_OFFSET + int(k_i), VAL_OFFSET + int(v_i)))
-            prompt.extend((SEP_ID, QUERY_ID, KEY_OFFSET + q_key, EQ_ID))
+            prompt.extend((SEP_ID, KEY_OFFSET + q_key))
             target = VAL_OFFSET + latest[q_key]
 
         elif task == "pattern":
+            # Alternating-stride progression mod 17: x1=x0+a, x2=x1+b, x3=x2+a -> predict x4=(x3+b) mod 17
             x0 = int(rng.integers(0, MOD_P))
-            d0 = int(rng.integers(0, MOD_P))
-            delta = int(rng.integers(0, MOD_P))
-            key = bytes([x0, d0, delta])
-            if (_split_hash_mod(key, 10) == 0) != want_eval:
+            step_a = int(rng.integers(0, MOD_P))
+            step_b = int(rng.integers(0, MOD_P))
+            key = bytes([x0, step_a, step_b])
+            if (_split_hash_mod(key, 5) == 0) != want_eval:
                 continue
-            xs = [x0]
-            for t in range(4):
-                xs.append((xs[-1] + d0 + t * delta) % MOD_P)
-            prompt = [BOS_ID, task_tok, *(NUM_OFFSET + x for x in xs[:4]), EQ_ID]
-            target = NUM_OFFSET + xs[4]
+            x1 = (x0 + step_a) % MOD_P
+            x2 = (x1 + step_b) % MOD_P
+            x3 = (x2 + step_a) % MOD_P
+            x4 = (x3 + step_b) % MOD_P
+            prompt = [BOS_ID, task_tok, NUM_OFFSET + x0, NUM_OFFSET + x1, NUM_OFFSET + x2, NUM_OFFSET + x3, EQ_ID]
+            target = NUM_OFFSET + x4
 
         else:
             msg = f"Unknown task: {task}"

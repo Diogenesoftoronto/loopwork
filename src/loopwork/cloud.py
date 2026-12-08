@@ -21,7 +21,6 @@ HALO_TAG = "1.3.0"
 VOLUME_NAME = "halo-runs"
 MOUNT = "/mnt/halo"
 RUNS = f"{MOUNT}/runs"
-MINI_ID = "thinkingmachines/Inkling-2-Mini"
 
 #: $/GPU-hour (Modal list prices; the guide quotes H100 ~3.95, B200 ~6.25).
 GPU_PRICE: dict[str, float] = {"H100": 3.95, "H200": 4.54, "B200": 6.25}

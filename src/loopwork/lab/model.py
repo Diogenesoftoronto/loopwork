@@ -179,7 +179,8 @@ class LoopedTransformer(nn.Module):
 
         self.entry_msg: MessageInjector | None
         if cfg.restart_mode == "prelude_msg" and cfg.n_core > 0:
-            self.entry_msg = MessageInjector(cfg.d_model, init_scale=0.5)
+            self.pre_norm: RMSNorm | None = RMSNorm(cfg.d_model)
+            self.entry_msg = MessageInjector(cfg.d_model, init_scale=1.0)
             self.layer_msgs = nn.ModuleList(
                 [
                     MessageInjector(cfg.d_model, init_scale=0.25 / math.sqrt(max(1, cfg.n_core)))
@@ -189,6 +190,7 @@ class LoopedTransformer(nn.Module):
                 else []
             )
         else:
+            self.pre_norm = None
             self.entry_msg = None
             self.layer_msgs = nn.ModuleList()
 
@@ -213,6 +215,12 @@ class LoopedTransformer(nn.Module):
                 nn.init.normal_(mod.weight, mean=0.0, std=std)
             elif isinstance(mod, nn.Embedding):
                 nn.init.normal_(mod.weight, mean=0.0, std=0.02)
+        # Keep inter-pass entry messages subspace-preserving at init (prevents pass-2 collapse)
+        if self.entry_msg is not None:
+            nn.init.eye_(self.entry_msg.proj.weight)
+        for lm in self.layer_msgs:
+            if isinstance(lm, MessageInjector):
+                nn.init.zeros_(lm.proj.weight)
 
     def freeze_core_weights(self) -> None:
         """Freeze core blocks and inter-pass message projections at random initialization."""
@@ -282,7 +290,7 @@ class LoopedTransformer(nn.Module):
             layer_call_states.append(h.detach())
             layer_call_labels.append(f"pre{i}")
 
-        h_pre = h
+        h_pre = self.pre_norm(h) if self.pre_norm is not None else h
         prev_out: Tensor | None = None
         prev_layer_states: list[Tensor] | None = None
 
@@ -340,7 +348,7 @@ class LoopedTransformer(nn.Module):
         for blk in self.prelude:
             h = blk(h, cos, sin)
 
-        h_pre = h
+        h_pre = self.pre_norm(h) if self.pre_norm is not None else h
         prev_out: Tensor | None = None
         prev_layer_states: list[Tensor] | None = None
 
@@ -390,7 +398,7 @@ class LoopedTransformer(nn.Module):
         for blk in self.prelude:
             h = blk(h, cos, sin)
 
-        h_pre = h
+        h_pre = self.pre_norm(h) if self.pre_norm is not None else h
         prev_out: Tensor | None = None
         prev_layer_states: list[Tensor] | None = None
         out_logits: list[Tensor] = []
