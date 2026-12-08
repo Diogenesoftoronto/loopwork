@@ -10,7 +10,7 @@ Loopwork is our entry in the White Circle Halo competition: a looped mixture-of-
 
 The problem was real. A model trained only at its native 3 loops peaked at 83.4% and crashed to 34.8% when asked to answer at 1 loop. Supervising every pass lifted 1-loop accuracy to 78.4% and held 78.6% at 8 loops, twice the depth seen in training. A short, critic-free 1-GPU Loop-GRPO pass then reached 69.8% on 1-loop 2-hop reasoning, against 19.7% for fixed-k=3 RL.
 
-We test it where decisions are real: Quake III, 1993 DOOM in WASM, Tetris, Pac-Man, bullet chess with a 5-second clock, and four unseen itch.io games. Zero-shot on the neutral-action OOD suite, Auto-k averaged 2.12 passes at 87.5%, 9.15 ms median, against 18.8% for a shuffled-rule control.
+We test it where decisions are real: Quake III, 1993 DOOM in WASM, Tetris, Pac-Man, bullet chess with a 5-second clock, and four unseen itch.io games. Zero-shot on the neutral-action OOD suite, Auto-k scored 75% at 2.6 passes in a clean-checkout rerun (75–94% across machines), against 25% for a shuffled-rule control.
 
 Candor matters. In our live Quake III match, Auto-k finished 2nd. It made 275 decisions at 44.9 ms mean latency; Baseten's Mammoth-27B took the match with 1 frag and 0 deaths at 171 ms. Fast is not the same as winning.
 

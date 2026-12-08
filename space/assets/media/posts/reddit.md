@@ -24,8 +24,8 @@ Details and caveats:
 
 - Pilot E0: 15 multi-seed runs on a local AMD RX 6950 XT, five System-1 tasks (modadd, khop2, parity, assoc, pattern). Shuffled-label control stayed at 15.1% chance across k=1..8.
 - E5: 17 runs, 3 seeds, identical 750-step budget from the same k=3 base. "Concert" = 240 steps elastic distillation then Loop-GRPO.
-- E6 decision arena: 24 scenarios across Quake, DOOM and a guardrail domain. Loopwork Auto-k 95.8% at 1.92 mean passes / 9.45 ms; Baseten Mammoth-27B 100% at 142.7 ms; GPT-OSS-120B CoT 100% at 1028.7 ms.
-- E7 OOD: 16 scenarios, 10 on four unseen MIT itch.io games, neutral action keys. Auto-k 87.5% at 2.12 passes / 9.15 ms; shuffled-rule control 18.8%.
+- E6 decision arena: 24 scenarios across Quake, DOOM and a guardrail domain, correct-option position rotated. Loopwork Auto-k 95.8% at 1.92 mean passes / 4.5 ms p50; Baseten Mammoth-27B 100% at 99 ms; GPT-OSS-120B CoT 62.5% at 1,293 ms. Clean-checkout rerun in a Baseten Sandbox.
+- E7 OOD: 16 scenarios, 10 on four unseen MIT itch.io games, neutral action keys. Auto-k 75% at 2.6 passes in a clean-checkout rerun (75–94% across machines); shuffled-rule control 25%.
 - Live Quake III match: Auto-k placed 2nd (1 frag, 1 death, 44.9 ms mean), Mammoth-27B won (1 frag, 0 deaths, 171 ms). We are reporting it as-is.
 - Not yet proven: that these gains survive at 26.4B with full expert LoRA, and that the auto-k router is better than a fixed k on every task. The proposal lists falsification gates for both.
 

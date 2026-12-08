@@ -20,7 +20,7 @@ One checkpoint, many loops. 78.4% at 1 loop where fixed 3-loop got 34.8%. Also: 
 #AI #MachineLearning #MoE #DeepLearning
 
 **YouTube Shorts:**
-Same model, 1–8 passes. Easy: 1 loop. Hard: loop again. 87.5% zero-shot in unseen games at 2.12 passes.
+Same model, 1–8 passes. Easy: 1 loop. Hard: loop again. 75–94% zero-shot in unseen games at ~2.6 passes.
 #Shorts #AI #MachineLearning #MoE
 
 ## Suggested cover frame

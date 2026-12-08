@@ -16,7 +16,7 @@ Loopwork: a looped MoE that chooses how many passes to spend per decision. Easy 
 
 **4/** Then a cheap, critic-free 1-GPU Loop-GRPO pass on top: 69.8% on 1-loop 2-hop reasoning vs 19.7% for fixed-k=3 RL and 63.3% for cold-start RL. It also curbs forgetting.
 
-**5/** Zero-shot on 4 unseen itch.io games plus DOOM/Quake, with zero game training: Auto-k scored 87.5% at 2.12 passes on average, 9.15 ms median. A shuffled-rule control scored 18.8%.
+**5/** Zero-shot on 4 unseen itch.io games plus DOOM/Quake, with zero game training: Auto-k scored 75% at 2.6 passes on average in a clean-checkout rerun (75–94% across machines). A shuffled-rule control scored 25%.
 
 **6/** What it is not: a finished product. In our live Quake III match Auto-k placed 2nd: 1 frag, 1 death, 275 decisions at 44.9 ms mean. Mammoth-27B won with 1 frag, 0 deaths at 171 ms. Fast decisions, not a win.
 

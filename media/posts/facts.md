@@ -40,27 +40,29 @@ Brand: **Not Organic** (`notorganic`). Project: **Loopwork — Looping, Fast and
 |---|---|---|
 | Entropy-Gated Loop-Speculative SMC vs. vanilla FwS MCMC | 5.28× faster; 1.57 s vs 8.31 s per trace | `paper/main.typ` highlight & §Stage 1 |
 
-## Decision arena (E6, 24 scenarios)
+## Decision arena (E6, 24 scenarios, gold option position rotated)
 
 | Claim | Value | Source |
 |---|---|---|
-| Loopwork Elastic Auto-k | 95.83% acc, 1.92 mean passes, 9.45 ms mean latency | `space/assets/decision_benchmark.json` |
-| Loopwork Fixed k=3 | 95.83% acc, 7.44 ms mean latency | `space/assets/decision_benchmark.json` |
-| Baseten Mammoth-27B | 100% acc, 142.71 ms mean latency | `space/assets/decision_benchmark.json` |
-| Baseten Joey-2B | 91.67% acc, 105.59 ms mean latency | `space/assets/decision_benchmark.json` |
-| GPT-OSS-120B CoT | 100% acc, 1028.68 ms mean latency | `space/assets/decision_benchmark.json` |
+| Loopwork Elastic Auto-k | 95.83% acc, 1.92 mean passes, 4.5 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
+| Loopwork Fixed k=3 | 95.83% acc, 3.2 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
+| Baseten Mammoth-27B | 100% acc, 99.2 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
+| Baseten Joey-2B | 91.67% acc, 77.5 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
+| GPT-OSS-120B CoT | 62.5% acc, 1292.6 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
+| Cloudflare Clef | 100% acc, 193.2 ms p50 | `space/assets/decision_benchmark.json` (clean-checkout rerun on a second machine) |
+| SubQ Snap | 100% acc, 89.8 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
 
 ## Out-of-distribution games (E7, 16 scenarios, zero game training)
 
 | Claim | Value | Source |
 |---|---|---|
-| Loopwork Auto-k | 87.5% overall, 2.12 mean passes, 9.15 ms p50 | `space/assets/ood_itch_benchmark.json`; `runs/20261208-1509-e7-ood-doom-quake-itchio/ood_details.json` |
-| Shuffled-rule dead-fish control | 18.75% overall, 4 passes | `space/assets/ood_itch_benchmark.json`; `runs/20261208-1509-...` |
-| Baseten Bison-31B | 93.75% overall | `space/assets/ood_itch_benchmark.json` |
-| Baseten Mammoth-27B | 87.5% overall | `space/assets/ood_itch_benchmark.json` |
-| Baseten Joey-2B | 43.75% overall, 25% trap capture | `space/assets/ood_itch_benchmark.json` |
-| GPT-OSS-120B CoT | 50% overall, 1560.28 ms p50 | `space/assets/ood_itch_benchmark.json` |
-| CoT vs. 12 Hz DOOM budget | ~19× over an 83 ms budget | `paper/main.typ` §OOD |
+| Loopwork Auto-k | 75% overall, 2.62 mean passes (clean-checkout rerun, CPU); 75–93.8% across machines | `space/assets/ood_itch_benchmark.json`; `runs/20261208-2223-e7-ood-doom-quake-itchio`; `media/posts/facts.md` note below |
+| Shuffled-rule dead-fish control | 25% overall (18.8–25% across machines) | `space/assets/ood_itch_benchmark.json`; `runs/20261208-2223-e7-ood-doom-quake-itchio` |
+| Baseten Bison-31B | 87.5% overall, 12.5% trap capture | `space/assets/ood_itch_benchmark.json`; `runs/20261208-2223-e7-ood-doom-quake-itchio` |
+| Baseten Mammoth-27B | 87.5% overall, 6.25% trap capture | `space/assets/ood_itch_benchmark.json`; `runs/20261208-2223-e7-ood-doom-quake-itchio` |
+| Baseten Joey-2B | 43.75% overall, 25% trap capture | `space/assets/ood_itch_benchmark.json`; `runs/20261208-2223-e7-ood-doom-quake-itchio` |
+| GPT-OSS-120B CoT | 43.75% overall, 1188 ms p50 | `space/assets/ood_itch_benchmark.json`; `runs/20261208-2223-e7-ood-doom-quake-itchio` |
+| CoT vs. 12 Hz DOOM budget | ~14× over an 83 ms budget | `paper/main.typ` §OOD |
 | Test games | UNDERRUN, MAGNET BLOCKS, POCKET DIMENSIONS RL, CARD Q (all MIT) | `space/assets/ood_itch_benchmark.json` |
 
 ## Live Quake III Arena match (ioquake3 1.36)
@@ -84,6 +86,6 @@ Brand: **Not Organic** (`notorganic`). Project: **Loopwork — Looping, Fast and
 
 ## Could not fully reconcile
 
-- Until commit 3a9997e the E7 zero-shot judge trained for 1,500 steps on a GPU but only 700 (at half the batch) on CPU, so CPU-only reruns scored 31–44%. With the fixed 1,500-step budget, CPU gives 93.8% (Auto-k, 1.38 passes, control 25.0%) and GPU 87.5% (2.12 passes, control 18.8%). The 87.5% in the posts is the GPU number.
+- Until commit 3a9997e the E7 zero-shot judge trained for 1,500 steps on a GPU but only 700 (at half the batch) on CPU, so CPU-only reruns scored 31–44%. With the fixed 1,500-step budget, CPU gives 93.8% (Auto-k, 1.38 passes, control 25.0%) and GPU 87.5% (2.12 passes, control 18.8%).
 - An earlier E7 run `runs/202608-1458-e7-ood-doom-quake-itchio` reports the Loopwork models at 43.75% (equal to control). The published asset `space/assets/ood_itch_benchmark.json` and the later run `...-1509-...` report 87.5% and are what the paper cites. Posts use the published 1509 numbers.
 - The `README.md` Space copy names `DM4: The Bad Place`, while `build/q3_live_run/match_summary.json` records `q3dm17`. Posts say only "Quake III Arena" and cite the match file for numbers.

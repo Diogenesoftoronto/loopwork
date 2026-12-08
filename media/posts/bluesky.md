@@ -6,7 +6,7 @@ Limit: 300 characters per post. Thread of 3.
 
 **1/** Loopwork: a looped MoE that picks how many passes to spend per decision. Easy: 1 loop, half the core compute. Hard: loop again. Pilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop. Elastic training held 78.4%.
 
-**2/** Zero-shot on unseen itch.io games plus DOOM/Quake, no game training: Auto-k scored 87.5% at 2.12 passes on average, 9.15 ms median. Shuffled-rule control: 18.8%.
+**2/** Zero-shot on unseen itch.io games plus DOOM/Quake, no game training: Auto-k scored 75% at 2.6 passes on average in a clean-checkout rerun (75–94% across machines). Shuffled-rule control: 25%.
 
 **3/** Not a sweep. In a live Quake III match Auto-k placed 2nd (1 frag, 1 death, 44.9 ms). Mammoth-27B won at 171 ms. Fast decisions, honest result. Paper and demo: https://research.notorganic.info/loopwork
 

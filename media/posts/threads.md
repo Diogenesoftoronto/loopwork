@@ -4,7 +4,7 @@ Limit: 500 characters (single post; a short two-post chain is allowed).
 
 ## Post
 
-Most models think harder by writing more tokens. Loopwork thinks harder by looping its middle layers more times: one checkpoint, 1–8 passes, half the core compute at 1 loop. Pilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop; elastic training held 78.4%. Zero-shot on unseen itch.io games and DOOM/Quake: 87.5% at 2.12 average passes, 9.15 ms median. In a live Quake III match we placed 2nd, not 1st. Honest result, fast decisions.
+Most models think harder by writing more tokens. Loopwork thinks harder by looping its middle layers more times: one checkpoint, 1–8 passes, half the core compute at 1 loop. Pilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop; elastic training held 78.4%. Zero-shot on unseen itch.io games and DOOM/Quake: 75% at 2.6 average passes in a clean rerun (75–94% across machines). In a live Quake III match we placed 2nd, not 1st. Honest result, fast decisions.
 
 ## Media
 

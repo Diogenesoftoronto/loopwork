@@ -20,7 +20,7 @@
       "trap_capture_rate": 0.25,
       "noul_acc": 0.8125,
       "mean_passes": 1.0,
-      "p50_latency_ms": 77.72
+      "p50_latency_ms": 74.2
     },
     {
       "provider_id": "baseten-elephant-9b",
@@ -34,7 +34,7 @@
       "trap_capture_rate": 0.0625,
       "noul_acc": 0.75,
       "mean_passes": 1.0,
-      "p50_latency_ms": 82.31
+      "p50_latency_ms": 82.02
     },
     {
       "provider_id": "baseten-mammoth-27b",
@@ -48,7 +48,7 @@
       "trap_capture_rate": 0.0625,
       "noul_acc": 0.875,
       "mean_passes": 1.0,
-      "p50_latency_ms": 100.22
+      "p50_latency_ms": 99.98
     },
     {
       "provider_id": "baseten-bison-31b",
@@ -62,7 +62,7 @@
       "trap_capture_rate": 0.125,
       "noul_acc": 0.8125,
       "mean_passes": 1.0,
-      "p50_latency_ms": 84.17
+      "p50_latency_ms": 88.56
     },
     {
       "provider_id": "baseten-groundhog-26b",
@@ -76,21 +76,21 @@
       "trap_capture_rate": 0.0625,
       "noul_acc": 0.75,
       "mean_passes": 1.0,
-      "p50_latency_ms": 89.41
+      "p50_latency_ms": 83.77
     },
     {
       "provider_id": "baseten-cot-120b",
       "label": "GPT-OSS-120B CoT (/v1/chat/completions)",
       "live": true,
-      "overall_acc": 0.5,
-      "ci_lo": 0.25,
-      "ci_hi": 0.75,
-      "doom_quake_ood_acc": 0.3333,
-      "itchio_novel_acc": 0.6,
-      "trap_capture_rate": 0.3125,
+      "overall_acc": 0.4375,
+      "ci_lo": 0.1875,
+      "ci_hi": 0.6875,
+      "doom_quake_ood_acc": 0.0,
+      "itchio_novel_acc": 0.7,
+      "trap_capture_rate": 0.375,
       "noul_acc": 0.4375,
       "mean_passes": 1.0,
-      "p50_latency_ms": 1592.38
+      "p50_latency_ms": 1187.89
     },
     {
       "provider_id": "subq-snap",
@@ -104,7 +104,7 @@
       "trap_capture_rate": 0.0,
       "noul_acc": 0.875,
       "mean_passes": 1.0,
-      "p50_latency_ms": 97.35
+      "p50_latency_ms": 95.53
     },
     {
       "provider_id": "clm-8b",
@@ -152,81 +152,81 @@
       "provider_id": "loopwork-zs-k1",
       "label": "Loopwork Zero-Shot k=1 (1-Loop)",
       "live": true,
-      "overall_acc": 0.1875,
-      "ci_lo": 0.0,
-      "ci_hi": 0.375,
-      "doom_quake_ood_acc": 0.0,
-      "itchio_novel_acc": 0.3,
-      "trap_capture_rate": 0.3125,
-      "noul_acc": 0.1875,
+      "overall_acc": 0.75,
+      "ci_lo": 0.5625,
+      "ci_hi": 0.9375,
+      "doom_quake_ood_acc": 0.6667,
+      "itchio_novel_acc": 0.8,
+      "trap_capture_rate": 0.0,
+      "noul_acc": 0.75,
       "mean_passes": 1.0,
-      "p50_latency_ms": 1.13
+      "p50_latency_ms": 1.09
     },
     {
       "provider_id": "loopwork-zs-k2",
       "label": "Loopwork Zero-Shot k=2 (2-Loop)",
       "live": true,
-      "overall_acc": 0.25,
-      "ci_lo": 0.0625,
-      "ci_hi": 0.4391,
-      "doom_quake_ood_acc": 0.0,
-      "itchio_novel_acc": 0.4,
-      "trap_capture_rate": 0.25,
-      "noul_acc": 0.25,
+      "overall_acc": 0.75,
+      "ci_lo": 0.5,
+      "ci_hi": 0.9375,
+      "doom_quake_ood_acc": 0.8333,
+      "itchio_novel_acc": 0.7,
+      "trap_capture_rate": 0.0,
+      "noul_acc": 0.75,
       "mean_passes": 2.0,
-      "p50_latency_ms": 1.69
+      "p50_latency_ms": 1.67
     },
     {
       "provider_id": "loopwork-zs-k3",
       "label": "Loopwork Zero-Shot k=3 (3-Loop)",
       "live": true,
-      "overall_acc": 0.3125,
-      "ci_lo": 0.125,
-      "ci_hi": 0.5625,
-      "doom_quake_ood_acc": 0.1667,
-      "itchio_novel_acc": 0.4,
-      "trap_capture_rate": 0.1875,
-      "noul_acc": 0.3125,
+      "overall_acc": 0.75,
+      "ci_lo": 0.5,
+      "ci_hi": 0.9375,
+      "doom_quake_ood_acc": 0.8333,
+      "itchio_novel_acc": 0.7,
+      "trap_capture_rate": 0.0,
+      "noul_acc": 0.75,
       "mean_passes": 3.0,
-      "p50_latency_ms": 2.26
+      "p50_latency_ms": 2.18
     },
     {
       "provider_id": "loopwork-zs-k4",
       "label": "Loopwork Zero-Shot k=4 (4-Loop)",
       "live": true,
-      "overall_acc": 0.3125,
-      "ci_lo": 0.125,
-      "ci_hi": 0.5625,
-      "doom_quake_ood_acc": 0.1667,
-      "itchio_novel_acc": 0.4,
-      "trap_capture_rate": 0.1875,
-      "noul_acc": 0.3125,
+      "overall_acc": 0.75,
+      "ci_lo": 0.5,
+      "ci_hi": 0.9375,
+      "doom_quake_ood_acc": 0.8333,
+      "itchio_novel_acc": 0.7,
+      "trap_capture_rate": 0.0,
+      "noul_acc": 0.75,
       "mean_passes": 4.0,
-      "p50_latency_ms": 2.85
+      "p50_latency_ms": 2.75
     },
     {
       "provider_id": "loopwork-zs-auto",
       "label": "Loopwork Zero-Shot Elastic Auto-k",
       "live": true,
-      "overall_acc": 0.3125,
-      "ci_lo": 0.125,
-      "ci_hi": 0.5625,
-      "doom_quake_ood_acc": 0.1667,
-      "itchio_novel_acc": 0.4,
-      "trap_capture_rate": 0.1875,
-      "noul_acc": 0.3125,
-      "mean_passes": 4.0,
-      "p50_latency_ms": 7.82
+      "overall_acc": 0.75,
+      "ci_lo": 0.5,
+      "ci_hi": 0.9375,
+      "doom_quake_ood_acc": 0.8333,
+      "itchio_novel_acc": 0.7,
+      "trap_capture_rate": 0.0,
+      "noul_acc": 0.75,
+      "mean_passes": 2.62,
+      "p50_latency_ms": 6.18
     },
     {
       "provider_id": "control:shuffled-deadfish",
       "label": "Dead-Fish Control (Shuffled Symbolic Rules k=4)",
       "live": true,
-      "overall_acc": 0.4375,
-      "ci_lo": 0.1875,
-      "ci_hi": 0.6875,
-      "doom_quake_ood_acc": 0.6667,
-      "itchio_novel_acc": 0.3,
+      "overall_acc": 0.25,
+      "ci_lo": 0.0625,
+      "ci_hi": 0.4391,
+      "doom_quake_ood_acc": 0.5,
+      "itchio_novel_acc": 0.1,
       "trap_capture_rate": 0.3125,
       "noul_acc": 0.0,
       "mean_passes": 4.0,

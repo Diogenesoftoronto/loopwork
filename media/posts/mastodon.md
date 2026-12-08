@@ -8,7 +8,7 @@ Most models think harder by writing more tokens. Loopwork thinks harder by loopi
 
 Pilot: a fixed 3-loop model fell from 83.4% to 34.8% at 1 loop. Elastic training held 78.4% at 1 loop and 78.6% at 8.
 
-Zero-shot on unseen itch.io games and DOOM/Quake: 87.5% at 2.12 average passes, 9.15 ms median. In a live Quake III match we placed 2nd, not 1st.
+Zero-shot on unseen itch.io games and DOOM/Quake: 75% at 2.6 average passes in a clean rerun (75–94% across machines). In a live Quake III match we placed 2nd, not 1st.
 
 #LoopedTransformers #MoE #MachineLearning #HaloAI
 

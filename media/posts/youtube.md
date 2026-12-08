@@ -8,7 +8,7 @@
 
 A looped mixture-of-experts can already run its middle layers more than once. We post-train it so one checkpoint chooses how many passes to spend per decision: fast when the task is easy, slow when it is hard. At one loop that is 24 layer calls per token instead of 48, half the core compute.
 
-In our pilot, a model trained only at 3 loops fell from 83.4% to 34.8% at 1 loop. Training every pass kept 78.4% at 1 loop and 78.6% at 8. In real games (Quake III, 1993 DOOM, four unseen itch.io games, Tetris, Pac-Man, 5-second bullet chess) elastic Auto-k averaged 2.12 passes at 87.5% zero-shot. In a live Quake III match we placed 2nd, not 1st. We say so.
+In our pilot, a model trained only at 3 loops fell from 83.4% to 34.8% at 1 loop. Training every pass kept 78.4% at 1 loop and 78.6% at 8. In real games (Quake III, 1993 DOOM, four unseen itch.io games, Tetris, Pac-Man, 5-second bullet chess) elastic Auto-k scored 75–94% zero-shot at about 2.6 passes. In a live Quake III match we placed 2nd, not 1st. We say so.
 
 Chapters
 0:00 Four models, one live Quake III match
@@ -30,6 +30,6 @@ Hugging Face Space: https://huggingface.co/spaces/diogenesoftoronto/loopwork
 
 **Description:**
 
-Same checkpoint, 1 to 8 passes. Easy decision: 1 loop, half the compute. Hard decision: loop again. Pilot: 78.4% at 1 loop vs 34.8% for a fixed 3-loop model. Zero-shot in unseen games: 87.5% at 2.12 passes. Live Quake III match: 2nd place, fastest decisions. #shorts
+Same checkpoint, 1 to 8 passes. Easy decision: 1 loop, half the compute. Hard decision: loop again. Pilot: 78.4% at 1 loop vs 34.8% for a fixed 3-loop model. Zero-shot in unseen games: 75–94% at ~2.6 passes. Live Quake III match: 2nd place, fastest decisions. #shorts
 
 **Tags:** shorts, looped transformer, mixture of experts, adaptive compute, AI research

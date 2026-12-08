@@ -4,7 +4,7 @@
 
 One checkpoint, many loop counts. Loopwork is a looped mixture-of-experts that chooses how many passes to spend per decision: one loop when the call is easy (half the core compute), more when it is hard.
 
-In our pilot, a fixed 3-loop model fell from 83.4% to 34.8% at one loop. Elastic training held 78.4% at one loop and 78.6% at eight. Zero-shot in four unseen itch.io games and DOOM/Quake: 87.5% at 2.12 average passes, 9.15 ms median.
+In our pilot, a fixed 3-loop model fell from 83.4% to 34.8% at one loop. Elastic training held 78.4% at one loop and 78.6% at eight. Zero-shot in four unseen itch.io games and DOOM/Quake: 75% at 2.6 average passes in a clean rerun (75–94% across machines).
 
 And the honest part: in a live Quake III match we placed 2nd, not 1st. Fast decisions, not a win. Paper and playable arena in bio.
 
@@ -32,7 +32,7 @@ Line: Elastic training: 78.4% at 1 loop, 78.6% at 8.
 
 **Slide 5**
 Headline: **Games, not just benchmarks**
-Line: 87.5% zero-shot at 2.12 passes. Quake match: 2nd, not 1st.
+Line: 75–94% zero-shot at ~2.6 passes. Quake match: 2nd, not 1st.
 
 ## Notes
 
