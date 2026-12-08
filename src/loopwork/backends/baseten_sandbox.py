@@ -109,6 +109,7 @@ def sandbox_reproduce(
             name="reproduce",
             env=env,
             keep_alive=True,
+            timeout=timeout,  # with keep_alive the SDK otherwise kills the process after 600 s
             wait_for_completion=False,
         )
         info = box.process.wait(identifier="reproduce", timeout=timeout)
