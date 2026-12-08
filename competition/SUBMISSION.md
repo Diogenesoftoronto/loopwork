@@ -37,8 +37,8 @@ benchmarks (E6/E7) need API credentials and run separately: `uv run loopwork rep
 
 ## What it builds on
 
-Halo 1.3.0 (White Circle). Third-party models used for comparison only: Baseten Model APIs, Cloudflare Clef
-and Clef-flash, Contrastive-LM/CLM-v0.1-8B on Qwen/Qwen3-8B.
+Halo 1.3.0 (White Circle). Third-party models used for comparison only: Baseten Model APIs and
+Contrastive-LM/CLM-v0.1-8B on Qwen/Qwen3-8B.
 
 ## Limits
 
@@ -46,8 +46,8 @@ and Clef-flash, Contrastive-LM/CLM-v0.1-8B on Qwen/Qwen3-8B.
 
 ## Open items before final_review: true
 
-- Train the Inkling-2-Mini elastic LoRA on Modal (needs a card on file for GPUs), publish the adapter, and
-  fill finetune.* and result.*.
+- Run `loopwork modal clm-inkling` (CLM head on frozen Inkling-2-Mini vs bare Inkling; needs a Modal GPU,
+  i.e. a card on file), publish the heads, and fill finetune.* and result.*.
 - Publish the X post (finetune.post) and the scrubbed trajectories.
 
 ## Acknowledgment

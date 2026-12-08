@@ -121,34 +121,6 @@
       "p50_latency_ms": 2467.5
     },
     {
-      "provider_id": "cloudflare-clef",
-      "label": "Cloudflare Clef 27B (Workers AI)",
-      "live": true,
-      "overall_acc": 0.6875,
-      "ci_lo": 0.4375,
-      "ci_hi": 0.9375,
-      "doom_quake_ood_acc": 0.6667,
-      "itchio_novel_acc": 0.7,
-      "trap_capture_rate": 0.125,
-      "noul_acc": 0.8125,
-      "mean_passes": 1.0,
-      "p50_latency_ms": 241.2
-    },
-    {
-      "provider_id": "cloudflare-clef-flash",
-      "label": "Cloudflare Clef-flash 9B (Workers AI)",
-      "live": true,
-      "overall_acc": 0.6875,
-      "ci_lo": 0.4375,
-      "ci_hi": 0.875,
-      "doom_quake_ood_acc": 0.6667,
-      "itchio_novel_acc": 0.7,
-      "trap_capture_rate": 0.125,
-      "noul_acc": 0.9375,
-      "mean_passes": 1.0,
-      "p50_latency_ms": 201.09
-    },
-    {
       "provider_id": "loopwork-zs-k1",
       "label": "Loopwork Zero-Shot k=1 (1-Loop)",
       "live": true,

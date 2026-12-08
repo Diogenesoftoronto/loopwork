@@ -85,8 +85,7 @@ python experiments/loopwork/scripts/halo_rerun.py --full   # paper scale (~1.25 
 | `figures` | SVG figures, `paper/proposal.pdf`, Space assets — rebuilt only from `runs/` | any CPU machine |
 
 Providers in e6/e7 run live only when their credentials are set, and are otherwise skipped (never
-simulated): `BASETEN_API_KEY` (Baseten Model APIs), `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`
-(Clef / Clef-flash on Workers AI), `CLM_BASE_URL` (+ `CLM_API_KEY`) for CLM-8B served by stock vLLM +
+simulated): `BASETEN_API_KEY` (Baseten Model APIs), `CLM_BASE_URL` (+ `CLM_API_KEY`) for CLM-8B served by stock vLLM +
 `clm-serve` (`uv run modal deploy src/loopwork/clm8b_serve.py`), `TYPESAFE_API_KEY`, `SUBQ_API_KEY`.
 Modal needs a payment method on file before it runs any GPU, even when credits pay for it.
 
@@ -99,12 +98,11 @@ Modal needs a payment method on file before it runs any GPU, even when credits p
 | Modal | GPU stages of `loopwork reproduce --on modal` (1× H100) and the CLM-8B vLLM server — wired up, not yet run: the workspace needs a card on file for GPUs |
 | Baseten Model APIs | Hosted decision models in E6/E7 (`joey-2b`, `elephant-9b`, `mammoth-27b`, `bison-31b`, `groundhog-26b`, `gpt-oss-120b`) |
 | Baseten Sandboxes | Clean-checkout reproduction of E6/E7 on a machine we don't control |
-| Cloudflare Workers AI | Clef and Clef-flash decision models in E6/E7 |
 | Hugging Face | The public Space (writeup + demos) |
 | Railway | research.notorganic.info (code browser, dashboard snapshot) |
 
 Third-party models: Qwen/Qwen3-8B (Apache-2.0) + Contrastive-LM/CLM-v0.1-8B head (Apache-2.0, `contrastive-lm==0.1.0`),
-Cloudflare Clef / Clef-flash (Apache-2.0, via Workers AI), Baseten decision models (via Model APIs).
+Baseten decision models (via Model APIs).
 
 ## Competition GitHub Workflow (Private Now → Public Before Cutoff)
 

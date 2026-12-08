@@ -21,7 +21,7 @@ description: >-
   self-distillation for Inkling-2-Mini on Halo (experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml,
   experiments/loopwork/src/loopwork/elastic/halo_patch.py), a projection sampler that spends extra loops only
   where they change the answer (E3), and GRPO vs elastic self-distillation on small looped models (E5). A
-  /v1/systemone decision benchmark compares it with Baseten Model APIs, Cloudflare Clef and CLM-8B.
+  /v1/systemone decision benchmark compares it with Baseten Model APIs and CLM-8B.
 base_commit: ""
 
 # 2. How we run it

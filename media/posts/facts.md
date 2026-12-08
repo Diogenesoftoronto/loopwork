@@ -49,7 +49,6 @@ Brand: **Not Organic** (`notorganic`). Project: **Loopwork — Looping, Fast and
 | Baseten Mammoth-27B | 100% acc, 99.2 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
 | Baseten Joey-2B | 91.67% acc, 77.5 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
 | GPT-OSS-120B CoT | 62.5% acc, 1292.6 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
-| Cloudflare Clef | 100% acc, 193.2 ms p50 | `space/assets/decision_benchmark.json` (clean-checkout rerun on a second machine) |
 | SubQ Snap | 100% acc, 89.8 ms p50 | `space/assets/decision_benchmark.json` (Baseten Sandbox clean-checkout rerun) |
 
 ## Out-of-distribution games (E7, 16 scenarios, zero game training)

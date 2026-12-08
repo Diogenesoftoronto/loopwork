@@ -12,7 +12,7 @@ Stages, in order:
 The GPU stages (e0, e3, e5) are plain PyTorch with no vendor-specific code: they run on whatever
 `torch` finds locally (NVIDIA CUDA, AMD ROCm, or CPU), or `--on modal` ships them as one Modal job
 on an NVIDIA H100 inside White Circle's Halo 1.3.0 image, the image the competition reruns in.
-e6/e7 only call HTTP APIs (Baseten Model APIs, Cloudflare Workers AI, a CLM-8B server) plus a
+e6/e7 only call HTTP APIs (Baseten Model APIs, optionally a CLM-8B server) plus a
 CPU-sized Loopwork model, so they run on the calling machine, e.g. a Baseten Sandbox.
 """
 
@@ -38,8 +38,6 @@ BENCH_PROVIDERS = (
     "baseten-groundhog-26b",
     "baseten-cot-120b",
     "clm-8b",
-    "cloudflare-clef",
-    "cloudflare-clef-flash",
     "typesafe-jev",
     "subq-snap",
 )

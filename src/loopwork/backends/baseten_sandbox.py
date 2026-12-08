@@ -4,8 +4,8 @@
 syncs the CPU torch build with the committed lockfile, runs `loopwork reproduce` for the chosen
 stages, then copies back `runs/` and the Space benchmark JSON and deletes the sandbox.
 
-Sandboxes are CPU-only, which suits the API stages (e6/e7 call Baseten Model APIs, Cloudflare
-Workers AI and a CLM-8B server; the Loopwork model is CPU-sized) and a `--quick` smoke of e0/e3/e5.
+Sandboxes are CPU-only, which suits the API stages (e6/e7 call Baseten Model APIs and, if configured, a CLM-8B server; the Loopwork model is
+CPU-sized) and a `--quick` smoke of e0/e3/e5.
 Full-scale GPU stages belong on Modal (`loopwork reproduce --on modal`).
 
 Provider credentials are read from this machine's environment and passed to the sandbox process
@@ -27,8 +27,6 @@ REPO_URL = "https://github.com/Diogenesoftoronto/loopwork.git"
 #: Environment variables forwarded to the sandbox when set locally (names only are ever logged).
 FORWARD_ENV = (
     "BASETEN_API_KEY",
-    "CLOUDFLARE_API_TOKEN",
-    "CLOUDFLARE_ACCOUNT_ID",
     "CLM_BASE_URL",
     "CLM_API_KEY",
     "TYPESAFE_API_KEY",
