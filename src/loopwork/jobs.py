@@ -112,7 +112,7 @@ def halo_ep4_train(trainer_kind: str, config_yaml_text: str, extra_args: tuple[s
 
     cfg_path = Path("/tmp/loopwork_ep4_config.yaml")
     cfg_path.write_text(config_yaml_text)
-    ep = ["--expert_parallel_size", "4"]
+    ep = ["--expert_parallel_size=4"]
     if trainer_kind == "elastic-sft":
         launcher = ["torchrun", "--nproc_per_node", "4", "-m", "loopwork.elastic.launch"]
         cmd = [*launcher, str(cfg_path), *ep, *extra_args]

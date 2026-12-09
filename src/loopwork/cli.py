@@ -182,18 +182,20 @@ def cloud_ep4(
     trainer: Annotated[
         str, typer.Option(help="sft, grpo/offline, or elastic-sft (Loopwork trainer in Halo's SFT script).")
     ] = "sft",
+    max_steps: Annotated[int | None, typer.Option(help="Optional --max_steps override for Halo SFT.")] = None,
     detach: Annotated[bool, typer.Option()] = False,
 ) -> None:
     """Launch a 4x H100 (EP4) multi-GPU Halo training job on Modal."""
     from loopwork.jobs import gpu_app, halo_ep4_train
 
     yaml_txt = config.read_text()
+    extra = (f"--max_steps={max_steps}",) if max_steps is not None else ()
     with gpu_app.run(detach=detach):
         if detach:
-            call = halo_ep4_train.spawn(trainer, yaml_txt)
+            call = halo_ep4_train.spawn(trainer, yaml_txt, extra)
             console.print(f"spawned 4xH100 EP4 ({call.object_id}); follow with `loopwork sync --watch`")
             return
-        halo_ep4_train.remote(trainer, yaml_txt)
+        halo_ep4_train.remote(trainer, yaml_txt, extra)
 
 
 # --- baseten ----------------------------------------------------------------------------------------

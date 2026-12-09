@@ -1,0 +1,1 @@
+{"dir_name":"20261209-1424-e0-ablate-preludemsg-khop2-s42","name":"interpass_kl","data":{"name":"interpass_kl","x_label":"pass_transition","y_label":"task","x":["k1->k2","k2->k3","k3->k4","k4->k5","k5->k6","k6->k7","k7->k8"],"y":["khop2"],"z":[[1.1208,0.01885,0.01495,0.016,0.02395,0.02319,0.02817]],"value_label":"KL(pass_k || pass_{k-1}) nats"}}

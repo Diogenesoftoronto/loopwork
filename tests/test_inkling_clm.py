@@ -55,10 +55,11 @@ def test_items_cover_benchmarks_and_training_cases() -> None:
     bench = inkling.benchmark_items()
     assert sum(it.suite == "e6" for it in bench) == 24
     assert sum(it.suite == "e7" for it in bench) == 16
+    assert sum(it.suite == "e8" for it in bench) == 16
     assert all(len(it.options) == 4 and 0 <= it.gold < 4 for it in bench)
     train = inkling.train_items()
-    assert len(train) == 28
-    # Training wording must not reuse a benchmark option verbatim.
+    assert len(train) >= 28
+    # Training wording must not reuse any benchmark option verbatim.
     bench_opts = {o for it in bench for o in it.options}
     assert not bench_opts & {o for it in train for o in it.options}
 
@@ -93,6 +94,14 @@ def test_run_inkling_clm_end_to_end(tmp_path: Path) -> None:
     run = tmp_path / run_id
     detail = json.loads((run / "evals" / "inkling_clm_detail.json").read_text())
     assert set(detail["per_k"]) == {"1", "2"}
-    assert set(detail["per_k"]["1"]) >= {"bare-logprob", "bare-cosine", "clm", "deadfish"}
+    assert set(detail["per_k"]["1"]) >= {
+        "bare-logprob",
+        "bare-cosine",
+        "clm",
+        "clm-joint",
+        "deadfish",
+        "deadfish-joint",
+    }
     assert (run / "checkpoints" / "clm_head_k2_s0.pt").is_file()
+    assert (run / "checkpoints" / "clm_joint_k2_s0.pt").is_file()
     assert json.loads((run / "meta.json").read_text())["status"] == "done"

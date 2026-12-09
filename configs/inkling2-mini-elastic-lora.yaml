@@ -17,7 +17,9 @@ lora_alpha: 32
 lora_dropout: 0.0
 lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
 
-# Dataset (replaced with FwS-projected System-1 mix for E3)
+# Dataset (Halo SFT format; replaced with FwS-projected System-1 mix for E3)
+dataset:
+  - HuggingFaceH4/ultrachat_200k@train_sft
 conversation_field: messages
 assistant_message_template: "<|message_model|>"
 test_size: 0.02

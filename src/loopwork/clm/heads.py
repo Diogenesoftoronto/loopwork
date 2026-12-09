@@ -56,9 +56,15 @@ def pool_hidden(hidden: torch.Tensor, attention_mask: torch.Tensor | None, mode:
 
 
 def _extract_last_hidden(backbone: Any, input_ids: torch.Tensor, attention_mask: torch.Tensor | None) -> torch.Tensor:
-    """Call `backbone` and return `[B, T, H]` whether it is a causal LM or a base model."""
+    """Call `backbone` (preferring its inner text/language_model trunk) and return `[B, T, H]`."""
     inner = getattr(backbone, "model", None)
-    target = inner if (inner is not None and hasattr(inner, "layers")) else backbone
+    lm = getattr(inner, "language_model", None) if inner is not None else getattr(backbone, "language_model", None)
+    if lm is not None and hasattr(lm, "layers"):
+        target = lm
+    elif inner is not None and hasattr(inner, "layers"):
+        target = inner
+    else:
+        target = backbone
     kwargs: dict[str, Any] = {"input_ids": input_ids}
     if attention_mask is not None:
         kwargs["attention_mask"] = attention_mask
