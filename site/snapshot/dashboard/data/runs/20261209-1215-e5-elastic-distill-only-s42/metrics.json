@@ -1,0 +1,1 @@
+{"run_id":"20261209-1215-e5-elastic-distill-only-s42","dir_name":"20261209-1215-e5-elastic-distill-only-s42","offset":0,"next_offset":97,"truncated":false,"rows":[{"step":30,"t":1796818541.0417964,"train/loss":1.19143,"train/lr":0.00011558388869532368}],"bad_lines":0}

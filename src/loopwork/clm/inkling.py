@@ -138,17 +138,54 @@ def train_head(
     steps: int = 300,
     embed_dim: int = 256,
     mlp_hidden: int = 1024,
+    val_suites: dict[str, tuple[torch.Tensor, torch.Tensor, torch.Tensor]] | None = None,
+    log_every: int = 10,
+    history: list[dict[str, float]] | None = None,
 ) -> ContrastiveDecisionHead:
-    """InfoNCE over each case's 4 options. `state_emb [N,H]`, `option_emb [N,4,H]`, `gold [N]`."""
+    """InfoNCE over each case's 4 options. `state_emb [N,H]`, `option_emb [N,4,H]`, `gold [N]`.
+
+    When `history` is provided, records step-by-step training loss/acc, gradient norm, learning rate,
+    logit scale, and held-out validation loss/acc across `val_suites` every `log_every` steps.
+    """
     torch.manual_seed(seed)
     h = option_emb.shape[-1]
     head = ContrastiveDecisionHead(DualEncoderConfig(hidden_size=h, embed_dim=embed_dim, mlp_hidden=mlp_hidden))
-    opt = torch.optim.AdamW(head.parameters(), lr=1e-3, weight_decay=1e-2)
+    lr = 1e-3
+    opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=1e-2)
     head.train()
-    for _ in range(steps):
+    for step in range(1, steps + 1):
         opt.zero_grad()
-        F.cross_entropy(item_logits(head, state_emb, option_emb), gold).backward()
+        logits = item_logits(head, state_emb, option_emb)
+        loss = F.cross_entropy(logits, gold)
+        loss.backward()
+        grad_norm = float(torch.nn.utils.clip_grad_norm_(head.parameters(), max_norm=float("inf")).item())
         opt.step()
+        if history is not None and (step == 1 or step % log_every == 0 or step == steps):
+            rec: dict[str, float] = {
+                "step": float(step),
+                "train/loss": float(loss.item()),
+                "train/acc": float((logits.argmax(-1) == gold).float().mean().item()),
+                "train/grad_norm": grad_norm,
+                "train/lr": lr,
+                "train/logit_scale": float(head.logit_scale.item()),
+            }
+            if val_suites:
+                head.eval()
+                with torch.no_grad():
+                    v_losses: list[float] = []
+                    v_accs: list[float] = []
+                    for sname, (vs, vo, vg) in val_suites.items():
+                        vlogits = item_logits(head, vs, vo)
+                        vloss = float(F.cross_entropy(vlogits, vg).item())
+                        vacc = float((vlogits.argmax(-1) == vg).float().mean().item())
+                        rec[f"val/{sname}_loss"] = vloss
+                        rec[f"val/{sname}_acc"] = vacc
+                        v_losses.append(vloss)
+                        v_accs.append(vacc)
+                    rec["val/loss"] = float(np.mean(v_losses))
+                    rec["val/acc"] = float(np.mean(v_accs))
+                head.train()
+            history.append(rec)
     return head.eval()
 
 
@@ -241,30 +278,57 @@ def run_inkling_clm(
                 "clm": {},
                 "deadfish": {},
             }
+            encoded_suites: dict[str, tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
             for suite, items in suites.items():
-                gold = np.array([it.gold for it in items])
+                gold_t = torch.tensor([it.gold for it in items], dtype=torch.long)
                 s_ev = encode(model, tok, [it.prompt for it in items], k)
                 o_ev = encode(model, tok, [o for it in items for o in it.options], k).view(len(items), 4, -1)
+                encoded_suites[suite] = (s_ev, o_ev, gold_t)
+                gold = gold_t.numpy()
                 lp = np.array([np.argmax(option_logprob(model, tok, it.prompt, it.options, k)) for it in items])
                 per_suite["bare-logprob"][suite] = lp == gold
                 per_suite["bare-cosine"][suite] = cosine_predict(s_ev, o_ev) == gold
-                clm_hits = []
-                for seed in seeds:
-                    head = train_head(s_tr, o_tr, gold_tr, seed=seed, steps=head_steps)
-                    clm_hits.append(head_predict(head, s_ev, o_ev) == gold)
-                    if suite == "e6":
-                        torch.save(
-                            {
-                                "state_dict": head.state_dict(),
-                                "config": dataclasses.asdict(head.cfg),
-                                "k": k,
-                                "seed": seed,
-                            },
-                            ckpt / f"clm_head_k{k}_s{seed}.pt",
-                        )
-                per_suite["clm"][suite] = np.concatenate(clm_hits)  # items x seeds, pooled
-                df = train_head(s_tr, o_tr, shuffled, seed=0, steps=head_steps)
+
+            seed_histories: list[list[dict[str, float]]] = []
+            heads_for_k: list[ContrastiveDecisionHead] = []
+            for seed in seeds:
+                hist: list[dict[str, float]] = []
+                head = train_head(
+                    s_tr,
+                    o_tr,
+                    gold_tr,
+                    seed=seed,
+                    steps=head_steps,
+                    val_suites=encoded_suites,
+                    history=hist,
+                )
+                heads_for_k.append(head)
+                seed_histories.append(hist)
+                torch.save(
+                    {
+                        "state_dict": head.state_dict(),
+                        "config": dataclasses.asdict(head.cfg),
+                        "k": k,
+                        "seed": seed,
+                    },
+                    ckpt / f"clm_head_k{k}_s{seed}.pt",
+                )
+            df = train_head(s_tr, o_tr, shuffled, seed=0, steps=head_steps)
+            for suite, (s_ev, o_ev, gold_t) in encoded_suites.items():
+                gold = gold_t.numpy()
+                per_suite["clm"][suite] = np.concatenate([head_predict(h, s_ev, o_ev) == gold for h in heads_for_k])
                 per_suite["deadfish"][suite] = head_predict(df, s_ev, o_ev) == gold
+
+            # Log seed-averaged step-by-step training + held-out validation curves tagged by @k{k}
+            if seed_histories and seed_histories[0]:
+                n_pts = len(seed_histories[0])
+                metric_names = [m for m in seed_histories[0][0] if m != "step"]
+                for idx in range(n_pts):
+                    step_i = int(seed_histories[0][idx]["step"])
+                    step_metrics = {
+                        f"{m}@k{k}": float(np.mean([h[idx][m] for h in seed_histories])) for m in metric_names
+                    }
+                    w.log(step_i, **step_metrics)
             rows += _acc_rows("bare-logprob", per_suite["bare-logprob"], k)
             rows += _acc_rows("bare-cosine", per_suite["bare-cosine"], k)
             rows += _acc_rows("clm", per_suite["clm"], k)

@@ -167,6 +167,31 @@ def launch_modal(stages: Sequence[str], *, quick: bool, detach: bool) -> str:
         return reproduce_gpu.remote(",".join(stages), scale)
 
 
+def launch_brev(
+    stages: Sequence[str],
+    *,
+    quick: bool,
+    root: Path,
+    instance: str | None = None,
+    gpu: str = "H100",
+    keep: bool = False,
+) -> str:
+    """Run the GPU stages on NVIDIA Brev inside White Circle's unmodified Halo 1.3.0 image."""
+    from loopwork.backends.brev import run_ephemeral_job
+
+    scale = "quick" if quick else "full"
+    name, n_files = run_ephemeral_job(
+        "reproduce",
+        ",".join(stages),
+        scale,
+        instance=instance,
+        gpu=gpu,
+        keep=keep,
+        dest=root,
+    )
+    return f"brev {name}: {','.join(stages)} ({scale}) done; pulled {n_files} file(s) into {root}"
+
+
 def remote_main(stages: str, scale: str) -> None:
     """Entry for `python -m loopwork.remote reproduce <stages> <quick|full>` inside the job."""
     out = Path(os.environ.get("LOOPWORK_OUT", "runs"))

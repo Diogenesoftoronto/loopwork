@@ -1,0 +1,1 @@
+{"dir_name":"20261208-2006-e6-systemone-decision-bench","evals":{"systemone_benchmark":{"name":"systemone_benchmark","x":"task","rows":[{"task":"clm-8b","metric":"accuracy","value":0.5417,"ci_lo":0.374,"ci_hi":0.75,"n":24,"passes":1,"layer_calls":null,"control":null,"chance":0.25}]}}}

@@ -85,7 +85,13 @@ def reproduce(stages: str, scale: str = "full") -> None:
     remote_main(stages, scale)
 
 
-JOBS = {"probe": probe, "e1": e1, "reproduce": reproduce}
+def clm_inkling(head_steps: str = "300") -> str:
+    from loopwork.clm.inkling import run_inkling_clm
+
+    return run_inkling_clm(out_dir(), head_steps=int(head_steps))
+
+
+JOBS = {"probe": probe, "e1": e1, "reproduce": reproduce, "clm-inkling": clm_inkling}
 
 if __name__ == "__main__":
     job, *args = sys.argv[1:]

@@ -266,28 +266,136 @@ def baseten_fetch(job_id: str, root: Path = RUNS_DIR) -> None:
     console.print(f"fetched {n} file(s) into {root}" if n else urls)
 
 
+# --- brev -------------------------------------------------------------------------------------------
+brev_app = typer.Typer(no_args_is_help=True, help="NVIDIA Brev: Halo 1.3.0 container jobs via the brev CLI.")
+app.add_typer(brev_app, name="brev")
+
+
+@brev_app.command("create")
+def brev_create(
+    name: str = "loopwork-h100",
+    gpu: str = "H100",
+    types: Annotated[str, typer.Option(help="Comma-separated Brev instance types (overrides GPU defaults).")] = "",
+    dry_run: bool = False,
+) -> None:
+    """Create a Brev container instance running White Circle's unmodified Halo 1.3.0 image."""
+    from loopwork.backends.brev import create_instance
+
+    parsed = tuple(t.strip() for t in types.split(",") if t.strip()) or None
+    inst = create_instance(name, gpu=gpu, instance_types=parsed, dry_run=dry_run)
+    console.print(f"{'dry-run' if dry_run else 'ready'}: [bold]{inst}[/]")
+
+
+@brev_app.command("delete")
+def brev_delete(name: str) -> None:
+    """Delete a Brev instance to stop billing."""
+    from loopwork.backends.brev import delete_instance
+
+    delete_instance(name)
+    console.print(f"deleted [bold]{name}[/]")
+
+
+@brev_app.command("probe")
+def brev_probe(
+    instance: Annotated[str | None, typer.Option(help="Reuse an existing Brev instance name.")] = None,
+    gpu: str = "H100",
+    keep: Annotated[bool, typer.Option(help="Keep a newly created instance after the job finishes.")] = False,
+    root: Path = RUNS_DIR,
+) -> None:
+    """Verify GPU, driver, and Halo image package versions on a Brev instance."""
+    from loopwork.backends.brev import run_ephemeral_job
+
+    name, n_files = run_ephemeral_job("probe", instance=instance, gpu=gpu, keep=keep, dest=root)
+    console.print(f"brev {name}: probe done; pulled {n_files} file(s) into {root}")
+
+
+@brev_app.command("clm-inkling")
+def brev_clm_inkling(
+    head_steps: Annotated[int, typer.Option(help="AdamW steps per contrastive head.")] = 300,
+    instance: Annotated[str | None, typer.Option(help="Reuse an existing Brev instance name.")] = None,
+    gpu: str = "H100",
+    keep: Annotated[bool, typer.Option(help="Keep a newly created instance after the job finishes.")] = False,
+    root: Path = RUNS_DIR,
+) -> None:
+    """E4: train the CLM head on frozen Inkling-2-Mini and score against bare Inkling on Brev."""
+    from loopwork.backends.brev import run_ephemeral_job
+
+    name, n_files = run_ephemeral_job("clm-inkling", str(head_steps), instance=instance, gpu=gpu, keep=keep, dest=root)
+    console.print(f"brev {name}: clm-inkling done; pulled {n_files} file(s) into {root}")
+
+
+@brev_app.command("e1")
+def brev_e1(
+    passes: str = "1,2,3,4,5,6,8",
+    n: Annotated[int, typer.Option(help="Items per task.")] = 400,
+    tasks: Annotated[str, typer.Option(help="Comma list; empty = all.")] = "",
+    name: str = "e1-loop-sweep",
+    instance: Annotated[str | None, typer.Option(help="Reuse an existing Brev instance name.")] = None,
+    gpu: str = "H100",
+    keep: Annotated[bool, typer.Option(help="Keep a newly created instance after the job finishes.")] = False,
+    root: Path = RUNS_DIR,
+) -> None:
+    """E1: loop-depth sweep of Inkling-2-Mini on a Brev GPU."""
+    from loopwork.backends.brev import GPU_PRICE, run_ephemeral_job
+    from loopwork.evals.loop_sweep import SweepConfig
+
+    cfg = SweepConfig(
+        passes=tuple(int(x) for x in passes.split(",")),
+        n_per_task=n,
+        tasks=tuple(t for t in tasks.split(",") if t),
+    )
+    run_id = new_run_id(name)
+    price = str(GPU_PRICE.get(gpu.upper(), 3.24))
+    inst, n_files = run_ephemeral_job(
+        "e1",
+        run_id,
+        cfg.to_json(),
+        f"brev-{gpu.upper()}",
+        price,
+        instance=instance,
+        gpu=gpu,
+        keep=keep,
+        dest=root,
+    )
+    console.print(f"brev {inst}: {run_id} done; pulled {n_files} file(s) into {root}")
+
+
+@brev_app.command("pull")
+def brev_pull(instance: str, root: Path = RUNS_DIR) -> None:
+    """Pull `/tmp/loopwork/runs` from a Brev instance into ./runs."""
+    from loopwork.backends.brev import pull_runs
+
+    n_files = pull_runs(instance, dest=root)
+    console.print(f"pulled {n_files} file(s) from {instance} into {root}")
+
+
 @app.command("reproduce")
 def reproduce(
     stages: Annotated[str, typer.Option(help="Comma list of e0,e3,e5,e6,e7,figures, or 'all'.")] = "all",
-    on: Annotated[str, typer.Option(help="Where e0/e3/e5 run: local (CUDA, ROCm or CPU) or modal (H100).")] = "local",
+    on: Annotated[str, typer.Option(help="Where e0/e3/e5 run: local (CUDA, ROCm or CPU), modal, or brev.")] = "local",
     quick: Annotated[bool, typer.Option(help="Minutes-long smoke of every code path at tiny scale.")] = False,
     detach: Annotated[bool, typer.Option(help="--on modal: return immediately, then `loopwork sync`.")] = False,
+    instance: Annotated[str | None, typer.Option(help="--on brev: reuse an existing Brev instance name.")] = None,
+    gpu: Annotated[str, typer.Option(help="--on brev: GPU family (H100, H200, A100, L40S).")] = "H100",
+    keep: Annotated[bool, typer.Option(help="--on brev: keep a newly created instance after finishing.")] = False,
     root: Path = RUNS_DIR,
 ) -> None:
     """Re-run every experiment from scratch. See loopwork/reproduce.py for the stage list."""
     from loopwork import reproduce as rp
 
     chosen = rp.parse_stages(stages)
-    gpu = [s for s in chosen if s in rp.GPU_STAGES]
-    if gpu and on == "modal":
-        console.print(rp.launch_modal(gpu, quick=quick, detach=detach))
+    gpu_stages = [s for s in chosen if s in rp.GPU_STAGES]
+    if gpu_stages and on == "modal":
+        console.print(rp.launch_modal(gpu_stages, quick=quick, detach=detach))
         if detach:
             return
         sync(root)
-    elif gpu and on == "local":
-        rp.run_gpu_stages(gpu, root, rp.Scale.quick() if quick else rp.Scale())
-    elif gpu:
-        raise typer.BadParameter(f"--on must be local or modal, got {on!r}")
+    elif gpu_stages and on == "brev":
+        console.print(rp.launch_brev(gpu_stages, quick=quick, root=root, instance=instance, gpu=gpu, keep=keep))
+    elif gpu_stages and on == "local":
+        rp.run_gpu_stages(gpu_stages, root, rp.Scale.quick() if quick else rp.Scale())
+    elif gpu_stages:
+        raise typer.BadParameter(f"--on must be local, modal, or brev, got {on!r}")
     api = [s for s in chosen if s in rp.API_STAGES]
     if api:
         rp.run_api_stages(api, root)

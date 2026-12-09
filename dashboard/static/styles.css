@@ -674,10 +674,40 @@ table.data-table input[type="checkbox"] { width: 15px; height: 15px; accent-colo
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-.frontier-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
+.frontier-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; }
 .legend-item { display: inline-flex; align-items: center; gap: 7px; color: var(--text-2); font-size: var(--text-xs); }
+.frontier-legend-btn {
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm, 6px);
+  background: transparent;
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.frontier-legend-btn:hover { background: var(--hover); }
+.frontier-legend-btn.muted-series { opacity: 0.35; }
+.frontier-legend-btn.solo-series { background: var(--selected); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .legend-line { width: 18px; height: 0; border-top: 2px solid currentColor; }
 .legend-line.dashed { border-top-style: dashed; }
+.frontier-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.frontier-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.frontier-kpi-label { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-family: var(--font-mono); }
+.frontier-kpi-val { font-size: 20px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.frontier-kpi-val.good { color: var(--green); }
+.frontier-kpi-sub { font-size: var(--text-xs); color: var(--text-2); line-height: 1.4; }
 
 /* --------------------------------------------------------------------------
    Probes

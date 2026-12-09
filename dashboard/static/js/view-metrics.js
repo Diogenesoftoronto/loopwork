@@ -17,10 +17,143 @@ const mState = {
   groupPasses: true,
   showRawGhost: true,
   metricQuery: "",
+  preset: "overview", // overview | loss | val_acc | optim | custom
   selectedItems: new Set(), // "pass:<base>" or "scalar:<key>"
   initializedSelection: false,
   expandedCards: new Set(),
 };
+
+function selectPreset(preset, chartItems) {
+  mState.preset = preset;
+  mState.selectedItems.clear();
+  const pick = (pred) => chartItems.filter(pred);
+  let chosen = [];
+  if (preset === "overview") {
+    chosen = [
+      ...pick((c) => c.label === "train/loss" || c.label === "train/loss@k*"),
+      ...pick((c) => c.label === "eval/loss@k*" || c.label === "val/loss@k*" || c.label === "val/e6_loss@k*"),
+      ...pick((c) => c.label === "eval/acc@k*" || c.label === "val/acc@k*" || c.label === "val/e6_acc@k*"),
+      ...pick((c) => c.label === "train/grad_norm" || c.label === "train/grad_norm@k*"),
+      ...pick((c) => c.label === "train/lr" || c.label === "train/lr@k*"),
+      ...pick((c) => c.label === "sys/tokens_per_s"),
+    ];
+  } else if (preset === "loss") {
+    chosen = pick((c) => c.label.includes("loss"));
+  } else if (preset === "val_acc") {
+    chosen = pick((c) => c.label.includes("acc") || c.label.includes("clm_"));
+  } else if (preset === "optim") {
+    chosen = pick(
+      (c) =>
+        c.label.includes("grad_norm") ||
+        c.label.includes("/lr") ||
+        c.label.includes("tokens_per_s") ||
+        c.label.includes("logit_scale")
+    );
+  }
+  const seen = new Set();
+  for (const item of chosen) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    mState.selectedItems.add(item.id);
+    if (mState.selectedItems.size >= 6) break;
+  }
+  if (mState.selectedItems.size === 0) {
+    for (const item of chartItems.slice(0, 4)) mState.selectedItems.add(item.id);
+  }
+}
+
+function buildDiagnosticsStrip(chosenRuns, ctx) {
+  if (!chosenRuns.length) return "";
+  // Summarize across the primary (first selected) run so the user immediately sees
+  // Train Loss, Held-Out Val Loss + Generalization Gap, Held-Out Val Acc, and Optim Health.
+  const primary = chosenRuns[0];
+  const rows = ctx.metricsCache.get(primary.dir_name) || [];
+  if (!rows.length) return "";
+
+  const firstVal = (keys) => {
+    for (const r of rows) {
+      for (const k of keys) {
+        if (typeof r[k] === "number" && Number.isFinite(r[k])) return { step: r.step, val: r[k], key: k };
+      }
+    }
+    return null;
+  };
+  const lastVal = (keys) => {
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      for (const k of keys) {
+        if (typeof r[k] === "number" && Number.isFinite(r[k])) return { step: r.step, val: r[k], key: k };
+      }
+    }
+    return null;
+  };
+  const bestVal = (keys, minimize) => {
+    let best = null;
+    for (const r of rows) {
+      for (const k of keys) {
+        const v = r[k];
+        if (typeof v !== "number" || !Number.isFinite(v)) continue;
+        if (!best || (minimize ? v < best.val : v > best.val)) best = { step: r.step, val: v, key: k };
+      }
+    }
+    return best;
+  };
+
+  const keys = primary.metric_keys || [];
+  const trainLossKeys = keys.filter((k) => k === "train/loss" || k.startsWith("train/loss@"));
+  const valLossKeys = keys.filter(
+    (k) => k.startsWith("eval/loss") || k.startsWith("val/loss") || k.startsWith("val/e6_loss")
+  );
+  const valAccKeys = keys.filter(
+    (k) =>
+      k.startsWith("eval/acc") ||
+      k.startsWith("val/acc") ||
+      k.startsWith("val/e6_acc") ||
+      k === "clm_e6"
+  );
+  const gradKeys = keys.filter((k) => k.includes("grad_norm"));
+  const lrKeys = keys.filter((k) => k.includes("/lr"));
+  const tpsKeys = keys.filter((k) => k.includes("tokens_per_s"));
+
+  const t0 = firstVal(trainLossKeys);
+  const tLast = lastVal(trainLossKeys);
+  const vBestLoss = bestVal(valLossKeys, true);
+  const vBestAcc = bestVal(valAccKeys, false);
+  const gLast = lastVal(gradKeys);
+  const lrLast = lastVal(lrKeys);
+  const tpsLast = lastVal(tpsKeys);
+
+  const dropPct =
+    t0 && tLast && t0.val > 0 ? `${(((tLast.val - t0.val) / t0.val) * 100).toFixed(1)}% from step ${t0.step}` : "";
+  const gapStr =
+    tLast && vBestLoss
+      ? `val−train gap: ${(vBestLoss.val - tLast.val) >= 0 ? "+" : ""}${fmtNum(vBestLoss.val - tLast.val, 3)}`
+      : "";
+
+  return `
+    <div class="frontier-summary" style="margin-bottom:14px">
+      <div class="frontier-kpi">
+        <span class="frontier-kpi-label">Train Loss · ${escHtml(primary.run_id.slice(-22))}</span>
+        <strong class="frontier-kpi-val">${tLast ? fmtNum(tLast.val, 4) : "—"}</strong>
+        <span class="frontier-kpi-sub">${tLast ? `step ${tLast.step}${dropPct ? ` (${dropPct})` : ""}` : "No train/loss stream logged"}</span>
+      </div>
+      <div class="frontier-kpi">
+        <span class="frontier-kpi-label">Best Held-Out Val Loss</span>
+        <strong class="frontier-kpi-val">${vBestLoss ? fmtNum(vBestLoss.val, 4) : "—"}</strong>
+        <span class="frontier-kpi-sub">${vBestLoss ? `${escHtml(vBestLoss.key)} @ step ${vBestLoss.step}${gapStr ? ` · ${gapStr}` : ""}` : "No held-out val loss logged"}</span>
+      </div>
+      <div class="frontier-kpi">
+        <span class="frontier-kpi-label">Best Held-Out Accuracy</span>
+        <strong class="frontier-kpi-val good">${vBestAcc ? `${(vBestAcc.val * 100).toFixed(1)}%` : "—"}</strong>
+        <span class="frontier-kpi-sub">${vBestAcc ? `${escHtml(vBestAcc.key)} @ step ${vBestAcc.step}` : "No held-out accuracy logged"}</span>
+      </div>
+      <div class="frontier-kpi">
+        <span class="frontier-kpi-label">Optimization Health</span>
+        <strong class="frontier-kpi-val" style="font-size:15px">${gLast ? `‖∇‖ ${fmtNum(gLast.val, 2)}` : "—"}${lrLast ? ` · lr ${lrLast.val.toExponential(1)}` : ""}</strong>
+        <span class="frontier-kpi-sub">${tpsLast ? `${Math.round(tpsLast.val).toLocaleString()} tok/s · ` : ""}${rows.length} logged points${chosenRuns.length > 1 ? ` · comparing ${chosenRuns.length} runs` : ""}</span>
+      </div>
+    </div>`;
+}
 
 let activePlots = [];
 
@@ -65,32 +198,31 @@ export function renderMetricsView(container, ctx) {
     }
   }
 
-  // Default initial selection: top 4 informative metrics (prioritize train/loss + @k groups)
+  // Default initial selection: use the ML Overview preset (train loss, held-out val loss/acc, grad norm, lr)
   if (!mState.initializedSelection && chartItems.length > 0) {
     mState.initializedSelection = true;
-    const preferred = [
-      ...chartItems.filter((c) => c.label === "train/loss"),
-      ...chartItems.filter((c) => c.kind === "pass"),
-      ...chartItems.filter((c) => c.label === "train/grad_norm" || c.label === "train/contrastive_loss"),
-    ];
-    for (const item of preferred.slice(0, 4)) mState.selectedItems.add(item.id);
-    if (mState.selectedItems.size === 0) {
-      for (const item of chartItems.slice(0, 4)) mState.selectedItems.add(item.id);
-    }
+    selectPreset(mState.preset, chartItems);
   }
 
   const visibleItems = chartItems.filter((item) =>
     !mState.metricQuery || item.label.toLowerCase().includes(mState.metricQuery.toLowerCase())
   );
   const activeItems = chartItems.filter((item) => mState.selectedItems.has(item.id));
+  const diagStrip = buildDiagnosticsStrip(chosenRuns, ctx);
 
   container.innerHTML = `
     <div class="section-head">
       <div>
-        <h2 class="section-title">Training &amp; Pass-Scaling Curves</h2>
-        <p class="section-caption">Overlay scalar streams across runs. Keys ending in <code>@k&lt;n&gt;</code> automatically group with a sequential pass ramp; controls render dashed.</p>
+        <h2 class="section-title">Training &amp; Held-Out Validation Curves</h2>
+        <p class="section-caption">Live step-by-step training loss, held-out validation loss &amp; accuracy, gradient norms, and learning rate. Keys ending in <code>@k&lt;n&gt;</code> group by loop depth; negative controls render dashed.</p>
       </div>
       <div class="toolbar-group">
+        <div class="pill-group" role="group" aria-label="Metric presets">
+          <button class="pill-btn ${mState.preset === "overview" ? "active" : ""}" data-mpreset="overview">ML Overview</button>
+          <button class="pill-btn ${mState.preset === "loss" ? "active" : ""}" data-mpreset="loss">Train vs Val Loss</button>
+          <button class="pill-btn ${mState.preset === "val_acc" ? "active" : ""}" data-mpreset="val_acc">Held-Out Acc</button>
+          <button class="pill-btn ${mState.preset === "optim" ? "active" : ""}" data-mpreset="optim">Optim Health</button>
+        </div>
         <div class="slider-wrap" title="Exponential moving average smoothing">
           <span>EMA</span>
           <input type="range" id="ema-slider" min="0" max="0.95" step="0.05" value="${mState.ema}" />
@@ -105,6 +237,8 @@ export function renderMetricsView(container, ctx) {
         </div>
       </div>
     </div>
+
+    ${diagStrip}
 
     ${
       metricRuns.length === 0
@@ -209,6 +343,13 @@ export function renderMetricsView(container, ctx) {
   toggleBtn("#btn-logy", "logY");
   toggleBtn("#btn-group-k", "groupPasses");
   toggleBtn("#btn-ghost", "showRawGhost");
+
+  container.querySelectorAll("[data-mpreset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectPreset(btn.dataset.mpreset, chartItems);
+      renderMetricsView(container, ctx);
+    });
+  });
 
   container.querySelectorAll("[data-xaxis]").forEach((btn) => {
     btn.addEventListener("click", () => {
