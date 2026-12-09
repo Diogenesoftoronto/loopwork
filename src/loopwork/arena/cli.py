@@ -9,6 +9,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from loopwork.arena.agentic_e8 import run_agentic_e8_benchmark
 from loopwork.arena.benchmark import run_decision_benchmark
 from loopwork.arena.combat import run_elo_tournament
 from loopwork.arena.ood_itch import run_ood_itch_benchmark
@@ -126,6 +127,55 @@ def cmd_ood_benchmark(
             f"{r.p50_latency_ms:.1f}",
         )
     console.print(t)
+
+
+@app.command("agentic-benchmark")
+def cmd_agentic_benchmark(
+    providers: str = (
+        "baseten-bison-31b,baseten-groundhog-26b,baseten-mammoth-27b,baseten-elephant-9b,"
+        "loopwork-k1,loopwork-k3,loopwork-k4,loopwork-auto"
+    ),
+    *,
+    baseten_key_file: Annotated[Path | None, typer.Option()] = None,
+    export_json: Path = Path("space/assets/agentic_e8_benchmark.json"),
+    allow_twin_fallback: Annotated[bool, typer.Option(help="Include offline twins when API keys are unset.")] = False,
+) -> None:
+    """Run E8 Long-Horizon Agentic, Calibration (Brier / AA Decision Score) & Symmetry suite."""
+    reg = DecisionProviderRegistry(baseten_key_file=baseten_key_file)
+    pids = [p.strip() for p in providers.split(",") if p.strip()]
+    rows, run_dir = run_agentic_e8_benchmark(
+        reg, pids, export_json=export_json, allow_twin_fallback=allow_twin_fallback
+    )
+    t = Table(
+        "Provider",
+        "Live",
+        "Overall",
+        "When2Call",
+        "Long-Ctx",
+        "Ep Step",
+        "Ep Done",
+        "Brier",
+        "AA Score",
+        "Flip%",
+        "p50 ms",
+        box=None,
+    )
+    for r in rows:
+        t.add_row(
+            r.provider_id,
+            "[green]YES[/]" if r.live else "twin",
+            f"{r.overall_acc * 100:.1f}%",
+            f"{r.when2call_acc * 100:.1f}%",
+            f"{r.long_context_acc * 100:.1f}%",
+            f"{r.episode_step_acc * 100:.1f}%",
+            f"{r.episode_completion_rate * 100:.0f}%",
+            f"{r.brier_score:.3f}",
+            f"[bold]{r.aa_decision_score:.1f}[/]",
+            f"{r.symmetry_flip_rate * 100:.1f}%",
+            f"{r.p50_latency_ms:.1f}",
+        )
+    console.print(t)
+    console.print(f"[dim]saved to {run_dir}[/]")
 
 
 @app.command("record-video")

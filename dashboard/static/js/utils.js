@@ -33,6 +33,10 @@ export const EXPERIMENT_META = {
     name: "Novel OOD Games",
     summary: "16-scenario contamination-free itch.io indie/jam game benchmark with neutral action keys (no hint leakage) and shuffled-rule control.",
   },
+  E8: {
+    name: "Long-Horizon Agentic",
+    summary: "Bison-style When2Call tool routing, long-context policy audits, 6-step closed-loop episodes, Brier calibration, AA Decision Score & option-order symmetry.",
+  },
   smoke: {
     name: "Toy Smoke Test",
     summary: "Fast local code-path verification on tiny random weights.",
