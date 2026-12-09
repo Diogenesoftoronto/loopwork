@@ -1,6 +1,6 @@
 // View 01: Runs Table + KPI strip + expandable config/notes inspector.
 
-import { escHtml, fmtDuration, fmtNum, fmtUsd } from "./utils.js";
+import { escHtml, expLabel, expSummary, fmtDuration, fmtNum, fmtUsd } from "./utils.js";
 
 const filterState = {
   query: "",
@@ -26,7 +26,7 @@ export function renderRunsView(container, ctx) {
     if (filterState.role === "treatment" && r.is_control) return false;
     if (filterState.query) {
       const q = filterState.query.toLowerCase();
-      const hay = `${r.run_id} ${r.host} ${r.notes} ${r.tags.join(" ")} ${r.experiment}`.toLowerCase();
+      const hay = `${r.run_id} ${r.host} ${r.notes} ${r.tags.join(" ")} ${r.experiment} ${expLabel(r.experiment)}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -92,7 +92,7 @@ export function renderRunsView(container, ctx) {
           ${experiments
             .map(
               (e) =>
-                `<button class="pill-btn ${filterState.experiment === e ? "active" : ""}" data-exp="${escHtml(e)}">${escHtml(e)}</button>`
+                `<button class="pill-btn ${filterState.experiment === e ? "active" : ""}" data-exp="${escHtml(e)}" title="${escHtml(expSummary(e) || "All experiments")}">${escHtml(expLabel(e))}</button>`
             )
             .join("")}
         </div>
@@ -117,6 +117,15 @@ export function renderRunsView(container, ctx) {
         </select>
       </div>
     </div>
+
+    ${
+      filterState.experiment !== "ALL" && expSummary(filterState.experiment)
+        ? `<div class="frontier-kpi" style="margin-bottom:12px">
+            <span class="frontier-kpi-label">${escHtml(expLabel(filterState.experiment))}</span>
+            <span class="frontier-kpi-sub">${escHtml(expSummary(filterState.experiment))}</span>
+          </div>`
+        : ""
+    }
 
     ${
       filtered.length === 0

@@ -1,5 +1,54 @@
 // Shared formatting, color ramps, EMA smoothing, @k grouping, and LCS diffing.
 
+export const EXPERIMENT_META = {
+  E0: {
+    name: "Synthetic Loop Lab",
+    summary: "Small looped transformers testing off-depth collapse (fixed k=3 vs. elastic k=1..4), scaling laws, and dead-fish controls.",
+  },
+  E1: {
+    name: "Inkling Depth Sweep",
+    summary: "Zero-training baseline sweep of Inkling-2-Mini across k=1..8 loops on MMLU, ARC, HellaSwag, LAMBADA, arithmetic, and WikiText-103.",
+  },
+  E2: {
+    name: "Elastic Loop Distillation",
+    summary: "Zero-extra-VRAM elastic-depth LoRA SFT on Halo: samples k∈{1..4} and self-distills from the frozen k=3 teacher.",
+  },
+  E3: {
+    name: "Adaptive Particle Sampler",
+    summary: "Loop-speculative SMC / projection sampler that spends extra loops only where they change the answer, verified against exact posteriors.",
+  },
+  E4: {
+    name: "Inkling CLM Head",
+    summary: "Contrastive decision head trained on frozen Inkling-2-Mini (k=1..4) for instant zero-token decisions vs. bare log-prob & shuffled control.",
+  },
+  E5: {
+    name: "RL + Distillation Concert",
+    summary: "3-seed comparison of Traditional GRPO vs. Elastic Self-Distillation vs. Elastic-then-Loop-GRPO under an identical 750-step budget.",
+  },
+  E6: {
+    name: "Decision Arena",
+    summary: "24-scenario real-time /v1/systemone decision benchmark across Quake III, DOOM, and White Circle Guardrails vs. Baseten & CoT.",
+  },
+  E7: {
+    name: "Novel OOD Games",
+    summary: "16-scenario contamination-free itch.io indie/jam game benchmark with neutral action keys (no hint leakage) and shuffled-rule control.",
+  },
+  smoke: {
+    name: "Toy Smoke Test",
+    summary: "Fast local code-path verification on tiny random weights.",
+  },
+};
+
+export function expLabel(code) {
+  if (!code || code === "ALL") return "All";
+  const m = EXPERIMENT_META[code];
+  return m ? `${code} · ${m.name}` : code;
+}
+
+export function expSummary(code) {
+  return EXPERIMENT_META[code]?.summary || "";
+}
+
 export const RUN_PALETTE = [
   "#7fae4a", // leaf
   "#d9a24a", // sun
