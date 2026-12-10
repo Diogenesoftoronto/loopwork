@@ -35,6 +35,7 @@ from loopwork.clm.auto_k import (
     LatencyRewardConfig,
     evaluate_router,
     extract_pass1_features,
+    multiclass_brier,
     pareto_sweep_auto_k,
     train_auto_k_router,
 )
@@ -912,18 +913,18 @@ def run_inkling_clm(
                 h0 = joint_heads[0]
                 with torch.no_grad():
                     tr_p = F.softmax(h0(j_tr), dim=-1)
-                    tr_top_p, tr_pred = tr_p.max(dim=-1)
+                    tr_pred = tr_p.argmax(dim=-1)
                     tr_hit = (tr_pred == gold_tr).float()
                     autok_tr_hits.append(tr_hit)
-                    autok_tr_brier.append((tr_top_p - tr_hit) ** 2)
+                    autok_tr_brier.append(multiclass_brier(tr_p, gold_tr))
 
                     ev_j = torch.cat([encoded_joint[s][0] for s in suite_names], dim=0)
                     ev_g = torch.cat([encoded_joint[s][1] for s in suite_names], dim=0)
                     ev_p = F.softmax(h0(ev_j), dim=-1)
-                    ev_top_p, ev_pred = ev_p.max(dim=-1)
+                    ev_pred = ev_p.argmax(dim=-1)
                     ev_hit = (ev_pred == ev_g).float()
                     autok_ev_hits.append(ev_hit)
-                    autok_ev_brier.append((ev_top_p - ev_hit) ** 2)
+                    autok_ev_brier.append(multiclass_brier(ev_p, ev_g))
 
                     if autok_tr_feats is None:
                         autok_tr_feats = extract_pass1_features(tr_p, j_tr.mean(dim=1))

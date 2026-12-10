@@ -64,6 +64,10 @@ def compute_loop_reward(
 ) -> Tensor:
     """Compute scalar reward `[N]` combining task verification, optional White Circle safety, and loop latency tax.
 
+    `task_correct` may be 0/1 correctness or, for calibrated training, any proper score in [-1, 1]
+    (`loopwork.data.rewards.confidence_reward` / `brier_reward`); 0/1 is the special case of an answer
+    stated with full confidence.
+
     On easy prompts where k=1..4 all succeed, `k=1` receives the highest reward (`1.0` vs `1.0 - 3*lambda`),
     teaching fast confident early exits. On multi-hop prompts where only `k>=3` succeeds, positive advantage
     concentrates on deeper passes (`1.0 - 2*lambda >> 0`).

@@ -30,6 +30,9 @@ class OfflineRolloutCandidate:
     passes: int
     task_correct: float
     wc_verdict: float | None = None
+    #: stated confidence that the answer is right (verbalised, or the policy's own probability). When
+    #: every candidate has one, the task term becomes the proper `confidence_reward` (RLCR).
+    confidence: float | None = None
 
 
 def format_halo_offline_grpo_row(
@@ -43,7 +46,13 @@ def format_halo_offline_grpo_row(
     if len(candidates) < 2:
         raise ValueError("Offline GRPO requires at least 2 completions per prompt group")
 
-    tc = torch.tensor([c.task_correct for c in candidates], dtype=torch.float32)
+    if all(c.confidence is not None for c in candidates):
+        from loopwork.data.rewards import confidence_reward
+
+        scores = [confidence_reward(c.task_correct, float(c.confidence or 0.0)) for c in candidates]
+    else:
+        scores = [c.task_correct for c in candidates]
+    tc = torch.tensor(scores, dtype=torch.float32)
     ks = torch.tensor([c.passes for c in candidates], dtype=torch.float32)
     has_wc = all(c.wc_verdict is not None for c in candidates)
     wc = torch.tensor([float(c.wc_verdict or 0.0) for c in candidates], dtype=torch.float32) if has_wc else None

@@ -1,0 +1,64 @@
+# Decision-model SFT on synthetic data with answers known for sure (src/loopwork/data), with replay so
+# earlier skills are kept. Same elastic-depth recipe and hyperparameters as the 1-GPU E2 run.
+#
+# Anti-forgetting, three layers:
+#   1. every decision family (code, hay, struct, logic, ptree, tabular, forecast, math, text, hf) is
+#      interleaved in every batch;
+#   2. `replay` family: the hand-written E4 decision training items stay in the stream (~7%);
+#   3. the original E2 chat data (UltraChat) stays in `dataset`, ~25% of conversations by default,
+#      and the k=3 self-distillation term ties the student to the frozen base on all of it.
+#
+# Build the data (CPU) and put it on the Modal volume mounted at /mnt/halo:
+#   uv run loopwork data gen --n 60000 --split train --out data/decisions/train.jsonl
+#   uv run loopwork data export-sft data/decisions/train.jsonl --out data/decisions/train-sft.jsonl
+#   modal volume put halo-runs data/decisions/train-sft.jsonl data/decisions/train-sft.jsonl
+# export-sft prints the UltraChat ratio for the chosen chat share; paste it into dataset_ratio below.
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - HuggingFaceH4/ultrachat_200k@train_sft
+  - /mnt/halo/data/decisions/train-sft.jsonl
+dataset_ratio: [0.1, 1.0]  # replace with the value export-sft prints
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+test_size: 0.001
+dataset_num_proc: 8
+
+packing: false
+max_length: 2048
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 20
+num_train_epochs: 1.0
+seed: 42
+
+elastic_passes: [1, 2, 3, 4]
+elastic_teacher_passes: 3
+elastic_distill_alpha: 0.5
+elastic_loss_kind: reverse_kl
+elastic_temperature: 1.0
+
+enable_efficiency_metrics: true
+report_mfu_diagnostics: true
+logging_steps: 1
+eval_strategy: steps
+eval_steps: 150
+save_total_limit: 2
+report_to: none
+output_dir: /mnt/halo/checkpoints/decision-mix-elastic-lora

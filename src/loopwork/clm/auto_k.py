@@ -35,6 +35,10 @@ class LatencyRewardConfig:
     ks: tuple[int, ...] = (1, 2, 3, 4)
     #: Relative wall-clock cost per pass (default: Inkling-2-Mini layer calls 12 + 12*k -> 24, 36, 48, 60).
     pass_latencies_ms: tuple[float, ...] = (24.0, 36.0, 48.0, 60.0)
+    #: "proper": quality = 1 - Brier/2, a proper scoring rule, so the router prefers the depth whose
+    #: probabilities are most accurate *and* calibrated (pass the multiclass Brier/2 in [0, 1], see
+    #: `multiclass_brier`). "legacy": hits - brier_weight * brier (the E4 runs in the paper).
+    quality: str = "proper"
     brier_weight: float = 0.25
     latency_penalty: float = 0.15
     budget_ms: float | None = None
@@ -65,6 +69,12 @@ def extract_pass1_features(probs_k1: torch.Tensor, hidden_k1: torch.Tensor | Non
     return torch.cat([stats, h_norm], dim=-1)
 
 
+def multiclass_brier(probs: torch.Tensor, gold: torch.Tensor) -> torch.Tensor:
+    """`[N]` multiclass Brier score / 2 in [0, 1] (0 = certain and right): a proper scoring rule."""
+    onehot = F.one_hot(gold.long(), num_classes=probs.size(-1)).to(probs.dtype)
+    return 0.5 * ((probs - onehot) ** 2).sum(dim=-1)
+
+
 def compute_latency_adjusted_rewards(
     hits_by_k: torch.Tensor,
     brier_by_k: torch.Tensor,
@@ -75,7 +85,13 @@ def compute_latency_adjusted_rewards(
     if lat.numel() != hits_by_k.size(-1):
         raise ValueError(f"Expected {hits_by_k.size(-1)} pass latencies, got {lat.numel()}")
     norm_lat = lat / lat.max().clamp_min(1e-6)
-    reward = hits_by_k.float() - cfg.brier_weight * brier_by_k.float() - cfg.latency_penalty * norm_lat.unsqueeze(0)
+    if cfg.quality == "proper":
+        quality = 1.0 - brier_by_k.float()
+    elif cfg.quality == "legacy":
+        quality = hits_by_k.float() - cfg.brier_weight * brier_by_k.float()
+    else:
+        raise ValueError(f"unknown quality {cfg.quality!r}")
+    reward = quality - cfg.latency_penalty * norm_lat.unsqueeze(0)
     if cfg.budget_ms is not None and cfg.budget_ms > 0:
         overrun = torch.clamp((lat - cfg.budget_ms) / cfg.budget_ms, min=0.0)
         reward = reward - cfg.deadline_penalty * overrun.unsqueeze(0)

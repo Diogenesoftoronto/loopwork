@@ -34,6 +34,7 @@ def _mount_optional(module: str, name: str, help_: str) -> None:
 _mount_optional("loopwork.lab.cli", "lab", "E0: tiny looped transformers on the local GPU.")
 _mount_optional("loopwork.dashboard.cli", "dashboard", "Run dashboard (live) and static export.")
 _mount_optional("loopwork.arena.cli", "arena", "E6: /v1/systemone decision benchmark, Quake DM & video demos.")
+_mount_optional("loopwork.data.cli", "data", "Synthetic decision data with answers known for sure.")
 
 
 # --- runs ------------------------------------------------------------------------------------------

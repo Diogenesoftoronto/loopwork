@@ -14,3 +14,7 @@ build/
 demos/
 # 1080p60 upload masters are large and reproducible with `just media`
 media/video/
+# pinned clones of real repos for the held-out realcode family (`loopwork data fetch-real`)
+data/realcode/
+# Hugging Face samples for the `hf` family (`loopwork data fetch-hf`)
+data/hf/
