@@ -33,7 +33,8 @@ _ENV = {
     "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
     "HF_HOME": f"{MOUNT}/hf",
     "HF_DATASETS_CACHE": f"{MOUNT}/hf/datasets",
-    "TMPDIR": f"{MOUNT}/tmp",
+    # Container-local scratch: nvcc (DeepEP JIT) cannot create temp files on the Modal volume.
+    "TMPDIR": "/tmp",
     "HALO_DATA_ROOT": MOUNT,
     "HALO_IN_CONTAINER": "1",
 }

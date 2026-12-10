@@ -91,3 +91,45 @@ def test_runs_halo_sft_script_with_the_elastic_trainer(tmp_path: Path, monkeypat
     elastic = vars(trainer)["elastic_config"]
     assert elastic.passes == (1, 2, 3, 4)
     assert elastic.teacher_passes == 4
+
+
+def test_streams_into_runs_schema_on_rank0_and_tags_the_fixed_k3_control(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    (tmp_path / "scripts" / "training").mkdir(parents=True)
+    (tmp_path / "scripts" / "training" / "sft.py").write_text(FAKE_SFT)
+
+    class DistributedSFTTrainer:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            self.callbacks: list[object] = []
+
+        def add_callback(self, cb: object) -> None:
+            self.callbacks.append(cb)
+
+    sft_mod = types.ModuleType("halo.trainers.sft")
+    result: dict[str, object] = {}
+    vars(sft_mod).update(DistributedSFTTrainer=DistributedSFTTrainer, RESULT=result)
+    for name in ("halo", "halo.trainers"):
+        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
+    monkeypatch.setitem(sys.modules, "halo.trainers.sft", sft_mod)
+    monkeypatch.setenv("HALO_ROOT", str(tmp_path))
+    monkeypatch.setenv("LOOPWORK_OUT", str(tmp_path / "runs"))
+    monkeypatch.setenv("LOOPWORK_RUN_NAME", "e2-control-fixedk3")
+    monkeypatch.setenv("RANK", "0")
+    monkeypatch.setattr(sys, "argv", list(sys.argv))
+
+    _launcher().main([str(ROOT / "configs" / "inkling2-mini-control-fixedk3.yaml")])
+
+    trainer = result["trainer"]
+    assert isinstance(trainer, DistributedSFTTrainer)
+    assert len(trainer.callbacks) == 1
+    (run,) = (tmp_path / "runs").iterdir()
+    meta = json.loads((run / "meta.json").read_text())
+    assert run.name.endswith("-e2-control-fixedk3")
+    assert meta["experiment"] == "E2" and meta["status"] == "done"
+    assert "control:fixed-k3" in meta["tags"]
+    cfg = result["cfg"]
+    assert isinstance(cfg, dict)
+    assert cfg["dataset"] == ["HuggingFaceH4/ultrachat_200k@train_sft"]  # compute-matched data

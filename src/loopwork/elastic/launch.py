@@ -82,16 +82,61 @@ def main(argv: list[str]) -> None:
     with tempfile.NamedTemporaryFile("w", suffix=".yaml", prefix="halo-sft-", delete=False) as f:
         f.write(halo_yaml)
 
+    trainer_cls = build_elastic_trainer_cls(elastic)
+    writer = _run_writer(elastic)
+    if writer is not None:
+        from loopwork.elastic.halo_patch import make_run_schema_callback
+
+        callback = make_run_schema_callback(writer)
+        base_cls = trainer_cls
+
+        class _TrainerWithRunSchema(base_cls):  # type: ignore[valid-type, misc]
+            def __init__(self, *args: Any, **kw: Any) -> None:
+                super().__init__(*args, **kw)
+                self.add_callback(callback)
+
+        trainer_cls = _TrainerWithRunSchema
+
     sft_path = find_sft_script()
     spec = importlib.util.spec_from_file_location("halo_sft_script", sft_path)
     assert spec is not None and spec.loader is not None
     sft = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sft)
-    vars(sft)["DistributedSFTTrainer"] = build_elastic_trainer_cls(elastic)
+    vars(sft)["DistributedSFTTrainer"] = trainer_cls
     print(f"[loopwork] {sft_path} with DistributedElasticLoopTrainer, {elastic}", flush=True)
 
     sys.argv = [str(sft_path), f.name, *overrides]
-    sft.with_distributed_teardown(sft.main)()
+    try:
+        sft.with_distributed_teardown(sft.main)()
+    except BaseException:
+        if writer is not None:
+            writer.finish("failed")
+        raise
+    if writer is not None:
+        writer.finish("done")
+
+
+def _run_writer(elastic: Any) -> Any:
+    """A `runs/<run_id>` writer on global rank 0 when `LOOPWORK_OUT` and `LOOPWORK_RUN_NAME` are set (Modal jobs)."""
+    from dataclasses import asdict
+
+    out, name = os.environ.get("LOOPWORK_OUT"), os.environ.get("LOOPWORK_RUN_NAME")
+    if not out or not name or os.environ.get("RANK", "0") != "0":
+        return None
+    from loopwork.hosts import detect_host
+    from loopwork.schema import RunMeta, RunWriter, new_run_id
+
+    is_control = elastic.distill_alpha == 0.0 and tuple(elastic.passes) == (elastic.teacher_passes,)
+    meta = RunMeta(
+        run_id=new_run_id(name),
+        experiment="E2",
+        kind="train",
+        host=detect_host(),
+        config={"elastic": asdict(elastic)},
+        tags=["e2", "inkling", f"control:fixed-k{elastic.teacher_passes}" if is_control else "elastic"],
+        notes="Halo SFT with Loopwork's elastic trainer; eval sweeps held-out sft_loss@k for k=1..4.",
+    )
+    return RunWriter(out, meta)
 
 
 if __name__ == "__main__":

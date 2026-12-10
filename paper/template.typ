@@ -80,9 +80,11 @@
   tracks: (),
   tldr: [],
   highlights: (),
+  doc-kind: "Proposal",
+  highlights-title: none,
   body,
 ) = {
-  set document(title: "Looping, Fast and Slow — Loopwork Proposal")
+  set document(title: "Looping, Fast and Slow — Loopwork " + doc-kind)
   set page(
     paper: "us-letter",
     margin: (top: 0.85in, bottom: 0.82in, x: 0.95in),
@@ -106,7 +108,7 @@
       grid(
         columns: (1fr, auto, 1fr),
         align: (left, center, right),
-        [Loopwork Project Proposal (`ft-inkling`)],
+        [Loopwork #doc-kind (`ft-inkling`)],
         [Page #counter(page).display("1 of 1", both: true)],
         [#date],
       )
@@ -194,7 +196,7 @@
     radius: 4.5pt,
     inset: (x: 13pt, y: 11pt),
   )[
-    #text(font: font-sans, size: 8.6pt, weight: "bold", fill: c-teal, tracking: 0.5pt)[EXECUTIVE SUMMARY (TL;DR)]
+    #text(font: font-sans, size: 8.6pt, weight: "bold", fill: c-teal, tracking: 0.5pt)[#if doc-kind == "Proposal" [EXECUTIVE SUMMARY (TL;DR)] else [ABSTRACT]]
     #v(4pt)
     #set text(size: 9.5pt)
     #set par(leading: 0.6em)
@@ -202,7 +204,7 @@
     #v(7pt)
     #line(length: 100%, stroke: 0.45pt + c-rule)
     #v(6pt)
-    #text(font: font-sans, size: 8.4pt, weight: "bold", fill: c-verm, tracking: 0.5pt)[WHAT WE HAVE ALREADY VERIFIED BEFORE CLOUD TRAINING]
+    #text(font: font-sans, size: 8.4pt, weight: "bold", fill: c-verm, tracking: 0.5pt)[#if highlights-title == none [WHAT WE HAVE ALREADY VERIFIED BEFORE CLOUD TRAINING] else [#highlights-title]]
     #v(4pt)
     #set text(size: 9.0pt)
     #set list(marker: text(fill: c-verm)[▸], indent: 0pt, body-indent: 5pt, spacing: 5pt)

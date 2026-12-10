@@ -59,8 +59,9 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
 
     n_files, total_bytes = sync_into_halo_checkout(REPO_ROOT, halo)
     assert n_files >= 35
-    # Space media kit (720p previews + Quake cut) included; still well below the 50 MB competition cap
-    assert total_bytes < 35_000_000
+    # Space media kit (720p previews, Quake cuts, DOOM wasm) is ~32 MB of this; keep >= 5 MB headroom under the
+    # 50 MB competition cap.
+    assert total_bytes < 45_000_000
     synced = halo / "experiments" / "loopwork"
     assert (synced / "paper" / "proposal.pdf").is_file()
     assert (synced / "paper" / "main.typ").is_file()

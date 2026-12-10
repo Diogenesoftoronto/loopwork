@@ -1,0 +1,21 @@
+#figure(
+  kind: table,
+  table(
+    columns: 7,
+    align: (left, right, right, right, right, right, right),
+    stroke: none,
+    table.hline(),
+    [*Task*], [*k=1*], [*k=2*], [*k=3*], [*k=4*], [*k=6*], [*k=8*],
+    table.hline(stroke: 0.5pt),
+    [add\_2d], [3.5], [16.5], [100.0], [99.0], [100.0], [99.5],
+    [add\_3d], [0.0], [3.0], [100.0], [93.0], [100.0], [97.0],
+    [arc\_challenge], [39.0], [53.5], [62.0], [50.0], [61.5], [53.5],
+    [arc\_easy], [70.5], [77.0], [82.0], [80.0], [81.5], [82.0],
+    [hellaswag], [43.5], [53.0], [65.0], [51.5], [64.5], [53.0],
+    [lambada], [34.5], [46.0], [62.5], [37.0], [59.0], [50.0],
+    [mmlu], [37.5], [61.5], [75.0], [72.0], [69.0], [62.5],
+    [mul\_2dx1d], [90.5], [93.0], [100.0], [100.0], [100.0], [100.0],
+    table.hline(),
+  ),
+  caption: [E1 Inkling-2-Mini (frozen, native k=3) accuracy / exact-match (%) vs. test-time pass count. One H200, no training.],
+) <tab:e1-sweep>

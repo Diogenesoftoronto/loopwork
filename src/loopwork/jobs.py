@@ -99,8 +99,52 @@ def reproduce_gpu(stages: str, scale: str = "full") -> str:
     return f"{stages} ({scale}) done; pull with `loopwork sync`"
 
 
+@gpu_app.function(image=halo_image, gpu="H200", volumes={MOUNT: volume}, cpu=16, memory=131072, timeout=4 * 3600)
+def halo_1gpu_train(
+    trainer_kind: str,
+    config_yaml_text: str,
+    extra_args: tuple[str, ...] = (),
+    run_name: str | None = None,
+    eval_from: str | None = None,
+) -> int:
+    """Single-GPU H200 (141GB, EP1, zero DeepEP) Halo SFT launcher with live volume commits.
+
+    With `run_name`, the elastic trainer also streams metrics into `runs/<yyyymmdd-hhmm>-<run_name>`.
+    With `eval_from` (a checkpoint dir on the volume), the elastic trainer skips training and only evaluates it."""
+    import subprocess
+    from pathlib import Path
+
+    from loopwork.elastic.launch import find_sft_script
+
+    cfg_path = Path("/tmp/loopwork_1gpu_config.yaml")
+    cfg_path.write_text(config_yaml_text)
+    env = _run_env(run_name, "modal-H200")
+    if eval_from:
+        env["LOOPWORK_EVAL_FROM"] = eval_from
+    if trainer_kind == "elastic-sft":
+        cmd = ["python3", "-m", "loopwork.elastic.launch", str(cfg_path), *extra_args]
+        cwd = find_sft_script().parents[2]
+    else:
+        cmd = ["python3", str(find_sft_script()), str(cfg_path), *extra_args]
+        cwd = find_sft_script().parents[2]
+    with committing():
+        res = subprocess.run(cmd, check=True, cwd=cwd, env=env)
+    return res.returncode
+
+
+def _run_env(run_name: str | None, host: str) -> dict[str, str]:
+    import os
+
+    env = dict(os.environ)
+    if run_name:
+        env.update(LOOPWORK_OUT=RUNS, LOOPWORK_RUN_NAME=run_name, LOOPWORK_HOST=host)
+    return env
+
+
 @gpu_app.function(image=halo_image, gpu="H100:4", volumes={MOUNT: volume}, cpu=32, memory=262144, timeout=6 * 3600)
-def halo_ep4_train(trainer_kind: str, config_yaml_text: str, extra_args: tuple[str, ...] = ()) -> int:
+def halo_ep4_train(
+    trainer_kind: str, config_yaml_text: str, extra_args: tuple[str, ...] = (), run_name: str | None = None
+) -> int:
     """Multi-GPU EP4 (4x H100 80GB) Halo launcher with live volume commits.
 
     `trainer_kind` is a `halo launch` method (`sft`, `grpo/offline`) or `elastic-sft`: Halo's own SFT script with
@@ -112,6 +156,7 @@ def halo_ep4_train(trainer_kind: str, config_yaml_text: str, extra_args: tuple[s
 
     cfg_path = Path("/tmp/loopwork_ep4_config.yaml")
     cfg_path.write_text(config_yaml_text)
+    env = _run_env(run_name, "modal-4xH100")
     ep = ["--expert_parallel_size=4"]
     if trainer_kind == "elastic-sft":
         launcher = ["torchrun", "--nproc_per_node", "4", "-m", "loopwork.elastic.launch"]
@@ -121,5 +166,5 @@ def halo_ep4_train(trainer_kind: str, config_yaml_text: str, extra_args: tuple[s
         cmd = ["halo", "launch", trainer_kind, str(cfg_path), "--nproc", "4", *ep, *extra_args]
         cwd = None
     with committing():
-        res = subprocess.run(cmd, check=True, cwd=cwd)
+        res = subprocess.run(cmd, check=True, cwd=cwd, env=env)
     return res.returncode

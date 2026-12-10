@@ -174,6 +174,38 @@ def cloud_clm_inkling(
     console.print(f"done: runs/{run_id}")
 
 
+@cloud.command("e2")
+def cloud_e2(
+    config: Annotated[Path, typer.Option(help="Halo 1-GPU YAML config.")] = Path(
+        "configs/inkling2-mini-elastic-lora.yaml"
+    ),
+    trainer: Annotated[
+        str, typer.Option(help="elastic-sft (Loopwork elastic trainer in Halo's SFT script) or sft.")
+    ] = "elastic-sft",
+    max_steps: Annotated[int | None, typer.Option(help="Optional --max_steps override for Halo SFT.")] = 25,
+    eval_from: Annotated[
+        str | None,
+        typer.Option(help="Volume checkpoint dir (e.g. /mnt/halo/checkpoints/x/checkpoint-300): eval it, no training."),
+    ] = None,
+    detach: Annotated[bool, typer.Option()] = False,
+) -> None:
+    """Launch 1x H200 (EP1, zero DeepEP) Elastic LoRA SFT on Inkling-2-Mini inside Halo 1.3.0."""
+    from loopwork.jobs import gpu_app, halo_1gpu_train
+
+    yaml_txt = config.read_text()
+    extra: tuple[str, ...] = (f"--max_steps={max_steps}",) if max_steps is not None else ()
+    run_name = "e2-" + config.stem.removeprefix("inkling2-mini-")
+    if eval_from:
+        run_name += "-eval"
+        extra = (*extra, f"--output_dir={eval_from.rstrip('/')}-eval")
+    with gpu_app.run(detach=detach):
+        if detach:
+            call = halo_1gpu_train.spawn(trainer, yaml_txt, extra, run_name, eval_from)
+            console.print(f"spawned 1xH200 E2 {run_name} ({call.object_id}); follow with `loopwork sync --watch`")
+            return
+        halo_1gpu_train.remote(trainer, yaml_txt, extra, run_name, eval_from)
+
+
 @cloud.command("ep4")
 def cloud_ep4(
     config: Annotated[Path, typer.Option(help="Halo YAML config.")] = Path(
@@ -190,12 +222,13 @@ def cloud_ep4(
 
     yaml_txt = config.read_text()
     extra = (f"--max_steps={max_steps}",) if max_steps is not None else ()
+    run_name = "e2-" + config.stem.removeprefix("inkling2-mini-")
     with gpu_app.run(detach=detach):
         if detach:
-            call = halo_ep4_train.spawn(trainer, yaml_txt, extra)
-            console.print(f"spawned 4xH100 EP4 ({call.object_id}); follow with `loopwork sync --watch`")
+            call = halo_ep4_train.spawn(trainer, yaml_txt, extra, run_name)
+            console.print(f"spawned 4xH100 EP4 {run_name} ({call.object_id}); follow with `loopwork sync --watch`")
             return
-        halo_ep4_train.remote(trainer, yaml_txt, extra)
+        halo_ep4_train.remote(trainer, yaml_txt, extra, run_name)
 
 
 # --- baseten ----------------------------------------------------------------------------------------

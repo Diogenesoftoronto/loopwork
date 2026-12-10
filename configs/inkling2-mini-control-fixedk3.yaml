@@ -18,7 +18,10 @@ lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v
 
 conversation_field: messages
 assistant_message_template: "<|message_model|>"
-test_size: 0.02
+test_size: 0.001  # ~200 held-out conversations; E2 eval sweeps k=1..4 (see halo_patch.EVAL_PASSES)
+# Dataset: identical to the elastic treatment (compute-matched control)
+dataset:
+  - HuggingFaceH4/ultrachat_200k@train_sft
 dataset_num_proc: 8
 
 packing: false
@@ -45,7 +48,7 @@ enable_efficiency_metrics: true
 report_mfu_diagnostics: true
 logging_steps: 1
 eval_strategy: steps
-eval_steps: 100
+eval_steps: 150
 save_total_limit: 2
 report_to: none
 output_dir: /mnt/halo/checkpoints/e2-mini-ctrl-fixedk3

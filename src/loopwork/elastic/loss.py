@@ -12,11 +12,14 @@ Multi-GPU Expert Parallelism (`EP > 1`) invariants enforced here:
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 import torch
 import torch.nn.functional as F
+import torch.utils.checkpoint
 
 from loopwork.elastic.config import ElasticLoopConfig, LossKind
 from loopwork.elastic.sampler import frozen_base_teacher, loop_passes
@@ -71,23 +74,47 @@ def token_divergence(
     jsd_beta: float = 0.5,
     chunk_tokens: int = 512,
 ) -> torch.Tensor:
-    """Per-token divergence `[N]` evaluated strictly in fp32 in bounded-VRAM token chunks."""
+    """Per-token divergence `[N]` evaluated strictly in fp32 in bounded-VRAM token chunks.
+
+    Each chunk is activation-checkpointed when it needs grad: otherwise autograd keeps every chunk's fp32
+    `log_softmax`/`exp` planes alive until backward (~4 x N x V x 4 bytes, ~26 GB per pass at 8k x 200k vocab),
+    and chunking would bound nothing. Backward recomputes the chunk from its bf16 slice; values are identical."""
+    fn = functools.partial(_token_divergence_slice, kind=kind, temperature=temperature, jsd_beta=jsd_beta)
     n = student_logits.size(0)
-    if n <= chunk_tokens:
-        return _token_divergence_slice(
-            student_logits, teacher_logits, kind=kind, temperature=temperature, jsd_beta=jsd_beta
-        )
     parts = [
-        _token_divergence_slice(
-            student_logits[start : start + chunk_tokens],
-            teacher_logits[start : start + chunk_tokens],
-            kind=kind,
-            temperature=temperature,
-            jsd_beta=jsd_beta,
+        _maybe_checkpoint(
+            fn, student_logits[start : start + chunk_tokens], teacher_logits[start : start + chunk_tokens]
         )
         for start in range(0, n, chunk_tokens)
     ]
-    return torch.cat(parts, dim=0)
+    return parts[0] if len(parts) == 1 else torch.cat(parts, dim=0)
+
+
+def _maybe_checkpoint(fn: Callable[..., torch.Tensor], *args: torch.Tensor) -> torch.Tensor:
+    if torch.is_grad_enabled() and any(a.requires_grad for a in args):
+        out = torch.utils.checkpoint.checkpoint(fn, *args, use_reentrant=False)
+        assert isinstance(out, torch.Tensor)
+        return out
+    return fn(*args)
+
+
+def _ce_sum_slice(s_chunk: torch.Tensor, y_chunk: torch.Tensor) -> torch.Tensor:
+    return F.cross_entropy(s_chunk.float(), y_chunk, reduction="sum")
+
+
+def chunked_cross_entropy(logits: torch.Tensor, targets: torch.Tensor, *, chunk_tokens: int = 512) -> torch.Tensor:
+    """Mean token cross-entropy in fp32 without materializing (or saving for backward) a full [N, V] fp32 plane."""
+    n = logits.size(0)
+    total = sum(
+        (
+            _maybe_checkpoint(
+                _ce_sum_slice, logits[start : start + chunk_tokens], targets[start : start + chunk_tokens]
+            )
+            for start in range(0, n, chunk_tokens)
+        ),
+        logits.new_zeros((), dtype=torch.float32),
+    )
+    return total / max(n, 1)
 
 
 def elastic_step_loss(
@@ -99,8 +126,12 @@ def elastic_step_loss(
     *,
     attention_mask: torch.Tensor | None = None,
     extra_forward_kwargs: dict[str, Any] | None = None,
+    teacher_cache: dict[str, Any] | None = None,
 ) -> ElasticLossBreakdown:
-    """Compute elastic SFT + self-distillation loss (`sampled_k` or multi-GPU `all_passes` mode)."""
+    """Compute elastic SFT + self-distillation loss (`sampled_k` or multi-GPU `all_passes` mode).
+
+    `teacher_cache`: a dict shared by several calls on the same micro-batch (per-pass backward). The first call
+    runs the frozen teacher and stores its rows under "rows"; later calls reuse them, so the teacher runs once."""
     fwd_kwargs: dict[str, Any] = {"input_ids": input_ids}
     if attention_mask is not None:
         fwd_kwargs["attention_mask"] = attention_mask
@@ -114,12 +145,16 @@ def elastic_step_loss(
 
     # Run teacher ONCE unconditionally when distill_alpha > 0 (preserves DeepEP collective symmetry across EP ranks!)
     t_rows: torch.Tensor | None = None
-    if cfg.distill_alpha > 0.0:
+    if cfg.distill_alpha > 0.0 and teacher_cache is not None and "rows" in teacher_cache:
+        t_rows = teacher_cache["rows"]
+    elif cfg.distill_alpha > 0.0:
         with frozen_base_teacher(model, cfg.teacher_passes, disable_adapter=cfg.disable_adapter_for_teacher):
             teacher_logits = model(**fwd_kwargs).logits
         if n_tokens > 0:
             t_rows = teacher_logits[:, :-1, :][mask].detach()
         del teacher_logits
+        if teacher_cache is not None:
+            teacher_cache["rows"] = t_rows
 
     ks_to_run: tuple[int, ...] = cfg.passes if (cfg.step_mode == "all_passes" and model.training) else (student_k,)
 
@@ -138,7 +173,7 @@ def elastic_step_loss(
             continue
 
         s_rows = student_logits[:, :-1, :][mask]
-        sft_k = F.cross_entropy(s_rows.float(), y_rows)
+        sft_k = chunked_cross_entropy(s_rows, y_rows, chunk_tokens=cfg.divergence_chunk_tokens)
         if cfg.distill_alpha > 0.0 and t_rows is not None:
             dist_k = token_divergence(
                 s_rows,
