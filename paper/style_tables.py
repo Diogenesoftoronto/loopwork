@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 
 MARK = "// styled: bold = best, shading = accuracy, green/red = better/worse"
-NUM = re.compile(r"[-−+]?\d+(?:\.\d+)?")
+NUM = re.compile(r"[-\u2212+]?\d+(?:\.\d+)?")
 GOOD, BAD = "#047857", "#b91c1c"
 OURS_FILL = "#e6f4f1"
 HEAT_LO, HEAT_HI = (0xFF, 0xFF, 0xFF), (0x7F, 0xCF, 0xBF)  # white -> light teal; ink text stays legible
@@ -68,7 +68,7 @@ def split_cells(row: str) -> list[str]:
 
 def first_num(cell: str) -> float | None:
     m = NUM.search(cell.replace("*", ""))
-    return float(m.group().replace("−", "-")) if m else None
+    return float(m.group().replace("\u2212", "-")) if m else None
 
 
 def heat(v: float, lo: float, hi: float) -> str:
@@ -118,7 +118,7 @@ def style_file(path: Path, rule: dict) -> bool:
             fill = None
             if "delta" in rule and c in rule["delta"][0]:
                 s = cell.lstrip("[").strip()
-                if s[:1] in "+-−" and len(s) > 1 and s[1].isdigit():
+                if s[:1] in "+-\u2212" and len(s) > 1 and s[1].isdigit():
                     better = (s[0] == "+") == (rule["delta"][1] == "higher")
                     body = f'#text(fill: rgb("{GOOD if better else BAD}"), weight: "bold")[{cell}]'
             if "heat" in rule and c in heat_cols and (v := first_num(cell)) is not None:
@@ -141,7 +141,13 @@ def style_file(path: Path, rule: dict) -> bool:
         note.append("green improves, red worsens")
     body = "\n".join(lines)
     if note:
-        body = re.sub(r"(caption: \[.*?)(\],\s*\)\s*<)", lambda m: f"{m.group(1)} {'; '.join(note).capitalize()}.{m.group(2)}", body, count=1, flags=re.S)
+        body = re.sub(
+            r"(caption: \[.*?)(\],\s*\)\s*<)",
+            lambda m: f"{m.group(1)} {'; '.join(note).capitalize()}.{m.group(2)}",
+            body,
+            count=1,
+            flags=re.S,
+        )
     path.write_text(MARK + "\n" + body + "\n")
     return True
 

@@ -1,5 +1,13 @@
 # Loopwork · Looping, Fast and Slow
 
+**Give Inkling-2-Mini one pass to think instead of three and it answers “A” to almost everything.**
+A decision model picks from a list of options in one forward pass and writes nothing. A looped
+model adds a dial: repeat the middle layers and the same weights think longer without emitting
+a token. On Inkling’s dial only one setting works. At three passes it answers 341 of 400 code
+questions. At one pass it picks the first-listed option 351 times and gets 114 right. A
+7.7M-parameter adapter trained on decisions scores 78%, 89%, 91% and 90% at one to four passes.
+Our Halo entry is an adapter of the same size trained on dialogue alone.
+
 **The commit said “Update `models.py`”.** Inkling-2-Mini had ten files to choose from.
 It found the right one at its usual three passes through the middle layers. At four passes
 it missed every time. We picked this example after scoring. The [paper](paper/paper.pdf)

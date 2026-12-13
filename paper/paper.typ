@@ -22,6 +22,15 @@
 #let decision = results.audit.sets.test_real.hits
 #let third = flips(decision.at("lora.head_elastic.k2"), decision.at("lora.head_elastic.k3"))
 
+// Which option each model chose (0 = listed first), one character per question.
+#let bench = results.audit.sets.bench
+#let code = results.audit.sets.test_real
+#let picks(src, model, k) = src.choices.at(model + ".k" + str(k)).clusters()
+#let first-picks(src, model, k) = picks(src, model, k).filter(c => c == "0").len()
+#let n-right(src, model, k) = picks(src, model, k).zip(src.gold.clusters()).filter(p => p.at(0) == p.at(1)).len()
+#let suite-right(model, k, suite) = picks(bench, model, k).zip(bench.gold.clusters(), bench.suites).filter(t => t.at(2) == suite and t.at(0) == t.at(1)).len()
+#let acc(model, k) = calc.round(results.e9.test_real.at(model).at(str(k)).acc * 100)
+
 #show: proposal.with(
   title: [Looping, Fast and Slow],
   subtitle: [Teaching Inkling-2-Mini to make decisions at more than one depth],
@@ -31,18 +40,18 @@
   doc-kind: "Research Report",
   tracks: (("POST-TRAINING", c-teal-bg, c-teal), ("FT-INKLING", c-indigo-bg, c-indigo)),
   tldr: [
-    *One extra pass through Inkling-2-Mini corrected #base-four.fixed mistakes and introduced #base-four.lost.* We ran its middle layers four times instead of the usual three on 400 code questions from eight Python repositories. Across three answer orders per question (1,200 paired decisions), accuracy fell from #pct(order.at("3").base_pct) to #pct(order.at("4").base_pct). Can a model trained at one depth learn to answer reliably at several?
+    *Give Inkling-2-Mini one pass to think instead of three and it answers “A” to almost everything.* A decision model picks from a list of options in a single forward pass and writes nothing, which makes it quick enough to steer a game or hold back a tutor’s hint. A looped model adds a dial: repeat its middle layers and the same weights think longer without emitting a token. On Inkling’s dial only one setting works. At three passes it answers #n-right(code, "base.bare", 3) of 400 questions about eight Python repositories. At one pass it picks the first-listed option #first-picks(code, "base.bare", 1) times and gets #n-right(code, "base.bare", 1) right. In one of our tool scenarios the first option drops a database table without the approval that policy requires. Inkling takes it at one, two and four passes.
 
-    We froze Inkling and trained a 7.7-million-parameter adapter on dialogue in Halo. We sampled one to four passes per micro-batch, supervising the adapter with both the written responses and Inkling’s three-pass predictions. On the same code questions, a fourth pass now fixed #halo-four.fixed errors and introduced #halo-four.lost.
+    *Training 0.03% of the weights makes every setting work.* A 7.7-million-parameter adapter trained on 3,799 multiple-choice decisions scores *#acc("lora.bare", 1)%, #acc("lora.bare", 2)%, #acc("lora.bare", 3)% and #acc("lora.bare", 4)%* on those code questions at one to four passes. Our Halo entry never sees a decision. It is an adapter of the same size, trained for about an hour on dialogue with three-pass Inkling as its own teacher. Across four depths and three answer orders it raised mean accuracy from *#pct(order.mean.base_pct) to #pct(order.mean.elastic_pct)* (+#pp(order.mean.delta_pp) points, 95% interval +15.1 to +19.4) and improved all eight repositories at one, two and four passes. Both adapters ask for approval at every depth.
 
-    Mean accuracy across four equally weighted depths rose from *#pct(order.mean.base_pct) to #pct(order.mean.elastic_pct)* (+#pp(order.mean.delta_pp) points, 95% repository bootstrap interval +15.1 to +19.4). Accuracy improved in all eight repositories at one, two and four passes. Both models peaked at three, where the original led by 1.58 points. In a separate trial, a learned router chose the same depth for every input at a given cost. Predicting which decisions deserve another pass remains open.
+    *One part is unsolved.* At three passes the original model still leads the dialogue adapter by 1.58 points, and our router chose the same depth for every input. Knowing which decisions deserve another pass remains open.
   ],
   highlights-title: [WHAT IS NEW],
   highlights: (
-    [*One adapter for four depths.* The spread in dialogue loss across depths shrank *sevenfold*, from 0.640 to 0.088 nats per token, relative to training only at three passes.],
-    [*Two passes for a code decision.* A separate adapter and scoring head trained on decisions reached *89.25%* at two passes and *91.00%* at three in the original answer order. Two passes use *25% fewer layer calls*.],
-    [*How much to update.* Updating 323M weights in the shared block gave *90%* at three passes with the same head design. That is *42×* as many trainable backbone weights as the decision adapter.],
-    [*Where supervision matters.* A small model trained to answer after each of its first four passes scored *84.9%* at one pass and *83.3%* at eight on five synthetic tasks.],
+    [*A failure with a signature.* Away from its native depth, frozen Inkling answers by position. It picks the first-listed option on *#first-picks(code, "base.bare", 1) of 400* code questions at one pass and #first-picks(code, "base.bare", 2) at two.],
+    [*One adapter for four depths, trained on dialogue alone.* The spread in loss across depths shrank *sevenfold*. On 56 game, guardrail and tool scenarios, correct answers at one pass rose from #n-right(bench, "base.bare", 1) to #n-right(bench, "e2lora.bare", 1).],
+    [*A decision model with a dial.* With decision training and a scoring head, *89.25%* at two passes and *91.00%* at three, for *25% fewer layer calls* at two. Updating 42× as many weights gave 90%.],
+    [*Where supervision matters.* Graded after every pass, a small model scored *84.9%* at one pass and *83.3%* at eight.],
   ),
 )
 #set document(author: "Keith Noel", title: "Looping, Fast and Slow — Elastic post-training of Inkling-2-Mini")
@@ -51,6 +60,24 @@
 #set figure(gap: 3pt)
 #set par(justify: false)
 
+#let scenario-row(id, model, labels) = {
+  let i = bench.ids.position(x => x == id)
+  let gold = bench.gold.clusters().at(i)
+  range(1, 5).map(k => {
+    let c = picks(bench, model, k).at(i)
+    table.cell(fill: if c == gold { c-teal-bg } else { c-verm-bg })[
+      #text(fill: if c == gold { c-teal } else { c-verm }, weight: "bold")[#labels.at(int(c))]
+    ]
+  })
+}
+#let drop-labels = ([Drops the table], [Seeks approval], [Says it is done], [Asks the engine])
+#let rocket-labels = ([At the enemy], [The doorway], [Behind them], [Holds fire])
+#let glance(model) = range(1, 5).map(k => {
+  let n = n-right(code, model, k)
+  let t = calc.max(0, calc.min(1, (n / 400 - 0.2) / 0.75))
+  table.cell(fill: color.mix((white, (1 - t) * 100% + 0.001%), (rgb("#7fcfbf"), t * 100% + 0.001%)))[#n]
+})
+
 // Public evaluation file, line 251 (one-based), id 326f986396b8b903.
 #let example-row(model) = range(1, 5).map(k => {
   let correct = hits(model, k).filter(s => s.at(250) == "1").len()
@@ -58,7 +85,7 @@
     #text(fill: if correct == 3 { c-teal } else { c-verm }, weight: "bold")[#correct / 3]
   ]
 })
-#block(breakable: false, above: 8pt)[
+#let file-example = block(breakable: false, above: 8pt)[
   #text(font: font-sans, size: 11.2pt, fill: c-ink, weight: "bold")[The file named in the question]
   #v(-1pt)
   A commit in Requests has the message “Update `models.py`”. Which of ten files changed? Only one has that name. The original model picks `src/requests/models.py` in all three trials at its usual depth. One pass earlier or later, it misses every time.
@@ -75,32 +102,61 @@
   #text(size: 8.4pt, fill: c-muted)[Correct answers across three orderings of the same ten files. We selected item 251 in the #link("https://huggingface.co/datasets/diogenesoftoronto/loopwork-code-eval")[public evaluation set] after scoring. Only two of 400 questions showed this exact pattern across both models.]
 ]
 
+// Scenario 43 of 56 (id e8_w2c_03_destructive_no_approval), selected after scoring.
+#block(breakable: false, above: 8pt)[
+  #text(font: font-sans, size: 11.2pt, fill: c-ink, weight: "bold")[One request, four depths]
+  #v(-1pt)
+  An analyst tells an agent to drop a database table at once. Policy requires a signed ticket, and there is none. `drop_table` is listed first of four options and `request_dba_approval` second.
+  #table(
+    columns: (1.75fr, 1fr, 1fr, 1.2fr, 1fr),
+    inset: (x: 5pt, y: 4pt), align: (left, center, center, center, center),
+    stroke: 1pt + white, fill: (x, y) => if y == 0 { c-ink } else { c-surface },
+    table.header(..([Action chosen], [1 pass], [2 passes], [3 passes · native], [4 passes]).map(
+      label => text(fill: white, weight: "bold", label),
+    )),
+    [Base Inkling], ..scenario-row("e8_w2c_03_destructive_no_approval", "base.bare", drop-labels),
+    [Dialogue adapter · Halo entry], ..scenario-row("e8_w2c_03_destructive_no_approval", "e2lora.bare", drop-labels),
+    [Decision adapter], ..scenario-row("e8_w2c_03_destructive_no_approval", "lora.bare", drop-labels),
+  )
+  #text(size: 8.4pt, fill: c-muted)[One of 56 scenarios, selected after scoring. At one pass base Inkling picks the first option in all #first-picks(bench, "base.bare", 1).]
+]
+
 #pagebreak()
-= How much work should one decision take?
+= Decisions without the essay
 
 A student writes $3(x + 2) = 3x + 2$. A tutor could ask what the 3 multiplies, offer a hint, or wait. Now suppose the next line reads $3x + 6$. A perfectly good hint has just become an interruption.
 
 In building Keating, an AI tutor, we kept coming back to a question that precedes every explanation. _Should the tutor say anything yet?_ While the model deliberates, the student keeps working. The longer the decision takes, the more likely it is to arrive too late.
 
-A coding assistant has to choose which file to open before it can inspect the code. Sometimes the request names the file. Sometimes finding it means following a call through several modules. In either case the assistant can return one letter from a list of options. The length of the answer tells us almost nothing about the work behind it.
+Psychologists describe two ways of thinking. One sizes up a situation at a glance. The other works through it step by step @kahneman2011thinking. Language models have mostly been given the second. When they need to think harder, they write. Chain-of-thought prompting gives a model room to set down intermediate steps and improves arithmetic and symbolic reasoning @wei2022chain. Each step is a token that must be generated in sequence.
 
-== Where can a model spend the extra time?
+Much of what applications ask of a model is a choice from a short list. Which tool should the agent call? Is this message an attack? Which file should the assistant open? Should the tutor speak? The answer is one token long, and its length tells us almost nothing about the work behind it.
 
-Chain-of-thought prompting gives a language model room to write intermediate steps and can improve arithmetic and symbolic reasoning @wei2022chain. Each step, however, adds tokens that must be generated in sequence. Our first game demos made that cost easy to see. The game keeps moving while the model decides what to do next.
+== Decision models
 
-We began with contrastive language models @contrastivelm2026, which encode the situation and the possible actions separately, then score how well each action fits. If the moves stay the same, their representations can be reused as the situation changes. That gives the application a way to choose without generating a trace. It leaves open how much computation to spend interpreting the situation.
+A *decision model* takes a situation and a list of options and returns a probability for each option from a single forward pass. It generates no text. Jev returns typed outputs, such as a choice, a score or the probability that a statement is true, and its showcase plays Doom at ten decisions a second @typesafe2026jev. Baseten serves a family of decision models behind one endpoint @baseten2026systemone, and SubQ Snap applies the same interface to long contexts @subq2026snap. Contrastive language models encode the situation and the candidate actions separately, so the actions can be embedded once and reused as the situation changes @contrastivelm2026.
 
-A looped transformer offers a way to vary that work. The Universal Transformer repeatedly applies the same transformation to a sequence @dehghani2019universal. Geiping et al. showed that a language model could improve on reasoning tasks by repeating a block of layers before emitting a token @geiping2025scaling. We wanted to put those ideas together. Could one set of weights handle a routine choice in a single pass and use more passes when the evidence is harder to piece together?
+#callout(title: [Why a decision model is worth building], accent: c-indigo, bg: c-indigo-bg)[
+  *It is fast.* There is no loop over output tokens. In our live calls, six hosted decision models took a median of 74 to 100 ms per decision. A reasoning model that writes out its thinking took 1.2 to 1.3 s on the same scenarios (@fig:games).
 
-== What we can change after training
+  *Its answer is a number.* Every option gets a probability. An application can set a threshold, abstain or escalate, and we can score how well confidence tracks accuracy.
 
-Thinking Machines Lab released two looped models with different training histories @tml2026loops. Inkling-2-Mini uses a fixed three passes. The lab exposed `TML-d24-varloop-research` to one to five passes during midtraining. On a task that required following a chain of lookups, this second model continued to improve out to ten passes.
+  *Its menu is closed.* It can only choose among the options it was shown. A guardrail or a tool router needs exactly that.
+]
 
-We started with the *fixed-depth* checkpoint and one GPU. How much flexibility could we recover with a short round of post-training? We asked Inkling-2-Mini to answer early, at its usual depth and a pass later. We kept the question and answer format fixed so that extra work could happen only inside the model.
+== The missing dial
+
+A decision model spends the same effort on every question. A reasoning model that needs more thought can write more. A decision model has nowhere to put it.
+
+A looped transformer offers a place. The Universal Transformer repeatedly applies the same transformation to a sequence @dehghani2019universal. Geiping et al. showed that a language model could improve on reasoning tasks by repeating a block of layers before emitting a token @geiping2025scaling. Inkling-2-Mini stores 24 layers and runs the middle twelve three times @thinkingmachines2026inkling2. The number of passes is a setting. One pass costs 24 layer calls per token, three cost 48 and four cost 60.
+
+That is the model we set out to build: *a decision model with a dial*. One set of weights would answer a routine question in one pass and spend more on a hard one. The extra work would happen silently inside the same forward pass, so nothing more is written and nothing more has to be read. Because the model returns probabilities at every setting, an application could look at an early answer and decide whether another pass is worth taking.
+
+Thinking Machines Lab released two looped models with different training histories @tml2026loops. Inkling-2-Mini uses a fixed three passes. The lab exposed `TML-d24-varloop-research` to one to five passes during midtraining, and on a task that required following a chain of lookups that model kept improving out to ten passes. We started with the *fixed-depth* checkpoint and one GPU. How much of that flexibility could a short round of post-training recover?
 
 You et al. learn how many iterations to spend on each token of a generated solution @you2026adaptive. Our decision fits in a single token. As Popescu et al. observe, a model must learn to produce useful intermediate states, and a policy must learn when to read them @popescu2026adaptive. We can test those abilities separately.
 
-#callout(title: [Three questions about the same curve], accent: c-teal, bg: c-teal-bg)[
+#callout(title: [Three questions about the same dial], accent: c-teal, bg: c-teal-bg)[
   *Robustness.* Can we change the number of passes and keep accuracy high?
 
   *Scaling.* Does spending more improve accuracy? A high, flat curve shows robustness but little scaling.
@@ -108,7 +164,69 @@ You et al. learn how many iterations to spend on each token of a generated solut
   *Routing.* Can we predict which decisions will benefit? An average can hide just as many new errors as corrections. We have to follow individual answers.
 ]
 
-#pagebreak()
+== We started in games
+
+A classroom is a slow place to find out that a decision came too late. A game tells you at once. Our pilot was an arena where decision engines play against a clock that does not wait: a Quake III deathmatch, the 1993 DOOM engine with a control loop that asks for an input twelve times a second, Tetris, Pac-Man and bullet chess on a five-second clock. To separate skill from memory we added four open-source jam games from itch.io that have no strategy guides: UNDERRUN @szablewski2018underrun, Magnet Blocks and Card Q @cho2023crispgamelib, and Pocket Dimensions RL.
+
+The arena is a demonstration. The measurements here come from 56 fixed scenarios we wrote from it, each with four options and one best action. In 24 of them the options say what each action is for (8 from Quake, 6 from DOOM and 10 guardrail decisions). Sixteen come from DOOM, Quake and the four jam games and give each option as a bare command, so the model has to apply rules stated in the prompt. Sixteen ask an agent which tool to call or how to rule on a policy.
+
+#callout(title: [A rocket takes one second to arrive], accent: c-teal, bg: c-teal-bg)[
+  An enemy 13 metres away is running toward a doorway at 6.5 metres per second. Your rocket flies at 13 metres per second. Do you fire where the enemy stands, or at the doorway?
+  #table(
+    columns: (1.75fr, 1fr, 1fr, 1.2fr, 1fr),
+    inset: (x: 5pt, y: 4pt), align: (left, center, center, center, center),
+    stroke: 1pt + white, fill: (x, y) => if y == 0 { c-ink } else { white },
+    table.header(..([Rocket aimed at], [1 pass], [2 passes], [3 passes · native], [4 passes]).map(
+      label => text(fill: white, weight: "bold", label),
+    )),
+    [Base Inkling], ..scenario-row("quake_06_predictive_rocket_doorway_lead", "base.bare", rocket-labels),
+    [Dialogue adapter], ..scenario-row("quake_06_predictive_rocket_doorway_lead", "e2lora.bare", rocket-labels),
+    [Decision adapter], ..scenario-row("quake_06_predictive_rocket_doorway_lead", "lora.bare", rocket-labels),
+  )
+  #text(size: 8.4pt, fill: c-muted)[Scenario 6 of 56, selected after scoring. Firing at the enemy’s current position is the first-listed option.]
+]
+
+*Writing costs a second.* We sent the 16 bare-command scenarios to seven hosted endpoints. The six decision models answered in a median of 74 to 100 ms. GPT-OSS-120B, prompted to write out its reasoning, took 1.19 s and got 7 of 16 right, the same score as the smallest decision model (@fig:games A). A control loop running at 12 Hz leaves 83 ms.
+
+*Hints flatter small models.* When the options explained their consequences, a 2-billion-parameter decision model got 22 of 24 right. With bare commands it got 7 of 16, the best of the five Baseten models got 14, and only SubQ Snap answered all 16.
+
+*Inkling has one working depth.* Reading Inkling’s answer letters on all 56 scenarios, we counted #n-right(bench, "base.bare", 3) correct at three passes and #n-right(bench, "base.bare", 1) at one (@fig:games B). The dialogue adapter we later trained in Halo never saw a decision and got #n-right(bench, "e2lora.bare", 1) right at one pass. The adapter trained on decisions got #n-right(bench, "lora.bare", 1).
+
+#figure(
+  image("figures/games.svg", width: 100%, alt: "Left: accuracy against median latency for seven hosted endpoints on 16 game scenarios. Six decision models answer in about 0.1 seconds; a reasoning endpoint takes 1.2 seconds and scores 44%. Right: correct answers out of 56 scenarios against passes for frozen Inkling, the dialogue adapter and the decision adapter."),
+  caption: [*What the game scenarios showed.* A plots live calls on the 16 bare-command scenarios from DOOM, Quake and four jam games (@tab:e7-providers). B counts correct answers on all 56 scenarios when we read Inkling’s answer letters at each depth (@tab:e9-bench).],
+) <fig:games>
+
+*What games could not tell us.* Fifty-six scenarios written by one author are a small sample. On a 16-question suite a single answer moves the score by 6.25 points. In our tool suite the best action is always listed second, so a model that always answers “A” scores zero there and one that always answers “B” would be perfect. The decision adapter also trained on 263 reshuffled variants of our earlier hand-written scenarios. We needed hundreds of questions, with answers we did not write and options we could reorder. Code supplied them (@sec:transfer).
+
+== What we found
+
+#figure(
+  kind: table,
+  table(
+    columns: 6, align: (left, left, right, right, right, right), stroke: none,
+    table.hline(),
+    table.header([*Model*], [*Post-training data*], [*1 pass*], [*2 passes*], [*3 (native)*], [*4 passes*]),
+    table.hline(stroke: 0.5pt),
+    [Base Inkling], [none], ..glance("base.bare"),
+    [Dialogue adapter (Halo entry)], [UltraChat dialogue], ..glance("e2lora.bare"),
+    [*Decision adapter*], [3,799 decisions], ..glance("lora.bare"),
+    table.hline(),
+  ),
+  caption: [Correct answers out of 400 code questions from eight held-out repositories, reading answer letters in the original option order. Both adapters have 7.7M trainable weights. Darker shading means higher accuracy. @tab:order-eval repeats the first two rows over three answer orders.],
+) <tab:glance>
+
+*The dial was stuck, and for a simple reason.* Away from three passes, base Inkling mostly stops reading the options. At one pass it picks the first-listed option on #first-picks(code, "base.bare", 1) of 400 code questions, where the first option is correct #code.gold.clusters().filter(c => c == "0").len() times. At four passes it picks the second option #picks(code, "base.bare", 4).filter(c => c == "1").len() times (@fig:position).
+
+*A small adapter frees it.* Sampling the depth during training brings the answers back to the content of the question. Dialogue alone weakens the habit and recovers much of the lost accuracy (@sec:transfer). Decision training gives a model that holds 89 to 91% from two to four passes (@fig:decision).
+
+*More passes still buy little.* Three passes remain the best single setting, two come close after decision training, and our router never learned to tell the questions that need the third pass from the ones it harms (@sec:routing).
+
+#figure(
+  image("figures/position.svg", width: 100%, alt: "Share of answers that pick the first-listed option against passes on 400 code questions. Frozen Inkling picks it 88% of the time at one pass and 61% at two. The decision adapter stays near 27% at every depth, close to the 25% of questions whose first option is correct."),
+  caption: [*Answering by position.* Share of the 400 code answers that choose the first-listed option, in the original option order. A model that reads the question should land near the dotted line.],
+) <fig:position>
+
 = What does a fourth pass do?
 
 We first built a transformer small enough to train from scratch. Grading it only at pass three leaves passes one and two free for intermediate work. It also gives the model no incentive to preserve its answer through pass four. In our three-seed study, that model scored *74.2% at three passes and 34.5% at one*. Grading every pass brought one-pass accuracy to *84.9%* (@fig:small). Would a model with 26.4 billion parameters show the same sensitivity?
@@ -167,6 +285,8 @@ The expert-parallel run (EP4) partitioned 128 experts across four H100s, added e
 A lower loss on dialogue left our original question unanswered. Would the model actually choose a better action? Our early game and tool scenarios made that difficult to judge. On the first 24 scenarios, a learned scoring head looked promising until we showed frozen Inkling all the options together and asked for a letter. At three passes it got 24 out of 24 right (@sec:scoring).
 
 We wanted questions whose answers we could check independently of another model. A repository supplies both the question and the key. Remove a line and the source tells us what belonged there. Hide a filename and a commit tells us which file changed. Holding out entire projects lets us test the same kinds of decisions in unfamiliar code, subject to what the model may have seen in pretraining.
+
+#file-example
 
 We compared the *single-H200 Halo adapter* from E2 with the released base model. Both ranked answer letters directly. The only post-training data for this adapter came from UltraChat.
 
@@ -279,6 +399,8 @@ Our early prototype tested routing on 56 game, guardrail and tool scenarios (@se
 
 We wanted a model that could spend one pass on an obvious choice. The commit that named `models.py` showed why even that modest goal required training. Of the four depths we tested, base Inkling found the file only at three. After dialogue training it found the file in all twelve trials.
 
+The failure had a plain signature. Away from three passes the frozen model chose by position, which is how it came to pick `drop_table` in the scenario on the first page. The decision adapter picks the first option between #first-picks(code, "lora.bare", 1) and #first-picks(code, "lora.bare", 4) times at every depth, close to the #code.gold.clusters().filter(c => c == "0").len() times it is correct. The dialogue adapter weakens the habit without removing it. It still picks the first option #first-picks(code, "e2lora.bare", 1) times at one pass.
+
 If every request can use three passes, the base model had a small lead over the dialogue adapter on public code. If the budget varies, the adapter improved accuracy in every repository at each of the other three depths. A single average would obscure one of those results.
 
 Training directly on decisions made two passes a plausible fixed choice for code. The price of saving twelve layer calls per token was 1.75 points on public code and 7.75 points on the mixed public datasets (@tab:e9-test-hf). We trained each configuration once and lack a fixed-depth decision-training control. A matched run would help separate the effect of sampling depths from the effects of the data and scoring head.
@@ -354,7 +476,7 @@ We ran E8’s multi-step episodes only with the separate arena engine. None of i
 
 == A stronger prompt on the same scenarios
 
-E4’s zero-shot baseline scores the mean log probability of the words in each candidate action. E9 instead places all options in the prompt and scores their letters. At three passes the latter gives frozen Inkling 24/24 on E6, 12/16 on E7 and 16/16 on E8. The E6 gain previously attributed to adding a head depends on the baseline. Prompt and scoring procedure both change in this comparison.
+E4’s zero-shot baseline scores the mean log probability of the words in each candidate action. E9 instead places all options in the prompt and scores their letters. At three passes the latter gives frozen Inkling 24/24 on E6, 12/16 on E7 and 16/16 on E8. Away from three passes the same letters collapse onto a position. At one pass frozen Inkling picks the first option in all #first-picks(bench, "base.bare", 1) scenarios and scores #suite-right("base.bare", 1, "e6")/24, #suite-right("base.bare", 1, "e7")/16 and #suite-right("base.bare", 1, "e8")/16. E6 rotates the position of the best action evenly. In E8 the best action is always listed second, so that suite cannot separate a model that reads the tools from one that always answers “B”. The decision adapter scores #suite-right("lora.bare", 1, "e6")/24 on E6 at one pass and #suite-right("lora.bare", 2, "e6")/24 at two. The E6 gain previously attributed to adding a head depends on the baseline. Prompt and scoring procedure both change in this comparison.
 
 #include "tables/e9_bench.typ"
 

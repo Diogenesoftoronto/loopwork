@@ -72,6 +72,9 @@ def order_summary(raw: dict, repos: list[str]) -> dict:
     return result
 
 
+POSITION = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+
 def audit(runs: dict, e9: dict) -> dict:
     """Check every displayed E9 test accuracy and Brier score against the saved prediction files."""
     chosen = {arm: runs[group]["latest"] for arm, group in e9["chosen"].items()}
@@ -97,16 +100,18 @@ def audit(runs: dict, e9: dict) -> dict:
         }
         report["sets"][split] = result
         hit_vectors = {}
+        picks = {}
         for key, cells in e9[split].items():
             arm, sc = key.split(".")
             for k, metrics in cells.items():
                 path = chosen[arm] / "preds" / f"{split}.{sc}.k{k}.jsonl"
-                hits, brier = [], 0.0
+                hits, brier, chosen_at = [], 0.0, []
                 for q, r in zip(questions, records(path), strict=True):
                     if (q["id"], q["q"]) != (r["id"], r["q"]):
                         raise ValueError(f"Item order mismatch in {path}")
                     p = [r["p"], 1 - r["p"]] if "p" in r else [r["probs"][name] for name in q["keys"]]
                     hits.append(int(p.index(max(p)) == q["gold"]))
+                    chosen_at.append(p.index(max(p)))
                     brier += sum((val - (j == q["gold"])) ** 2 for j, val in enumerate(p))
                 if (
                     len(hits) != metrics["n"]
@@ -115,6 +120,15 @@ def audit(runs: dict, e9: dict) -> dict:
                 ):
                     raise ValueError(f"Score mismatch in {path}: {sum(hits)} hits, {metrics}")
                 hit_vectors[key, k] = np.array(hits)
+                picks[key, k] = chosen_at
+        if split in ("test_real", "bench"):
+            # Position of the chosen option per question (0 = listed first), one base-36 digit each, so the
+            # report can count how often a model answers by position instead of by content.
+            result["gold"] = "".join(POSITION[q["gold"]] for q in questions)
+            result["choices"] = {f"{key}.k{k}": "".join(POSITION[i] for i in v) for (key, k), v in picks.items()}
+        if split == "bench":
+            result["ids"] = [q["id"] for q in questions]
+            result["suites"] = [q["family"] for q in questions]
         if split == "test_real":
             repos = [repo_by_id[q["id"]] for q in questions]
             result["repo_counts"] = dict(Counter(repos))

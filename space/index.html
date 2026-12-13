@@ -865,6 +865,13 @@
           </div>
         </div>
         <p class="callout-plain">
+          <strong>Give Inkling-2-Mini one pass to think instead of three and it answers “A” to almost everything.</strong>
+          A decision model picks from a list of options in one forward pass and writes nothing. A looped model adds a dial: repeat the middle layers and the same weights think longer without emitting a token.
+          On Inkling’s dial only one setting works. At three passes it answers 341 of 400 code questions. At one pass it picks the first-listed option 351 times and gets 114 right.
+          In one tool scenario the first option drops a database table without the approval that policy requires. Base Inkling takes it at one, two and four passes.
+          A 7.7M-parameter adapter trained on decisions scores 78%, 89%, 91% and 90% at one to four passes. Our Halo entry, trained on dialogue alone, asks for approval at every depth.
+        </p>
+        <p class="callout-plain">
           <strong>The commit said “Update <code>models.py</code>”.</strong>
           Which of ten files changed? At its usual three passes through the middle layers, Inkling-2-Mini picked
           <code>src/requests/models.py</code> in all three answer orders. At four passes it missed every time.
@@ -880,6 +887,14 @@
           At three passes, the base model scored 81.92% and the adapter scored 80.33%. This was the best depth for both.
         </p>
         <div class="figures">
+          <figure class="figure">
+            <div class="fig-frame"><img src="assets/position.svg" alt="Share of answers that pick the first-listed option on 400 code questions. Frozen Inkling picks it 88% of the time at one pass and 61% at two. The decision adapter stays near 27% at every depth." /></div>
+            <figcaption><strong>Away from its native depth, frozen Inkling answers by position.</strong> The first option is correct on 99 of the 400 questions. A model that reads the question should land near the dotted line.</figcaption>
+          </figure>
+          <figure class="figure">
+            <div class="fig-frame"><img src="assets/games.svg" alt="Left: six hosted decision models answer 16 game scenarios in about 0.1 seconds, while a reasoning endpoint takes 1.2 seconds and scores 44%. Right: correct answers out of 56 game, guardrail and tool scenarios at one to four passes for frozen Inkling, the dialogue adapter and the decision adapter." /></div>
+            <figcaption><strong>We started in games.</strong> A shows live calls on 16 scenarios from DOOM, Quake and four jam games. B counts correct answers on our 56 hand-written scenarios: frozen Inkling gets 52 at three passes and 12 at one. The scenarios are a small sample, and the decision adapter trained on others written in the same style.</figcaption>
+          </figure>
           <figure class="figure">
             <div class="fig-frame"><img src="assets/depth.svg" alt="At one pass the elastic adapter reduces dialogue loss by 0.482 nats per token and improves code accuracy by 20 points. Both code scores peak at three passes." /></div>
             <figcaption>The horizontal axis counts passes. The shaded band marks the native depth. A compares two dialogue adapters. B compares the elastic adapter with base Inkling.</figcaption>
