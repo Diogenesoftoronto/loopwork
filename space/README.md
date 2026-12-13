@@ -23,7 +23,15 @@ White Circle Halo Competition · `ft-inkling` · Team lead: @Diogenesoftoronto
 
 [Paper](assets/paper.pdf) · [Results](assets/results.json) · [Per-item outcomes](assets/order_eval.json) · [Code](https://github.com/Diogenesoftoronto/loopwork)
 
-Inkling-2-Mini normally makes three passes through a shared block. We trained an attention adapter
+A student can correct a mistake while a tutor is still deciding whether to give a hint.
+Building Keating made us ask how much work a model should spend on a single choice.
+We tested that question on code, where the source and commit history provide an answer key.
+
+Inkling-2-Mini normally makes three passes through a shared block. Across 400 code questions
+in three answer orders, a fourth pass corrected 28 mistakes and introduced 489.
+After dialogue training, that fourth pass corrected 40 mistakes and introduced 145.
+
+We trained an attention adapter
 with Halo on UltraChat, sampling one to four passes and distilling from the frozen three-pass model.
 On 400 code questions from eight Python repositories, average accuracy across depths rose from
 **50.52% to 67.77%**. Base Inkling kept the highest native-depth score, **81.92% versus 80.33%**.

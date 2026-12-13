@@ -208,7 +208,7 @@ def project_page(n_files: int, n_runs: int, data: dict) -> str:
 <section class="wrap hero">
   <div class="hero-copy">
     <h1>Looping, <em>fast</em> and slow</h1>
-    <p class="lede">Inkling-2-Mini normally runs its shared layers three times. We trained it on dialogue at four depths. On code questions, the adapter improved accuracy at one, two and four passes. The base model still had the highest score at three.</p>
+    <p class="lede">A student can correct a mistake while a tutor is still deciding whether to offer a hint. Building Keating, our AI tutor, made us ask how much work a model should spend on a single choice. We tested that question on code, where we could check each answer against the source.</p>
     <ul class="meta"><li>White Circle Halo 1.3.0</li><li>Track <code>ft-inkling</code></li><li>Inkling-2-Mini, 26.4B looped MoE</li><li>Modal and Baseten</li></ul>
     <div class="actions">
       <a class="btn primary" href="/loopwork/paper.pdf">{icon("doc")}Read the paper</a>
@@ -223,7 +223,7 @@ def project_page(n_files: int, n_runs: int, data: dict) -> str:
 </section>
 
 <section class="wrap block" aria-labelledby="results-title">
-  <div class="block-head"><h2 id="results-title">What we found</h2><p>We tested 400 questions from eight open-source Python projects. The router chose one constant depth at each cost setting. A speedup from adaptive routing remains unproven.</p></div>
+  <div class="block-head"><h2 id="results-title">One more pass</h2><p>Inkling-2-Mini normally runs its middle layers three times. On 400 code questions in three answer orders, a fourth pass corrected <strong>28 errors</strong> and introduced <strong>489</strong>. After training on dialogue at several depths, a fourth pass corrected <strong>40</strong> and introduced <strong>145</strong>.</p></div>
   <ul class="kpis">{results}</ul>
 </section>
 
@@ -256,7 +256,7 @@ def home_page(n_files: int, n_runs: int) -> str:
     <div class="project-copy">
       <span class="project-when">December 2026 · White Circle Halo</span>
       <h2>Loopwork: looping, <em>fast</em> and slow</h2>
-      <p>How much does changing loop depth cost in accuracy? Read the Inkling-2-Mini study, inspect the paired results and explore {n_files} source files.</p>
+      <p>How much work should one decision take? We gave Inkling-2-Mini one extra pass on the same code questions and counted both the mistakes it fixed and the ones it introduced.</p>
       <span class="project-link">Open the project{icon("arrow", 14)}</span>
     </div>
   </a>

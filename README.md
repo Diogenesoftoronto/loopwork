@@ -1,10 +1,20 @@
 # Loopwork · Looping, Fast and Slow
 
-**How does changing the number of passes through Inkling-2-Mini affect its accuracy?**
-We trained an attention adapter on dialogue with a different depth on each micro-batch.
-On 400 questions from eight Python projects, the adapter gained 17.25 percentage points when
-all four depths were weighted equally. **Both models did best at three passes.** If accuracy
-at that depth is the objective, base Inkling had the higher observed score.
+**The commit said “Update `models.py`”.** Inkling-2-Mini had ten files to choose from.
+It found the right one at its usual three passes through the middle layers. At four passes
+it missed every time. We picked this example after scoring. The [paper](paper/paper.pdf)
+shows the results for all 400 questions from eight Python projects.
+
+The question behind Loopwork also comes up in building Keating, our AI tutor.
+A student may correct a mistake while the tutor is still deciding whether to offer a hint.
+How much work should a model spend on a decision that fits in one letter? We studied
+that question on code, where we could check answers against source files and commit history.
+
+Across 1,200 paired decisions (400 questions in three answer orders), a fourth pass
+**corrected 28 errors and introduced 489**. After we trained a low-rank adapter on dialogue
+at one to four passes, the same comparison yielded **40 corrections and 145 new errors**.
+The adapter gained 17.25 points averaged equally over the four depths. Both models did
+best at three passes, where the base model retained a small lead.
 
 [Paper](paper/paper.pdf) · [Analysis data](paper/results.json) · [Per-item scores](paper/order_eval.json) · [Training logs](paper/metrics/) · [Research site](https://research.notorganic.info/loopwork/) · [Space](https://huggingface.co/spaces/diogenesoftoronto/loopwork)
 

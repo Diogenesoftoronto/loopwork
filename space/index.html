@@ -54,7 +54,7 @@
       <div class="title-block">
         <h1>Looping, <em>fast</em> and slow</h1>
         <p class="lede">
-          Inkling-2-Mini normally makes three passes through its shared layers. Training on dialogue at different depths improved code accuracy at one, two and four passes. Base Inkling kept a small lead at three. <a href="#paper" data-tab-link="paper">Explore the results</a> or try the separate arena demos.
+          A student can correct a mistake while a tutor is still deciding whether to offer a hint. Building Keating, our AI tutor, made us ask how much work a model should spend on a single choice. <a href="#paper" data-tab-link="paper">We put that question to the test on code.</a>
         </p>
         <ul class="provenance" aria-label="Context">
           <li>White Circle Halo 1.3.0</li>
@@ -855,7 +855,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title" id="panel-paper-title">How much does changing loop depth cost in accuracy?</h2>
+            <h2 class="card-title" id="panel-paper-title">What happens when the model gets one more pass?</h2>
             <p class="card-subtitle">Keith Noel · Not Organic · Team lead: @Diogenesoftoronto · White Circle Halo Competition</p>
           </div>
           <div class="card-actions">
@@ -865,8 +865,18 @@
           </div>
         </div>
         <p class="callout-plain">
-          <strong>Code accuracy rose from 50.52% to 67.77% across four equally weighted depths.</strong>
-          The 17.25-point gain appeared across all eight Python repositories. A paired bootstrap over repositories gave a 95% interval of +15.1 to +19.4 points.
+          <strong>The commit said “Update <code>models.py</code>”.</strong>
+          Which of ten files changed? At its usual three passes through the middle layers, Inkling-2-Mini picked
+          <code>src/requests/models.py</code> in all three answer orders. At four passes it missed every time.
+          We chose this example after scoring. It is item 251 in the <a href="https://huggingface.co/datasets/diogenesoftoronto/loopwork-code-eval">public set</a>.
+        </p>
+        <p>Our early game demos gave the model a list of possible moves. Code let us check the right choice independently. We could hide a line and look it up in the source, or hide the file and check the commit. Every choice fit in a single letter. We varied the number of times the model ran its middle layers before choosing that letter.</p>
+        <h3>One more pass corrected 28 errors and introduced 489</h3>
+        <p>That comparison holds the question and option order fixed across three and four passes. We tested 400 questions in three orders, giving 1,200 pairs. After training an adapter on dialogue at several depths, the same fourth pass corrected <strong>40</strong> errors and introduced <strong>145</strong>. The adapter found the Requests file at all four depths in all three orders.</p>
+        <p class="callout-plain">
+          <strong>Mean accuracy rose from 50.52% to 67.77% across four equally weighted depths.</strong>
+          The gain was 17.25 percentage points (95% repository bootstrap interval +15.1 to +19.4).
+          Accuracy improved on all eight Python repositories at one, two and four passes.
           At three passes, the base model scored 81.92% and the adapter scored 80.33%. This was the best depth for both.
         </p>
         <div class="figures">
@@ -876,15 +886,15 @@
           </figure>
           <figure class="figure">
             <div class="fig-frame"><img src="assets/frozen.svg" alt="Frozen Inkling accuracy against passes for three-digit addition, MMLU and LAMBADA: all peak at three, dip at four and recover at six." /></div>
-            <figcaption><strong>Frozen Inkling has a three-pass rhythm.</strong> At one pass MMLU loses 37.5 points and three-digit addition drops to zero; six passes recover almost everything.</figcaption>
+            <figcaption><strong>The cost of stopping early depends on the task.</strong> At one pass MMLU loses 37.5 points and three-digit addition drops to zero. At six passes addition recovers fully while MMLU remains six points below its peak.</figcaption>
           </figure>
           <figure class="figure">
             <div class="fig-frame"><img src="assets/decision.svg" alt="Accuracy against passes on 400 held-out code questions: frozen Inkling spikes at three passes, while the decision LoRA and unfrozen core hold about 90% from two to four passes." /></div>
-            <figcaption><strong>Decision training turns a spike into a plateau.</strong> A 7.7M-parameter LoRA lifts one-pass accuracy from 28.5% to 77.8% and matches unfreezing 323M core weights.</figcaption>
+            <figcaption><strong>Decision training turns a spike into a plateau.</strong> In the original answer order, a separate 7.7M-parameter adapter lifted one-pass letter accuracy from 28.5% to 77.8%. At three passes, it scored 91.25% against 90.00% for updating 323M backbone weights.</figcaption>
           </figure>
           <figure class="figure">
             <div class="fig-frame"><img src="assets/small.svg" alt="Small looped model accuracy against passes: every-pass supervision stays near 85% from one to eight passes, while fixed-depth models peak at their training depth." /></div>
-            <figcaption><strong>Supervising every pass removes depth sensitivity</strong> in a small looped model: 84.9% at one pass, 83.3% at eight (three seeds).</figcaption>
+            <figcaption><strong>Supervising every pass kept a small model’s accuracy nearly flat.</strong> It scored 84.9% at one pass and 83.3% at eight, averaged over three seeds.</figcaption>
           </figure>
           <figure class="figure">
             <div class="fig-frame"><img src="assets/repos.svg" alt="Per-repository change from the Halo adapter: every repository gains 9 to 36 points at one, two and four passes; native depth changes stay within five points." /></div>
@@ -893,7 +903,7 @@
         </div>
         <h3>Training and evaluation</h3>
         <p>We trained a rank-16 attention adapter on UltraChat for 300 updates. Each micro-batch sampled one to four passes. The student learned from dialogue answers and the frozen three-pass model. We scored answer letters on 400 code questions. Seeds 42, 43 and 44 shuffled the options within each question. Each model saw identical orders. We trained the adapter once.</p>
-        <p>In a separate experiment, an adapter and scoring head trained directly on decisions reached 89.25% at two passes and 91.00% at three in the original order. A learned router chose the same depth across all 56 scenarios at each cost setting. We have yet to demonstrate a latency benefit from automatic routing.</p>
+        <p>In a separate experiment, an adapter and scoring head trained directly on decisions reached 89.25% at two passes and 91.00% at three in the original order. Those seven extra correct answers came from 15 corrections and eight new errors. Can we predict which choices deserve a third pass? Our earlier router on frozen Inkling chose the same depth across all 56 scenarios at each cost setting. We have yet to demonstrate a latency benefit from automatic routing.</p>
         <h3>Platforms used</h3>
         <p>White Circle Halo 1.3.0 supplied the SFT trainer. On Modal, each dialogue adapter, the frozen sweep, the paired test and each of eight decision runs used one H200. The expert-parallel comparison used four H100s. Small models and frozen scoring heads ran on one H100 per job. Six Baseten endpoints provided external comparisons on 24 tactical and 16 transfer questions each. We also tested SubQ Snap on both sets.</p>
         <h3>Reproduction and sources</h3>

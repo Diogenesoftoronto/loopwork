@@ -3,23 +3,46 @@
 #let order = results.order_eval
 #let pct(x) = str(calc.round(x, digits: 2)) + "%"
 #let pp(x) = str(calc.round(x, digits: 2))
+
+// Compare separately scored depths with exactly the same item and option order.
+#let paired = json("order_eval.json")
+#let hits(model, k) = paired.seeds.map(seed => paired.scores.at(model).at(str(seed)).at(str(k)).hits)
+#let flips(before, after) = {
+  let pairs = before.clusters().zip(after.clusters())
+  (
+    fixed: pairs.filter(p => p == ("0", "1")).len(),
+    lost: pairs.filter(p => p == ("1", "0")).len(),
+    right: pairs.filter(p => p == ("1", "1")).len(),
+    wrong: pairs.filter(p => p == ("0", "0")).len(),
+  )
+}
+#let fourth(model) = flips(hits(model, 3).join(), hits(model, 4).join())
+#let base-four = fourth("base")
+#let halo-four = fourth("elastic")
+#let decision = results.audit.sets.test_real.hits
+#let third = flips(decision.at("lora.head_elastic.k2"), decision.at("lora.head_elastic.k3"))
+
 #show: proposal.with(
   title: [Looping, Fast and Slow],
-  subtitle: [Making Inkling-2-Mini less sensitive to loop depth with elastic post-training],
+  subtitle: [Teaching Inkling-2-Mini to make decisions at more than one depth],
   authors: ((name: "Keith Noel", affiliation: "Not Organic  ·  Canada  ·  Team lead: @Diogenesoftoronto"),),
   venue: [White Circle Halo Competition],
   date: [December 13, 2026],
   doc-kind: "Research Report",
   tracks: (("POST-TRAINING", c-teal-bg, c-teal), ("FT-INKLING", c-indigo-bg, c-indigo)),
   tldr: [
-    Inkling-2-Mini runs its shared block of layers three times, and *changing that count breaks it*: at one pass MMLU falls by 37.5 points and three-digit addition drops to zero, yet six passes recover almost everything. We turn depth from a cliff into a dial. A *7.7M-parameter elastic LoRA trained inside Halo* samples one to four passes and distils from the frozen three-pass model. On 400 questions from eight held-out Python repositories, accuracy averaged over four depths and three answer orders rose from *#pct(order.mean.base_pct) to #pct(order.mean.elastic_pct)* (+#pp(order.mean.delta_pp) pp, 95% interval 15.1 to 19.4), and every repository improved at one, two and four passes. *Training the same-size adapter directly on decisions* goes further: one-pass accuracy climbs from 28.5% to 77.8% (+49 pp), two passes come within 1.75 points of three while making 25% fewer layer calls, and it matches unfreezing 323M core weights with 42× fewer trainable parameters. At the native depth the chat adapter scores #pct(order.at("3").elastic_pct) against #pct(order.at("3").base_pct), an interval that includes zero.
+    *One extra pass through Inkling-2-Mini corrected #base-four.fixed mistakes and introduced #base-four.lost.* We ran its middle layers four times instead of the usual three on 400 code questions from eight Python repositories. Across three answer orders per question (1,200 paired decisions), accuracy fell from #pct(order.at("3").base_pct) to #pct(order.at("4").base_pct). Can a model trained at one depth learn to answer reliably at several?
+
+    We froze Inkling and trained a 7.7-million-parameter adapter on dialogue in Halo. We sampled one to four passes per micro-batch, supervising the adapter with both the written responses and Inkling’s three-pass predictions. On the same code questions, a fourth pass now fixed #halo-four.fixed errors and introduced #halo-four.lost.
+
+    Mean accuracy across four equally weighted depths rose from *#pct(order.mean.base_pct) to #pct(order.mean.elastic_pct)* (+#pp(order.mean.delta_pp) points, 95% repository bootstrap interval +15.1 to +19.4). Accuracy improved in all eight repositories at one, two and four passes. Both models peaked at three, where the original led by 1.58 points. In a separate trial, a learned router chose the same depth for every input at a given cost. Predicting which decisions deserve another pass remains open.
   ],
   highlights-title: [WHAT IS NEW],
   highlights: (
-    [*Elastic-depth post-training of a production looped MoE.* A Halo SFT subclass with depth sampling and reverse-KL self-distillation from the frozen native model, with no second model copy. One-pass held-out loss falls by *0.482 nats/token*; the best-to-worst depth spread shrinks *7×* (0.640 → 0.088).],
-    [*Two passes are nearly as good as three.* The decision LoRA answers *89.25%* of held-out code questions at two passes and *91.0%* at three, so 36 layer calls per token instead of 48 cost 1.75 points.],
-    [*A small adapter matches the full core.* Rank-16 LoRA (7.7M weights) scores 91.0% at three passes on public code against 90.0% for unfreezing all attention in the shared core (323M), and lifts five of the author’s own projects, never seen in training, from 70.2% to 90.4%.],
-    [*Supervising every pass removes depth sensitivity* in small looped models: *84.9% at one pass and 83.3% at eight*, where fixed-depth training loses 40 points. Open problem: our learned router still picked one depth for every input.],
+    [*One adapter for four depths.* The spread in dialogue loss across depths shrank *sevenfold*, from 0.640 to 0.088 nats per token, relative to training only at three passes.],
+    [*Two passes for a code decision.* A separate adapter and scoring head trained on decisions reached *89.25%* at two passes and *91.00%* at three in the original answer order. Two passes use *25% fewer layer calls*.],
+    [*How much to update.* Updating 323M weights in the shared block gave *90%* at three passes with the same head design. That is *42×* as many trainable backbone weights as the decision adapter.],
+    [*Where supervision matters.* A small model trained to answer after each of its first four passes scored *84.9%* at one pass and *83.3%* at eight on five synthetic tasks.],
   ),
 )
 #set document(author: "Keith Noel", title: "Looping, Fast and Slow — Elastic post-training of Inkling-2-Mini")
@@ -28,22 +51,72 @@
 #set figure(gap: 3pt)
 #set par(justify: false)
 
-#figure(
-  image("figures/depth.svg",width:100%,alt:"UltraChat loss and code accuracy plotted against the number of passes. Depth sensitivity falls after training."),
-  caption: [*Changing depth at inference.* The horizontal axis counts passes through the shared block. A compares the elastic adapter with a fixed-depth dialogue adapter on held-out UltraChat. B compares it with the unmodified model on public code. Each point in B averages the same three answer orders. Both models select answer letters directly.],
-) <fig:depth>
+// Public evaluation file, line 251 (one-based), id 326f986396b8b903.
+#let example-row(model) = range(1, 5).map(k => {
+  let correct = hits(model, k).filter(s => s.at(250) == "1").len()
+  table.cell(fill: if correct == 3 { c-teal-bg } else { c-verm-bg })[
+    #text(fill: if correct == 3 { c-teal } else { c-verm }, weight: "bold")[#correct / 3]
+  ]
+})
+#block(breakable: false, above: 8pt)[
+  #text(font: font-sans, size: 11.2pt, fill: c-ink, weight: "bold")[The file named in the question]
+  #v(-1pt)
+  A commit in Requests has the message “Update `models.py`”. Which of ten files changed? Only one has that name. The original model picks `src/requests/models.py` in all three trials at its usual depth. One pass earlier or later, it misses every time.
+  #table(
+    columns: (1.65fr, 1fr, 1fr, 1.25fr, 1fr),
+    inset: (x: 5pt, y: 4pt), align: (left, center, center, center, center),
+    stroke: 1pt + white, fill: (x, y) => if y == 0 { c-ink } else { c-surface },
+    table.header(..([Correct choices], [1 pass], [2 passes], [3 passes · native], [4 passes]).map(
+      label => text(fill: white, weight: "bold", label),
+    )),
+    [Base Inkling], ..example-row("base"),
+    [Dialogue adapter], ..example-row("elastic"),
+  )
+  #text(size: 8.4pt, fill: c-muted)[Correct answers across three orderings of the same ten files. We selected item 251 in the #link("https://huggingface.co/datasets/diogenesoftoronto/loopwork-code-eval")[public evaluation set] after scoring. Only two of 400 questions showed this exact pattern across both models.]
+]
 
-= What changes when we change depth?
+#pagebreak()
+= How much work should one decision take?
 
-A tutor might need to choose among giving a hint, asking a question and opening a tool. A model can score these choices in a single forward pass without generating a reasoning trace. The open question is how much computation to spend _inside_ that pass. Recurrent transformers reuse a block of layers, so the number of applications can change while the weights stay fixed @dehghani2019universal @geiping2025scaling.
+A student writes $3(x + 2) = 3x + 2$. A tutor could ask what the 3 multiplies, offer a hint, or wait. Now suppose the next line reads $3x + 6$. A perfectly good hint has just become an interruption.
 
-Inkling-2-Mini @thinkingmachines2026inkling2 has six initial layers, twelve shared layers and six final layers. At depth $k$ it makes $12 + 12k$ layer calls per token. Two passes use 36 calls, compared with 48 at the native three. That count excludes routing, memory traffic and other runtime costs. We distinguish *robustness*, retaining quality across depths, from *scaling*, gaining quality by spending extra passes. Even a flat average can hide individual examples that benefit from another pass.
+In building Keating, an AI tutor, we kept coming back to a question that precedes every explanation. _Should the tutor say anything yet?_ While the model deliberates, the student keeps working. The longer the decision takes, the more likely it is to arrive too late.
 
-#callout(title: [Contributions], accent: c-teal, bg: c-teal-bg)[
-  + *A measurement of how a production looped model fails off its native depth* (E1): Inkling-2-Mini collapses at one, two and four passes and recovers at six, a three-pass rhythm (@fig:frozen).
-  + *Elastic-depth post-training inside Halo* (E2): depth sampling plus reverse-KL distillation from the frozen model itself, which flattens the loss across depths and transfers to code without any code training (@fig:repos).
-  + *A decision-training recipe* (E9): exact-answer questions with a letter-plus-span scoring head, comparing a frozen backbone, LoRA and an unfrozen core under one optimizer (@fig:decision).
-  + *Controlled small-model evidence* (E0, E5) that supervising every pass gives depth-invariant accuracy (@fig:small), plus negative results on learned routing that define the next experiment.
+A coding assistant has to choose which file to open before it can inspect the code. Sometimes the request names the file. Sometimes finding it means following a call through several modules. In either case the assistant can return one letter from a list of options. The length of the answer tells us almost nothing about the work behind it.
+
+== Where can a model spend the extra time?
+
+Chain-of-thought prompting gives a language model room to write intermediate steps and can improve arithmetic and symbolic reasoning @wei2022chain. Each step, however, adds tokens that must be generated in sequence. Our first game demos made that cost easy to see. The game keeps moving while the model decides what to do next.
+
+We began with contrastive language models @contrastivelm2026, which encode the situation and the possible actions separately, then score how well each action fits. If the moves stay the same, their representations can be reused as the situation changes. That gives the application a way to choose without generating a trace. It leaves open how much computation to spend interpreting the situation.
+
+A looped transformer offers a way to vary that work. The Universal Transformer repeatedly applies the same transformation to a sequence @dehghani2019universal. Geiping et al. showed that a language model could improve on reasoning tasks by repeating a block of layers before emitting a token @geiping2025scaling. We wanted to put those ideas together. Could one set of weights handle a routine choice in a single pass and use more passes when the evidence is harder to piece together?
+
+== What we can change after training
+
+Thinking Machines Lab released two looped models with different training histories @tml2026loops. Inkling-2-Mini uses a fixed three passes. The lab exposed `TML-d24-varloop-research` to one to five passes during midtraining. On a task that required following a chain of lookups, this second model continued to improve out to ten passes.
+
+We started with the *fixed-depth* checkpoint and one GPU. How much flexibility could we recover with a short round of post-training? We asked Inkling-2-Mini to answer early, at its usual depth and a pass later. We kept the question and answer format fixed so that extra work could happen only inside the model.
+
+You et al. learn how many iterations to spend on each token of a generated solution @you2026adaptive. Our decision fits in a single token. As Popescu et al. observe, a model must learn to produce useful intermediate states, and a policy must learn when to read them @popescu2026adaptive. We can test those abilities separately.
+
+#callout(title: [Three questions about the same curve], accent: c-teal, bg: c-teal-bg)[
+  *Robustness.* Can we change the number of passes and keep accuracy high?
+
+  *Scaling.* Does spending more improve accuracy? A high, flat curve shows robustness but little scaling.
+
+  *Routing.* Can we predict which decisions will benefit? An average can hide just as many new errors as corrections. We have to follow individual answers.
+]
+
+#pagebreak()
+= What does a fourth pass do?
+
+We first built a transformer small enough to train from scratch. Grading it only at pass three leaves passes one and two free for intermediate work. It also gives the model no incentive to preserve its answer through pass four. In our three-seed study, that model scored *74.2% at three passes and 34.5% at one*. Grading every pass brought one-pass accuracy to *84.9%* (@fig:small). Would a model with 26.4 billion parameters show the same sensitivity?
+
+Inkling-2-Mini @thinkingmachines2026inkling2 has six opening layers, twelve shared layers and six closing layers. Each pass starts from the opening layers’ output. Later passes also read a message from the previous pass @tml2026loops. At depth $k$ we run the shared layers $k$ times, then apply the closing layers once. Each depth is a separate evaluation. The model never sees the answer it gave at another depth.
+
+#callout(title: [Counting the work inside one decision], accent: c-indigo, bg: c-indigo-bg)[
+  The model stores *24 layers*. It applies $6 + 12k + 6$ layers per token, giving *24, 36, 48 and 60* layer calls at one through four passes. These counts omit memory traffic and expert routing. Measuring serving latency requires a separate test.
 ]
 
 == Frozen model on one H200 (E1)
@@ -54,22 +127,24 @@ We used 200 items per task, sampling with seed 0. We ranked MMLU answer letters 
 
 At one pass MMLU falls from 75.0% to 37.5% (paired difference −37.5 points, 95% interval −46.5 to −29.0). Three-digit addition falls to zero, while multiplication retains 90.5%. A fourth pass loses 25.5 points on LAMBADA relative to three. At six passes, seven of eight paired intervals include zero, including three ceiling ties. MMLU remains lower by 6.0 points (−11.0 to −1.0). A recurrence with a three-pass cycle could produce this pattern. We did not probe the hidden states or test enough multiples to identify a cycle.
 
-#figure(
-  image("figures/frozen.svg", width: 100%, alt: "Frozen Inkling accuracy against the number of passes for three-digit addition, MMLU and LAMBADA. All peak at three, dip at four and recover at six."),
-  caption: [*Frozen Inkling has a three-pass rhythm.* Accuracy collapses at one and two passes, dips at four and recovers at six. Values from @tab:e1-sweep (200 items per task).],
-) <fig:frozen>
-
 *Control and uncertainty.* We resampled matched questions 2,000 times per contrast, with no adjustment for multiple comparisons. Across 24 random-key checks, scores ranged from 23% to 34%. HellaSwag at eight passes reached 34% (27.5–40.5%), the only interval excluding 25%. We treat isolated small contrasts as exploratory.
 
 *Measured throughput.* On 48 WikiText chunks of 512 tokens, the evaluation harness processed 17,677, 11,550 and 8,496 input tokens/s at one, two and three passes. The corresponding losses were 3.014, 2.697 and 2.123 nats/token. This single batched run includes log-probability and top-64 extraction. It gives no per-request serving latency.
 
-#finding([−37.5], [MMLU points])[At one pass, frozen Inkling-2-Mini loses half its MMLU accuracy and all of its three-digit addition. Depth is not a free knob on a pretrained looped model: it has to be trained in.]
+#figure(
+  image("figures/frozen.svg", width: 100%, alt: "Frozen Inkling accuracy against the number of passes for three-digit addition, MMLU and LAMBADA. All peak at three, dip at four and recover at six."),
+  caption: [*A fourth pass hurts all three tasks.* At six passes, addition returns to 100% while MMLU and LAMBADA recover part of the loss. Values from @tab:e1-sweep (200 items per task).],
+) <fig:frozen>
 
-= Elastic post-training in Halo (E2)
+#finding([−37.5], [MMLU points])[Stopping after one pass halves MMLU accuracy. On the same budget, Inkling gets none of the 200 three-digit sums right but still answers 90.5% of multiplication questions correctly.]
+
+= Can the three-pass model teach the other depths? (E2)
+
+The model already makes good predictions at three passes. We used those predictions as a second source of supervision. For each dialogue we asked the original model what it would predict next. Then we gave the same conversation to a version with a trainable adapter, sometimes with fewer passes and sometimes with more. We call this *elastic post-training* because one adapter learns to work across that range.
 
 == One adapter, four depths
 
-We inserted low-rank updates @hu2021lora into the attention projections of all 24 layers (rank 16, scale parameter 32, 7,716,864 trainable weights). On each micro-batch we drew $k$ uniformly from 1 through 4. With the adapter disabled, frozen Inkling at three passes supplied the teacher distribution $q_3$. The student $p_k$ optimized the following loss on supervised response tokens.
+We inserted low-rank updates (LoRA) @hu2021lora into the attention projections of all 24 layers (rank 16, scale parameter 32, 7,716,864 trainable weights). On each micro-batch we drew $k$ uniformly from 1 through 4. With the adapter disabled, frozen Inkling at three passes supplied the teacher distribution $q_3$. The student $p_k$ optimized the following loss on supervised response tokens.
 
 $ cal(L) = 1/2 "CE"(y, p_k) + 1/2 D_"KL"(p_k space || space q_3) $
 
@@ -79,17 +154,26 @@ The reverse KL uses temperature 1. Reusing frozen weights avoids a second model 
 
 #include "tables/e2_depth.typ"
 
-We report supervised cross-entropy alone, averaged from batch token means weighted by batch size. We reserved 0.1% of the dialogue split for evaluation. We reloaded both final checkpoints to measure all depths. The spread from best to worst depth fell from 0.640 to 0.088 nats/token. At three passes the fixed adapter retained the lower loss. Trainer-reported runtime including evaluation rose from 52.4 to 67.8 minutes on one H200. Each configuration was trained once. The fixed-depth adapter was evaluated on dialogue only. The code comparison on the next page uses the original base model as its reference.
+We report supervised cross-entropy alone, averaged from batch token means weighted by batch size. We reserved 0.1% of the dialogue split for evaluation. We reloaded both final checkpoints to measure all depths. The spread from best to worst depth fell from 0.640 to 0.088 nats/token. At three passes the fixed adapter retained the lower loss. Trainer-reported runtime including evaluation rose from 52.4 to 67.8 minutes on one H200. Each configuration was trained once. We evaluated the fixed-depth adapter on dialogue only. The code comparison uses the original base model as its reference.
 
 == Four H100s and all-pass supervision
 
 The expert-parallel run (EP4) partitioned 128 experts across four H100s, added expert adapters and trained the router. Keeping four backward graphs in memory failed. We instead accumulated four quarter-weighted losses in sequence, reusing one teacher pass. With 75 steps at global batch 64, the final run took 64.6 minutes of trainer time and used roughly four GPU-hours. Its held-out losses differed from sampled-depth training by at most 0.013 nats/token. This run changes hardware, batch size, updated weights and supervision together. It cannot isolate the effect of expert adaptation.
 
-#finding([7×], [flatter])[One adapter now serves four depths. Depth sampling with self-distillation cuts one-pass loss by *0.482 nats/token* and shrinks the best-to-worst depth spread from *0.640 to 0.088*, for 0.070 nats/token at the native depth.]
+#finding([7×], [flatter])[The single-H200 adapter cuts one-pass loss by *0.482 nats/token* relative to the fixed-depth adapter. At three passes it costs 0.070 nats/token. The spread across depths falls from *0.640 to 0.088*.]
 
-= Does dialogue training transfer to code?
+= Does dialogue training transfer to code? <sec:transfer>
 
-The competition checkpoint is the *single-H200 Halo adapter* from E2. We tested it against the released base model on exactly the same public-code items, using the model’s own answer letters. Neither model received decision examples in this training comparison. The separate decision-specific experiments begin in the next section.
+A lower loss on dialogue left our original question unanswered. Would the model actually choose a better action? Our early game and tool scenarios made that difficult to judge. On the first 24 scenarios, a learned scoring head looked promising until we showed frozen Inkling all the options together and asked for a letter. At three passes it got 24 out of 24 right (@sec:scoring).
+
+We wanted questions whose answers we could check independently of another model. A repository supplies both the question and the key. Remove a line and the source tells us what belonged there. Hide a filename and a commit tells us which file changed. Holding out entire projects lets us test the same kinds of decisions in unfamiliar code, subject to what the model may have seen in pretraining.
+
+We compared the *single-H200 Halo adapter* from E2 with the released base model. Both ranked answer letters directly. The only post-training data for this adapter came from UltraChat.
+
+#figure(
+  image("figures/depth.svg",width:100%,alt:"UltraChat loss and code accuracy plotted against the number of passes. Depth sensitivity falls after training."),
+  caption: [*Changing depth at inference.* The horizontal axis counts passes through the shared block. A compares the elastic adapter with a fixed-depth dialogue adapter on held-out UltraChat. B compares it with the unmodified model on public code. Each point in B averages the same three answer orders. Both models select answer letters directly.],
+) <fig:depth>
 
 == Evaluation protocol
 
@@ -101,27 +185,38 @@ For each of seeds 42, 43 and 44 we independently permuted the choices within eac
 
 #include "tables/order_eval.typ"
 
+#finding([+#pp(order.mean.delta_pp)], [points, mean over depths])[The dialogue adapter raised mean accuracy from #pct(order.mean.base_pct) to #pct(order.mean.elastic_pct). At four passes alone, it closed most of the gap with three. The original model still had the best three-pass score.]
+
+*What happened on the fourth pass?* We paired each question at three passes with the same question in the same order at four. In this exploratory count, a correction means a wrong answer became right. A new error means the reverse. The three orders give 1,200 comparisons on 400 distinct questions.
+
+#align(center)[
+  #table(
+    columns: 5, align: (left, right, right, right, right), stroke: none,
+    table.hline(),
+    table.header([*Three to four passes*], [*Correct at both*], [*Corrected*], [*New errors*], [*Wrong at both*]),
+    [Base Inkling], [#base-four.right], [#text(fill: c-teal, weight: "bold")[#base-four.fixed]], [#text(fill: c-verm, weight: "bold")[#base-four.lost]], [#base-four.wrong],
+    [Dialogue adapter], [#halo-four.right], [#text(fill: c-teal, weight: "bold")[#halo-four.fixed]], [#text(fill: c-verm, weight: "bold")[#halo-four.lost]], [#halo-four.wrong],
+    table.hline(),
+  )
+]
+
 #figure(
   image("figures/repos.svg", width: 100%, alt: "Per-repository change in accuracy from the Halo adapter at each depth. All eight repositories gain 9 to 36 points at one, two and four passes; native depth changes are within a few points of zero."),
   caption: [*The dialogue-trained adapter transfers to code in every repository.* Change in accuracy against the base model at each depth, averaged over three answer orders. Gains away from the native depth are 9 to 36 points; at the native depth the change is within ±5 points.],
 ) <fig:repos>
 
-#finding([+#pp(order.mean.delta_pp)], [points, mean over depths])[The competition adapter saw no code and no decision examples, yet it raised depth-averaged accuracy on held-out repositories from #pct(order.mean.base_pct) to #pct(order.mean.elastic_pct). Questions answered correctly at every depth and order rose from #order.mean.base_always_correct to #order.mean.elastic_always_correct of 400.]
-
 #let native = order.at("3")
-*What the average hides.* At one pass the adapter raises accuracy by #pp(order.at("1").delta_pp) points. At three, it scores #pct(native.elastic_pct) against #pct(native.base_pct) for the base model. The three-pass interval includes zero. The base model does best at three passes even if we allow the adapter to use four. The uniform-depth comparison measures how well a single checkpoint tolerates a change of depth.
+*What changed.* The striking difference is how many right answers survive the extra pass. The original model kept #base-four.right of #(base-four.right + base-four.lost). The adapter kept #halo-four.right of #(halo-four.right + halo-four.lost). At three passes the adapter scored #pct(native.elastic_pct) against #pct(native.base_pct) for the base model. The interval for that difference includes zero.
 
-*Consistency across conditions.* As an exploratory check, we counted questions answered correctly in all twelve combinations of depth and order. The count rose from #order.mean.base_always_correct to #order.mean.elastic_always_correct of 400. Restricting the check to all three answer orders at the native depth, the counts were nearly identical (#native.base_always_correct and #native.elastic_always_correct). These are repeated measurements of the same questions.
+*Which answers survived every change?* The adapter got #order.mean.elastic_always_correct questions right in all twelve combinations of depth and order, up from #order.mean.base_always_correct for the base model. Restricting this exploratory check to the three orders at native depth gives nearly identical counts (#native.base_always_correct base, #native.elastic_always_correct adapted).
 
-*Sampling uncertainty.* We averaged repeated orders within each item, then drew eight entire repositories with replacement 10,000 times (seed 0). The table gives the 2.5th and 97.5th percentiles of the paired, question-weighted differences. Only eight repositories contribute. These intervals describe sensitivity to repository composition and omit variation across training seeds.
+*Sampling uncertainty.* We averaged repeated orders within each item, then drew eight entire repositories with replacement 10,000 times (seed 0). @tab:order-eval gives the 2.5th and 97.5th percentiles of the paired, question-weighted differences. Only eight repositories contribute. These intervals describe sensitivity to repository composition and omit variation across training seeds.
 
 *Overlap check.* We compared each question’s context and instruction with every turn in the UltraChat training split after lowercasing and extracting word tokens. No complete prompt matched. One shared sequence of 13 tokens lists consecutive primes. This screen cannot detect paraphrases or establish which repositories Inkling saw during pretraining.
 
-= Training directly on decisions (E9)
+= What if we train on decisions directly? (E9)
 
-== What we trained
-
-We asked how much more the model could learn from task supervision. This study used a custom PyTorch loop in the Halo image. Both trainable backbones started from the original Inkling weights. The chat adapter served as a separate comparison.
+At two passes, the dialogue adapter still missed almost a third of the questions. Could we close that gap by teaching the model to choose between alternatives? We started again from base Inkling, using a custom PyTorch loop in the Halo image. The dialogue adapter appears here as a comparison.
 
 - *Frozen features.* For base Inkling and the E2 adapter we trained a shared head on cached features across depths. A four-setting validation search chose the learning rate and weight decay. We also fit depth-specific heads and temperatures.
 - *Decision LoRA.* We trained a fresh attention adapter of the same size as E2 and a shared scoring head. Each micro-batch sampled one of the four depths uniformly.
@@ -144,7 +239,7 @@ Each learning rate has one run. We selected the lowest validation loss within ea
   caption: [*From a spike to a plateau.* Letter accuracy of each backbone on the eight held-out repositories (original answer order, no scoring head). Numbers in @tab:e9-test-real.],
 ) <fig:decision>
 
-#finding([+49], [points at one pass])[Decision LoRA lifts one-pass accuracy from 28.5% to 77.8% and holds 89–91% from two to four passes. A rank-16 adapter with 7.7M weights does as well as unfreezing 323M core attention weights, 42× more.]
+#finding([+49], [points at one pass])[With plain letter scoring, decision LoRA lifts one-pass accuracy from 28.5% to 77.8%. At three passes it scores 91.25% against 90.00% for updating 42× as many backbone parameters.]
 
 #include "tables/e9_test_real.typ"
 
@@ -158,7 +253,46 @@ Each learning rate has one run. We selected the lowest validation loss within ea
 
 *Can we omit the head at inference?* Plain letters from decision LoRA score 365/400 at three passes, one more than the head. Both paths were optimized together. This supports using plain letters for inference here. Whether the head contributes useful supervision during training would require a letter-only training control.
 
-= Beyond the public repositories
+= Who benefits from another pass? <sec:routing>
+
+The third pass bought seven more correct answers overall. That sounds like seven hard problems solved. Consider two of the commits behind that number.
+
+#callout(title: [Two commits, one more pass], accent: c-indigo, bg: c-indigo-bg)[
+  *A correction.* The Rich commit “New environment var” changed `rich/console.py`. The model missed it at two passes and found it at three.
+
+  *A new error.* In Click, a commit about missing backticks in the documentation for `format_filename` changed `src/click/utils.py`. The model found it at two passes and missed it at three.
+
+  #text(size: 8.4pt, fill: c-muted)[Items 122 and 91 in the public set, selected after scoring. Both use the E9 decision adapter and head in the original answer order.]
+]
+
+Across 400 questions, the third pass *corrected #third.fixed mistakes and introduced #third.lost new errors*. Another #third.right stayed right and #third.wrong stayed wrong. An effective router would have to tell a likely correction from a likely new error using only what it knows at the earlier depth.
+
+== What our router actually learned
+
+Our early prototype tested routing on 56 game, guardrail and tool scenarios (@sec:scoring). It used first-pass features from the seed-0 joint scoring head on frozen Inkling, before we trained the decision adapter. The router chose among four depths. Its logged latency field held 24, 36, 48 or 60 layer calls as a proxy for cost. We did not measure milliseconds.
+
+#callout(title:[Routing outcome on the 56 evaluation scenarios])[
+  With zero cost penalty, the router chose *three passes for every item* and got 39/56 correct. With penalties of 0.05, 0.15, 0.30 or 0.60 it always chose *one pass*, scoring 32/56. A shuffled-reward control at 0.15 made the same choice. The sweep found no input-dependent policy.
+]
+
+= What we learned
+
+We wanted a model that could spend one pass on an obvious choice. The commit that named `models.py` showed why even that modest goal required training. Of the four depths we tested, base Inkling found the file only at three. After dialogue training it found the file in all twelve trials.
+
+If every request can use three passes, the base model had a small lead over the dialogue adapter on public code. If the budget varies, the adapter improved accuracy in every repository at each of the other three depths. A single average would obscure one of those results.
+
+Training directly on decisions made two passes a plausible fixed choice for code. The price of saving twelve layer calls per token was 1.75 points on public code and 7.75 points on the mixed public datasets (@tab:e9-test-hf). We trained each configuration once and lack a fixed-depth decision-training control. A matched run would help separate the effect of sampling depths from the effects of the data and scoring head.
+
+#callout(title: [The next experiment], accent: c-teal, bg: c-teal-bg)[
+  Freeze the decision adapter. Train a router on separate projects to predict which errors another pass will correct and which correct answers it will put at risk. Compare it on fresh repositories with the best fixed depth at the same measured latency, including the time the router itself takes.
+]
+
+Return to the student who just wrote $3x + 6$. We have yet to test these models in a classroom, but the example captures what makes the remaining problem hard. A tutor must decide whether a hint will help _before_ giving it. A model must decide whether another pass will help _before_ taking it.
+
+#pagebreak(weak: true)
+= Further tests of the decision adapter
+
+How far does the two-pass result travel? We changed the source of the questions, checked whether confidence tracked accuracy and measured what happened to ordinary language modeling. These comparisons use E9 checkpoints in the original answer order. The Halo submission score still comes from the paired dialogue-adapter experiment in @sec:transfer.
 
 == New generated questions and public datasets
 
@@ -172,7 +306,7 @@ The 400 public-dataset questions include 239 ProofWriter items, 133 table items,
 
 *What to update.* At three passes, unfreezing the core’s attention and norms increases the synthetic score by 1.94 points relative to decision LoRA with a head. It trails by 1.00 point on public code and 2.75 on public datasets. The two methods differ by about 42× in trainable backbone weights. LoRA is the smaller option with similar observed scores. One training run per setting cannot establish equivalence.
 
-= Where supervision helps and where it stalls
+== Where supervision helps and where it stalls
 
 #include "tables/e9_families.typ"
 
@@ -188,7 +322,7 @@ In the longest diagnosis bucket, decision LoRA answers 12 of 15 correctly while 
 
 At three passes the decision adapter adds 0.022 nats/token relative to the base and core training adds 0.050. Both reduce loss at the other three depths. The chat adapter gives the lowest one-pass loss here. The chat adapter adds 0.038 nats/token at three passes. These runs use longer chunks than E1. We compare models within each protocol. WikiText is one retention check and gives limited evidence about changes in other skills.
 
-= A second sample of code
+== A second sample of code
 
 To examine transfer beyond popular packages, we ran the saved checkpoints on a filtered set of 322 questions drawn from five of the author’s projects. The tasks follow the public-code procedure. These are supplementary measurements on a convenience sample. Only aggregate results are provided, and no question from this sample enters the competition metric.
 
@@ -204,7 +338,7 @@ Identifying a renamed function (alpha) improves from 40% to 100% with decision L
 
 The gain at three passes appears in all five projects. The sample includes Loopwork itself, so familiarity with the task design remains a limitation. The public evaluation is the reproducible test of the claim.
 
-= Can a small head choose when to spend more?
+= What the early benchmarks measured <sec:scoring>
 
 == Scoring actions with frozen features (E4)
 
@@ -216,9 +350,7 @@ On E6, going from one to two passes raises dual-encoder accuracy from 80.6% to 9
 
 *Why random labels?* Training on shuffled labels tests how much accuracy the scoring procedure alone can produce. Four equally likely answers would give 25% on average. On the small E7 and E8 suites, one example shifts accuracy by 6.25 points in a single run. The observed variation makes it hard to separate transfer from noise.
 
-The next comparison asks what happens when we show the model the alternatives together, so it can use its existing ability to select a letter.
-
-= Scoring choices changes the baseline
+We ran E8’s multi-step episodes only with the separate arena engine. None of its four settings completed an episode. Those episodes give no measure of live performance for the post-trained Inkling adapters.
 
 == A stronger prompt on the same scenarios
 
@@ -226,17 +358,7 @@ E4’s zero-shot baseline scores the mean log probability of the words in each c
 
 #include "tables/e9_bench.typ"
 
-== The learned policy chose a constant depth
-
-We trained a router on first-pass features from the seed-0 joint head. It could choose any of four depths. We supplied 24, 36, 48 and 60 as relative costs, proportional to layer calls. The logged latency field contains this proxy. We did not measure milliseconds.
-
-#callout(title:[Routing outcome on the 56 evaluation scenarios])[
-  With zero cost penalty, the router chose *three passes for every item* and got 39/56 correct. With penalties of 0.05, 0.15, 0.30 or 0.60 it always chose *one pass*, scoring 32/56. A shuffled-reward control at 0.15 made the same choice. The sweep found no input-dependent policy.
-]
-
-The E8 multi-step episodes were run only with the separate arena engine. None of its four settings completed an episode. These results say nothing about the post-trained Inkling adapters in a live application.
-
-= Hosted comparisons (E6 and E7)
+== Hosted comparisons (E6 and E7)
 
 All external rows below use live calls. We kept the same scenario sets, although the endpoints use different interfaces. Latency includes the external request. The local harness recorded no corresponding Inkling latency. The intervals are descriptive bootstrap ranges. They collapse at a perfect sample score, and the CLM ranges pool seed–item outcomes that share questions. They should not be read as independent-sample population intervals.
 
@@ -246,13 +368,13 @@ All external rows below use live calls. We kept the same scenario sets, although
 
 *The second suite separates the endpoints.* Four of the five hosted decision models answer every E6 question correctly. On E7 their best score is 14/16. SubQ Snap answers all 16 correctly. The reasoning endpoint has a median time above one second on both sets. Network conditions and the different output formats make this a comparison of observed requests. We cannot infer a speedup for an Inkling deployment.
 
-= Controlled experiments on small models (E0)
+= Which parts of training matter in a small model?
 
-For a more controlled test we trained a 2.06M-parameter transformer with one initial layer, two shared layers and one final layer. Later passes restart from the initial state and receive messages from the previous pass. The model width is 192, with six attention heads. The main comparison uses 3,600 updates at batch size 256. We averaged accuracy over modular addition, two-hop pointer chasing, parity, associative recall and pattern completion, each with 600 evaluation items. Tables give mean ± sample standard deviation over seeds 42, 43 and 44 unless indicated.
+Our first experiments addressed a choice we could test cheaply. Should a model practice at a different depth on each update, or answer after every pass? In E0 we trained a 2.06M-parameter transformer with one initial layer, two shared layers and one final layer. Later passes restart from the initial state and receive messages from the previous pass. The model width is 192, with six attention heads. The main comparison uses 3,600 updates at batch size 256. We averaged accuracy over modular addition, two-hop pointer chasing, parity, associative recall and pattern completion, each with 600 evaluation items. Tables give mean ± sample standard deviation over seeds 42, 43 and 44 unless indicated.
 
 #figure(
   image("figures/small.svg", width: 100%, alt: "Small looped model accuracy against test-time passes for five training regimes. Every-pass supervision stays near 85% from one to eight passes; fixed-depth training peaks at its own depth."),
-  caption: [*Every-pass supervision gives a depth-invariant model.* Mean accuracy over five synthetic tasks, three seeds. Fixed-depth models peak at their training depth; elastic models stay flat even beyond the training range (k > 4).],
+  caption: [*Supervising every pass keeps accuracy nearly flat.* Mean accuracy over five synthetic tasks and three seeds. Fixed-depth models peak at their training depth. The elastic models retain most of their accuracy beyond the training range (k > 4).],
 ) <fig:small>
 
 #finding([84.9%], [at one pass])[With a loss on every pass, a 2M-parameter looped model scores 84.9% at one pass and 83.3% at eight, above the 69.3% of a model trained only for one pass. Fixed three-pass training loses 39.7 points at one pass.]
@@ -268,8 +390,6 @@ The uniform model gains 1.0 point on average from one to four passes. For the de
 #include "tables/e0_controls.typ"
 
 A frozen random core still permits substantial learning. A one-layer variant trained only on pointer chasing, without initial or final layers, improves sharply with depth. Its task, architecture and training budget all differ from the main comparison. One seed cannot attribute the gain to the restart mechanism.
-
-= Scale and reinforcement learning
 
 == Matched baselines (E0)
 
@@ -291,11 +411,9 @@ The combined method improves over distillation alone by 2.5 points at one pass a
   These controlled runs justify testing multiple depths during training. They give little evidence for spending more passes after accuracy saturates. E5 is confined to small models. The Halo adapter uses supervised training and distillation.
 ]
 
-= Sampling study and conclusions
+== Could better sampling help? (E3)
 
-== Sampling from a constrained distribution (E3)
-
-We also tested a possible way to rewrite demonstrations before training, motivated by Finetuning with Sampling @karan2026fws. The target weights an allowed trace by its base probability raised to a power. We compared uniform Metropolis–Hastings (MH), MH with a surprise-weighted product-of-experts proposal, and entropy-gated sequential Monte Carlo (SMC). The first test uses an enumerable 81-state target, exponent 1.2 and 1,000 draws per cell.
+We initially considered changing the training examples as well as the depth schedule. Finetuning with Sampling @karan2026fws suggests rewriting demonstrations to bring them closer to what the model itself would produce. We tested three ways to sample those rewrites on problems where we could check the distribution or the cost. The target weights an allowed trace by its base probability raised to a power. We compared uniform Metropolis–Hastings (MH), MH with a surprise-weighted product-of-experts proposal, and entropy-gated sequential Monte Carlo (SMC). The first test uses an enumerable 81-state target, exponent 1.2 and 1,000 draws per cell.
 
 #include "tables/e3_pareto.typ"
 
@@ -305,19 +423,7 @@ The surprise-weighted proposal reaches a total variation distance of 0.027 at th
 
 On a *tiny random-weight model*, drafting at one pass and scoring at three took 1.50 s per trial, against 14.10 s for MH. These trials repeated one arithmetic prompt and accepted any nonempty trace. Similar mean base log probabilities do not establish equal sample quality. We did not use the sampler to produce E2 or E9 training data.
 
-== Conclusions
-
-#callout(title: [In one paragraph], accent: c-indigo, bg: c-indigo-bg)[
-  Pretrained looped models are brittle off their native depth, and that brittleness is cheap to fix. Sampling depth during post-training with self-distillation makes one checkpoint usable at one to four passes; adding decision supervision makes two passes almost as good as three. What we have not shown is a router that picks depth per input better than the best fixed depth.
-]
-
-The most reliable use of a variable loop count in these experiments is to choose a fixed operating point for a particular workload. At two passes the decision adapter with its head stays within 1.75 points of its native-depth accuracy on public code, while removing twelve layer calls per token. The gap on the mixed public datasets is 7.75 points. Which trade is acceptable depends on the task.
-
-The Halo experiment shows that dialogue training alone can change how well a model tolerates different depths. The adapter’s native-depth accuracy was slightly lower in this sample, with an interval spanning zero. Training on decisions further improves code scores, but E9 lacks a fixed-depth decision-training control. It cannot isolate how much improvement comes from the decision data, the dual loss or depth sampling.
-
-A useful next experiment would train a fixed-depth decision adapter with the same data and optimizer budget. A routing test would then compare against the best fixed depth at matched measured latency on fresh repositories, counting both the errors that another pass fixes and the ones it introduces.
-
-#pagebreak()
+#pagebreak(weak: true)
 = Reproduction and materials
 
 == Platforms used
@@ -328,7 +434,7 @@ A useful next experiment would train a fixed-depth decision adapter with the sam
 
 == Reproducing the measurements
 
-The report and tables build from the included numerical snapshot with `just paper`. The public-code evaluation records one correctness bit per item, seed, model and depth in `paper/order_eval.json`. The companion file `paper/results.json` includes run identifiers, repository groups, original-order outcomes and per-depth metrics. The code for the analysis is in `paper/evidence.py`. The numerical training and evaluation logs for E2 are in `paper/metrics/`. Full reaggregation requires the original run directories and filtered evaluation inputs. The author’s supplementary code is excluded from distribution.
+The report and tables build from the included numerical snapshot with `just paper`. The public-code evaluation records one correctness bit per item, seed, model and depth in `paper/order_eval.json`. The companion file `paper/results.json` includes run identifiers, repository groups, original-order outcomes and per-depth metrics. `paper/evidence.py` checks the paired scores. The `flips` function in `paper/paper.typ` counts changes in correctness at matching item positions. Example numbers are one-based line numbers in `items_test_real.jsonl`. The numerical training and evaluation logs for E2 are in `paper/metrics/`. Full reaggregation requires the original run directories and filtered evaluation inputs. The author’s supplementary code is excluded from distribution.
 
 From the Halo fork root, in the Hopper 1.3.0 image, use the following commands for training and paired evaluation. The evaluator uses the released adapter and questions by default. Local copies can be supplied with `--adapter` and `--items`. Training and scoring are independent when using the saved adapter.
 
@@ -370,4 +476,6 @@ The base model is `thinkingmachines/Inkling-2-Mini` (revision `fcd43a42`). Dialo
   caption: [Dataset snapshots for the frozen-model sweep and decision study. Only UltraChat enters the Halo adapter’s training.],
 )
 
+#show bibliography: set text(size: 9.1pt)
+#show bibliography: set par(leading: 0.56em, spacing: 0.75em)
 #bibliography("refs.bib", title:[References],style:"ieee")
