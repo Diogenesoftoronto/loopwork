@@ -42,16 +42,16 @@
   tldr: [
     *Give Inkling-2-Mini one pass to think instead of three and it answers “A” to almost everything.* A decision model picks from a list of options in a single forward pass and writes nothing, which makes it quick enough to steer a game or hold back a tutor’s hint. A looped model adds a dial: repeat its middle layers and the same weights think longer without emitting a token. On Inkling’s dial only one setting works. At three passes it answers #n-right(code, "base.bare", 3) of 400 questions about eight Python repositories. At one pass it picks the first-listed option #first-picks(code, "base.bare", 1) times and gets #n-right(code, "base.bare", 1) right. In one of our tool scenarios the first option drops a database table without the approval that policy requires. Inkling takes it at one, two and four passes.
 
-    *Training 0.03% of the weights makes every setting work.* A 7.7-million-parameter adapter trained on 3,799 multiple-choice decisions scores *#acc("lora.bare", 1)%, #acc("lora.bare", 2)%, #acc("lora.bare", 3)% and #acc("lora.bare", 4)%* on those code questions at one to four passes. Our Halo entry never sees a decision. It is an adapter of the same size, trained for about an hour on dialogue with three-pass Inkling as its own teacher. Across four depths and three answer orders it raised mean accuracy from *#pct(order.mean.base_pct) to #pct(order.mean.elastic_pct)* (+#pp(order.mean.delta_pp) points, 95% interval +15.1 to +19.4) and improved all eight repositories at one, two and four passes. Both adapters ask for approval at every depth.
+    *Elastic post-training makes every setting work by training 0.03% of the weights.* We draw a new depth, from one to four passes, for every batch and train a 7.7-million-parameter adapter to answer at whichever depth it gets. Trained on 3,799 multiple-choice decisions, it scores *#acc("lora.bare", 1)%, #acc("lora.bare", 2)%, #acc("lora.bare", 3)% and #acc("lora.bare", 4)%* on those code questions at one to four passes. Our Halo entry never sees a decision. It learns from an hour of dialogue with frozen three-pass Inkling as its teacher, and still raised mean accuracy across four depths and three answer orders from *#pct(order.mean.base_pct) to #pct(order.mean.elastic_pct)* (+#pp(order.mean.delta_pp) points, 95% interval +15.1 to +19.4), improving all eight repositories at one, two and four passes. Both adapters ask for approval at every depth.
 
-    *One part is unsolved.* At three passes the original model still leads the dialogue adapter by 1.58 points, and our router chose the same depth for every input. Knowing which decisions deserve another pass remains open.
+    *One part is unsolved.* At three passes the original model still leads the dialogue adapter by 1.58 points, and our router chose the same depth for every input.
   ],
   highlights-title: [WHAT IS NEW],
   highlights: (
     [*A failure with a signature.* Away from its native depth, frozen Inkling answers by position. It picks the first-listed option on *#first-picks(code, "base.bare", 1) of 400* code questions at one pass and #first-picks(code, "base.bare", 2) at two.],
-    [*One adapter for four depths, trained on dialogue alone.* The spread in loss across depths shrank *sevenfold*. On 56 game, guardrail and tool scenarios, correct answers at one pass rose from #n-right(bench, "base.bare", 1) to #n-right(bench, "e2lora.bare", 1).],
+    [*Elastic post-training in Halo.* One adapter serves four depths after dialogue training alone. Its spread in loss across depths shrank *sevenfold*, and it got #n-right(bench, "e2lora.bare", 1) of 56 scenarios right at one pass, up from #n-right(bench, "base.bare", 1).],
     [*A decision model with a dial.* With decision training and a scoring head, *89.25%* at two passes and *91.00%* at three, for *25% fewer layer calls* at two. Updating 42× as many weights gave 90%.],
-    [*Where supervision matters.* Graded after every pass, a small model scored *84.9%* at one pass and *83.3%* at eight.],
+    [*Grade every pass.* A small model trained that way scored *84.9%* at one pass and *83.3%* at eight.],
   ),
 )
 #set document(author: "Keith Noel", title: "Looping, Fast and Slow — Elastic post-training of Inkling-2-Mini")
@@ -164,6 +164,30 @@ You et al. learn how many iterations to spend on each token of a generated solut
   *Routing.* Can we predict which decisions will benefit? An average can hide just as many new errors as corrections. We have to follow individual answers.
 ]
 
+== Elastic post-training
+
+A model trained at one depth has no reason to answer well at another. Nobody graded its first two passes, and nothing asked it to keep an answer through a fourth. *Elastic post-training* grades the other depths, so that one set of weights stretches across the dial.
+
+#let step(n, title, body) = grid.cell(align: top, fill: c-teal-bg, stroke: 0.6pt + c-teal.transparentize(50%), inset: (x: 9pt, y: 8pt))[
+  #text(font: font-sans, size: 14pt, weight: "bold", fill: c-teal)[#n]
+  #h(3pt)
+  #text(font: font-sans, size: 9.2pt, weight: "bold", fill: c-ink)[#title]
+  #v(-4pt)
+  #set text(size: 8.9pt)
+  #set par(leading: 0.55em, justify: false)
+  #body
+]
+#grid(
+  columns: (1fr, auto, 1fr, auto, 1fr), column-gutter: 6pt, align: horizon,
+  step([1], [Draw a depth], [Every batch gets its own number of passes, from one to four, chosen at random.]),
+  text(fill: c-teal, size: 13pt)[#sym.arrow.r],
+  step([2], [Answer at that depth], [Frozen Inkling runs its shared layers that many times. Only a rank-16 adapter learns.]),
+  text(fill: c-teal, size: 13pt)[#sym.arrow.r],
+  step([3], [Grade the answer], [Dialogue: the written reply and what frozen Inkling predicts at three passes. Decisions: the answer key.]),
+)
+
+We used the recipe twice. *The dialogue adapter* is our Halo entry. It trains in a subclass of Halo’s SFT trainer on UltraChat, and frozen three-pass Inkling is its teacher. The teacher is the same set of weights with the adapter switched off, so no second model is loaded. *The decision adapter* trains on multiple-choice questions whose answers come from a key, with a small head that scores each option. Both use an adapter of 7.7 million weights on a model of 26.4 billion. A third variant grades every pass on every update. In a 2-million-parameter model it held accuracy nearly flat from one pass to eight (@fig:small), and we ran it once on Inkling across four H100s.
+
 == We started in games
 
 A classroom is a slow place to find out that a decision came too late. A game tells you at once. Our pilot was an arena where decision engines play against a clock that does not wait: a Quake III deathmatch, the 1993 DOOM engine with a control loop that asks for an input twelve times a second, Tetris, Pac-Man and bullet chess on a five-second clock. To separate skill from memory we added four open-source jam games from itch.io that have no strategy guides: UNDERRUN @szablewski2018underrun, Magnet Blocks and Card Q @cho2023crispgamelib, and Pocket Dimensions RL.
@@ -190,7 +214,7 @@ The arena is a demonstration. The measurements here come from 56 fixed scenarios
 
 *Hints flatter small models.* When the options explained their consequences, a 2-billion-parameter decision model got 22 of 24 right. With bare commands it got 7 of 16, the best of the five Baseten models got 14, and only SubQ Snap answered all 16.
 
-*Inkling has one working depth.* Reading Inkling’s answer letters on all 56 scenarios, we counted #n-right(bench, "base.bare", 3) correct at three passes and #n-right(bench, "base.bare", 1) at one (@fig:games B). The dialogue adapter we later trained in Halo never saw a decision and got #n-right(bench, "e2lora.bare", 1) right at one pass. The adapter trained on decisions got #n-right(bench, "lora.bare", 1).
+*Inkling has one working depth.* Reading Inkling’s answer letters on all 56 scenarios, we counted #n-right(bench, "base.bare", 3) correct at three passes and #n-right(bench, "base.bare", 1) at one (@fig:games B). After elastic post-training, the dialogue adapter got #n-right(bench, "e2lora.bare", 1) right at one pass without ever seeing a decision. The decision adapter got #n-right(bench, "lora.bare", 1).
 
 #figure(
   image("figures/games.svg", width: 100%, alt: "Left: accuracy against median latency for seven hosted endpoints on 16 game scenarios. Six decision models answer in about 0.1 seconds; a reasoning endpoint takes 1.2 seconds and scores 44%. Right: correct answers out of 56 scenarios against passes for frozen Inkling, the dialogue adapter and the decision adapter."),
@@ -218,7 +242,7 @@ The arena is a demonstration. The measurements here come from 56 fixed scenarios
 
 *The dial was stuck, and for a simple reason.* Away from three passes, base Inkling mostly stops reading the options. At one pass it picks the first-listed option on #first-picks(code, "base.bare", 1) of 400 code questions, where the first option is correct #code.gold.clusters().filter(c => c == "0").len() times. At four passes it picks the second option #picks(code, "base.bare", 4).filter(c => c == "1").len() times (@fig:position).
 
-*A small adapter frees it.* Sampling the depth during training brings the answers back to the content of the question. Dialogue alone weakens the habit and recovers much of the lost accuracy (@sec:transfer). Decision training gives a model that holds 89 to 91% from two to four passes (@fig:decision).
+*Elastic post-training frees it.* Sampling the depth during training brings the answers back to the content of the question. Dialogue alone weakens the habit and recovers much of the lost accuracy (@sec:transfer). Decision training gives a model that holds 89 to 91% from two to four passes (@fig:decision).
 
 *More passes still buy little.* Three passes remain the best single setting, two come close after decision training, and our router never learned to tell the questions that need the third pass from the ones it harms (@sec:routing).
 
@@ -258,7 +282,7 @@ At one pass MMLU falls from 75.0% to 37.5% (paired difference −37.5 points, 95
 
 = Can the three-pass model teach the other depths? (E2)
 
-The model already makes good predictions at three passes. We used those predictions as a second source of supervision. For each dialogue we asked the original model what it would predict next. Then we gave the same conversation to a version with a trainable adapter, sometimes with fewer passes and sometimes with more. We call this *elastic post-training* because one adapter learns to work across that range.
+The model already makes good predictions at three passes. We used those predictions as a second source of supervision. For each dialogue we asked the original model what it would predict next. Then we gave the same conversation to a version with a trainable adapter, sometimes with fewer passes and sometimes with more. This is elastic post-training with the model as its own teacher.
 
 == One adapter, four depths
 
