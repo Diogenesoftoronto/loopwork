@@ -50,6 +50,35 @@
   ],
 )
 
+// A headline result: big number on the left, one-sentence claim on the right.
+#let finding(stat, label, body) = block(
+  width: 100%,
+  breakable: false,
+  above: 9pt,
+  below: 9pt,
+  inset: (x: 11pt, y: 8pt),
+  radius: 4pt,
+  fill: c-verm-bg,
+  stroke: (left: 2.8pt + c-verm, rest: 0.45pt + c-verm.transparentize(70%)),
+  grid(
+    columns: (auto, 1fr),
+    column-gutter: 12pt,
+    align: (center + horizon, left + horizon),
+    [
+      #text(font: font-sans, size: 19pt, weight: "bold", fill: c-verm)[#stat]
+      #v(-6pt)
+      #text(font: font-sans, size: 6.8pt, weight: "bold", fill: c-verm, tracking: 0.4pt)[#upper(label)]
+    ],
+    [
+      #set text(size: 9.3pt, fill: c-body)
+      #set par(leading: 0.58em, justify: false)
+      #text(font: font-sans, size: 7.4pt, weight: "bold", fill: c-verm, tracking: 0.5pt)[KEY FINDING]
+      #v(-4pt)
+      #body
+    ],
+  ),
+)
+
 #let plain-words(body) = callout(
   title: [In Plain Words],
   accent: c-indigo,

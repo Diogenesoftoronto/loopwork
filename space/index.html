@@ -874,6 +874,22 @@
             <div class="fig-frame"><img src="assets/depth.svg" alt="At one pass the elastic adapter reduces dialogue loss by 0.482 nats per token and improves code accuracy by 20 points. Both code scores peak at three passes." /></div>
             <figcaption>The horizontal axis counts passes. The shaded band marks the native depth. A compares two dialogue adapters. B compares the elastic adapter with base Inkling.</figcaption>
           </figure>
+          <figure class="figure">
+            <div class="fig-frame"><img src="assets/frozen.svg" alt="Frozen Inkling accuracy against passes for three-digit addition, MMLU and LAMBADA: all peak at three, dip at four and recover at six." /></div>
+            <figcaption><strong>Frozen Inkling has a three-pass rhythm.</strong> At one pass MMLU loses 37.5 points and three-digit addition drops to zero; six passes recover almost everything.</figcaption>
+          </figure>
+          <figure class="figure">
+            <div class="fig-frame"><img src="assets/decision.svg" alt="Accuracy against passes on 400 held-out code questions: frozen Inkling spikes at three passes, while the decision LoRA and unfrozen core hold about 90% from two to four passes." /></div>
+            <figcaption><strong>Decision training turns a spike into a plateau.</strong> A 7.7M-parameter LoRA lifts one-pass accuracy from 28.5% to 77.8% and matches unfreezing 323M core weights.</figcaption>
+          </figure>
+          <figure class="figure">
+            <div class="fig-frame"><img src="assets/small.svg" alt="Small looped model accuracy against passes: every-pass supervision stays near 85% from one to eight passes, while fixed-depth models peak at their training depth." /></div>
+            <figcaption><strong>Supervising every pass removes depth sensitivity</strong> in a small looped model: 84.9% at one pass, 83.3% at eight (three seeds).</figcaption>
+          </figure>
+          <figure class="figure">
+            <div class="fig-frame"><img src="assets/repos.svg" alt="Per-repository change from the Halo adapter: every repository gains 9 to 36 points at one, two and four passes; native depth changes stay within five points." /></div>
+            <figcaption><strong>The dialogue-trained adapter transfers to code in all eight repositories</strong> away from the native depth.</figcaption>
+          </figure>
         </div>
         <h3>Training and evaluation</h3>
         <p>We trained a rank-16 attention adapter on UltraChat for 300 updates. Each micro-batch sampled one to four passes. The student learned from dialogue answers and the frozen three-pass model. We scored answer letters on 400 code questions. Seeds 42, 43 and 44 shuffled the options within each question. Each model saw identical orders. We trained the adapter once.</p>

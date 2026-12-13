@@ -1,3 +1,4 @@
+// styled: bold = best, shading = accuracy, green/red = better/worse
 #figure(
   kind: table,
   table(
@@ -13,12 +14,12 @@
     [baseten-bison-31b], [live], [88 [69, 100]], [—], [89],
     [baseten-groundhog-26b], [live], [88 [69, 100]], [—], [84],
     [baseten-cot-120b], [live], [44 [19, 69]], [—], [1188],
-    [subq-snap], [live], [100 [100, 100]], [—], [96],
+    [subq-snap], [live], [*100* [100, 100]], [—], [96],
     [Inkling + CLM, k=1], [3 seeds], [21 [10, 33]], [—], [—],
     [Inkling + CLM, k=2], [3 seeds], [27 [15, 40]], [—], [—],
     [Inkling + CLM, k=3], [3 seeds], [25 [12, 38]], [—], [—],
     [Inkling + CLM, k=4], [3 seeds], [29 [17, 44]], [—], [—],
     table.hline(),
   ),
-  caption: [E7 decisions (n=16). Loopwork uses the frozen E4 dual encoder. Dashes indicate unavailable measurements.],
+  caption: [E7 decisions (n=16). Loopwork uses the frozen E4 dual encoder. Dashes indicate unavailable measurements. Bold: best in each column.],
 ) <tab:e7-providers>

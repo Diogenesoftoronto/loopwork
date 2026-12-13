@@ -10,9 +10,12 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import typst
 from evidence import order_summary
+from figures import draw_all
+from style_tables import style_all
 
 HERE = Path(__file__).resolve().parent
-TEAL, NAVY, RUST, INK = "#00796b", "#264a88", "#b14a1b", "#19283c"
+# Same validated hues as figures.py: blue (ours), orange (comparison), gray (unmodified base).
+TEAL, NAVY, RUST, INK = "#257de0", "#6b7280", "#f47230", "#19283c"
 
 
 def curves(data: dict) -> None:
@@ -90,6 +93,8 @@ def main() -> None:
     if data["overlap"] != json.loads((HERE / "overlap.json").read_text()):
         raise ValueError("Overlap screen changed. Refresh paper/results.json first.")
     curves(data)
+    figs = draw_all(data, HERE / "figures")
+    style_all(HERE / "tables")
     pdf, warnings = typst.compile_with_warnings(str(HERE / "paper.typ"), timestamp=1797116400)
     if warnings:
         raise ValueError(warnings)
@@ -98,6 +103,8 @@ def main() -> None:
     assets.mkdir(parents=True, exist_ok=True)
     for src in ("paper.pdf", "results.json", "order_eval.json", "figures/depth.svg"):
         shutil.copy2(HERE / src, assets / Path(src).name)
+    for fig in figs:
+        shutil.copy2(fig, assets / fig.name)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+// styled: bold = best, shading = accuracy, green/red = better/worse
 #figure(
   kind: table,
   table(
@@ -8,17 +9,17 @@
     [*Provider*], [*mode*], [*acc % [95% CI]*], [*multi-hop %*], [*p50 ms*],
     table.hline(stroke: 0.5pt),
     [baseten-joey-2b], [live], [92 [79, 100]], [93], [78],
-    [baseten-elephant-9b], [live], [100 [100, 100]], [100], [81],
-    [baseten-mammoth-27b], [live], [100 [100, 100]], [100], [99],
-    [baseten-bison-31b], [live], [100 [100, 100]], [100], [86],
-    [baseten-groundhog-26b], [live], [100 [100, 100]], [100], [88],
+    [baseten-elephant-9b], [live], [*100* [100, 100]], [100], [81],
+    [baseten-mammoth-27b], [live], [*100* [100, 100]], [100], [99],
+    [baseten-bison-31b], [live], [*100* [100, 100]], [100], [86],
+    [baseten-groundhog-26b], [live], [*100* [100, 100]], [100], [88],
     [baseten-cot-120b], [live], [62 [42, 79]], [50], [1293],
-    [subq-snap], [live], [100 [100, 100]], [100], [90],
+    [subq-snap], [live], [*100* [100, 100]], [100], [90],
     [Inkling + CLM, k=1], [3 seeds], [81 [71, 89]], [—], [—],
     [Inkling + CLM, k=2], [3 seeds], [90 [83, 96]], [—], [—],
     [Inkling + CLM, k=3], [3 seeds], [86 [78, 93]], [—], [—],
     [Inkling + CLM, k=4], [3 seeds], [81 [71, 89]], [—], [—],
     table.hline(),
   ),
-  caption: [E6 decisions (n=24). Loopwork uses the frozen E4 dual encoder. Dashes indicate unavailable measurements.],
+  caption: [E6 decisions (n=24). Loopwork uses the frozen E4 dual encoder. Dashes indicate unavailable measurements. Bold: best in each column.],
 ) <tab:e6-providers>

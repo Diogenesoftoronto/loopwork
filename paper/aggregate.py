@@ -344,7 +344,7 @@ def main() -> None:
     body = []
     for label, g in [
         ("pretrain fixed k=3", "e5-pretrain-fixedk3"),
-        ("+ GRPO fixed k=3", "e5-rl-fixedk3"),
+        ("pretrain + GRPO fixed k=3", "e5-rl-fixedk3"),
         ("GRPO cold-start looped", "e5-rl-coldstart-loop"),
         ("elastic distill only", "e5-elastic-distill-only"),
         ("elastic → GRPO (concert)", "e5-concert-elastic-then-grpo"),
