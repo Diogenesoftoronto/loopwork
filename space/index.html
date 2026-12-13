@@ -871,6 +871,14 @@
           In one tool scenario the first option drops a database table without the approval that policy requires. Base Inkling takes it at one, two and four passes.
           <strong>Elastic post-training</strong> fixes the other settings. We draw a new depth, from one to four passes, for every batch and train a 7.7M-parameter adapter (0.03% of the weights) to answer at whichever depth it gets. Trained on decisions, it scores 78%, 89%, 91% and 90% at one to four passes. Our Halo entry, trained on dialogue alone with frozen three-pass Inkling as its teacher, asks for approval at every depth.
         </p>
+        <pre class="code-block" style="max-height:none" aria-label="Pseudocode for elastic post-training">for each update t:
+    for each micro-batch j (dialogue x, reply tokens y):
+        k = uniform draw from {1, 2, 3, 4}, seeded by (t, j)   # a new depth for every micro-batch
+        q = frozen_inkling(x, passes=3)                        # adapter off, no gradient: the teacher is the same weights
+        p = adapted_inkling(x, passes=k)                       # shared layers run k times
+        loss = 0.5 * CE(y, p) + 0.5 * KL(p || q)               # on reply tokens
+        accumulate the gradient of loss for the adapter
+    update the adapter                                         # base weights never change</pre>
         <p class="callout-plain">
           <strong>The commit said “Update <code>models.py</code>”.</strong>
           Which of ten files changed? At its usual three passes through the middle layers, Inkling-2-Mini picked

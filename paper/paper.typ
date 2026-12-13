@@ -58,6 +58,41 @@
 #show table: set text(font: font-sans, size: 8.6pt)
 #set table(inset: (x: 4.3pt, y: 3.1pt), fill: (x, y) => if y == 0 { c-teal-bg } else if calc.odd(y) { c-surface })
 #set figure(gap: 3pt)
+
+// Pseudocode. Each line is (indent, statement) or (indent, statement, comment).
+#let kw(body) = text(font: font-sans, size: 8.5pt, weight: "bold", fill: c-ink)[#body]
+#let algorithm(title, needs: none, gives: none, ..lines) = figure(
+  kind: "algorithm",
+  supplement: [Algorithm],
+  block(width: 100%, breakable: false, stroke: (top: 1.1pt + c-ink, bottom: 1.1pt + c-ink), inset: (x: 0pt, y: 0pt))[
+    #set align(left)
+    #set text(size: 9.2pt)
+    #set par(leading: 0.5em, justify: false)
+    #block(width: 100%, inset: (x: 7pt, y: 5.5pt), stroke: (bottom: 0.5pt + c-ink), below: 0pt)[
+      #text(font: font-sans, size: 9.2pt, weight: "bold", fill: c-teal)[Algorithm #context counter(figure.where(kind: "algorithm")).display()]
+      #h(5pt)
+      #text(font: font-sans, size: 9.2pt, weight: "bold", fill: c-ink)[#title]
+    ]
+    #block(width: 100%, inset: (x: 7pt, top: 6pt, bottom: 7pt), above: 0pt)[
+      #if needs != none [#kw[Input] #h(3pt) #needs #v(-2pt)]
+      #grid(
+        columns: (11pt, auto, 1fr), row-gutter: 5.6pt, column-gutter: (5pt, 12pt),
+        ..lines.pos().enumerate().map(((i, l)) => (
+          (align(right + top, text(size: 7.4pt, fill: c-subtle, font: font-sans)[#(i + 1)]),)
+            + if l.len() > 2 {
+              (
+                pad(left: l.at(0) * 13pt, l.at(1)),
+                align(right + top, text(size: 8.5pt, fill: c-teal, style: "italic")[#sym.triangle.stroked.r #l.at(2)]),
+              )
+            } else {
+              (grid.cell(colspan: 2, pad(left: l.at(0) * 13pt, l.at(1))),)
+            }
+        )).flatten()
+      )
+      #if gives != none [#v(-2pt) #kw[Output] #h(3pt) #gives]
+    ]
+  ],
+)
 #set par(justify: false)
 
 #let scenario-row(id, model, labels) = {
@@ -186,7 +221,21 @@ A model trained at one depth has no reason to answer well at another. Nobody gra
   step([3], [Grade the answer], [Dialogue: the written reply and what frozen Inkling predicts at three passes. Decisions: the answer key.]),
 )
 
-We used the recipe twice. *The dialogue adapter* is our Halo entry. It trains in a subclass of Halo’s SFT trainer on UltraChat, and frozen three-pass Inkling is its teacher. The teacher is the same set of weights with the adapter switched off, so no second model is loaded. *The decision adapter* trains on multiple-choice questions whose answers come from a key, with a small head that scores each option. Both use an adapter of 7.7 million weights on a model of 26.4 billion. A third variant grades every pass on every update. In a 2-million-parameter model it held accuracy nearly flat from one pass to eight (@fig:small), and we ran it once on Inkling across four H100s.
+#algorithm(
+  [Elastic post-training with the model as its own teacher],
+  needs: [frozen looped model $f_theta$, adapter $Delta$, depths $K = {1, 2, 3, 4}$, teacher depth $k_T = 3$, mix $alpha = 1\/2$],
+  (0, [#kw[for] each update $t$ #kw[do]]),
+  (1, [#kw[for] each micro-batch $j$ with dialogue $x$ and reply tokens $y$ #kw[do]]),
+  (2, [$k <-$ uniform draw from $K$, seeded by $(t, j)$], [a new depth for every micro-batch]),
+  (2, [$q <- f_theta (x; k_T)$ with the adapter off and no gradient], [the teacher is the same weights]),
+  (2, [$p <- f_(theta + Delta) (x; k)$], [shared layers run $k$ times]),
+  (2, [$cal(L) <- (1 - alpha) "CE"(y, p) + alpha D_"KL" (p space || space q)$], [on reply tokens]),
+  (2, [accumulate $nabla_Delta cal(L)$]),
+  (1, [update $Delta$], [$theta$ never changes]),
+  gives: [one adapter $Delta$, used at every depth],
+) <alg:elastic>
+
+We used the recipe twice. *The dialogue adapter* is our Halo entry (@alg:elastic). It trains in a subclass of Halo’s SFT trainer on UltraChat, and frozen three-pass Inkling is its teacher. The teacher is the same set of weights with the adapter switched off, so no second model is loaded. *The decision adapter* (@alg:decision) trains on multiple-choice questions whose answers come from a key, with a small head that scores each option. Both use an adapter of 7.7 million weights on a model of 26.4 billion. A third variant grades every pass on every update (@alg:everypass). In a 2-million-parameter model it held accuracy nearly flat from one pass to eight (@fig:small), and we ran it once on Inkling across four H100s.
 
 == We started in games
 
@@ -302,6 +351,17 @@ We report supervised cross-entropy alone, averaged from batch token means weight
 
 The expert-parallel run (EP4) partitioned 128 experts across four H100s, added expert adapters and trained the router. Keeping four backward graphs in memory failed. We instead accumulated four quarter-weighted losses in sequence, reusing one teacher pass. With 75 steps at global batch 64, the final run took 64.6 minutes of trainer time and used roughly four GPU-hours. Its held-out losses differed from sampled-depth training by at most 0.013 nats/token. This run changes hardware, batch size, updated weights and supervision together. It cannot isolate the effect of expert adaptation.
 
+#algorithm(
+  [Grading every pass with one backward graph in memory],
+  needs: [one micro-batch $(x, y)$ and the setup of @alg:elastic. Here $Delta$ also holds the expert adapters and router weights.],
+  (0, [$q <- f_theta (x; k_T)$ with the adapter off and no gradient], [one teacher pass, reused four times]),
+  (0, [#kw[for] $k$ #kw[in] $K$ #kw[do]], [the same order on every GPU]),
+  (1, [$p <- f_(theta + Delta) (x; k)$]),
+  (1, [$cal(L)_k <- 1\/4 [(1 - alpha) "CE"(y, p) + alpha D_"KL" (p space || space q)]$]),
+  (1, [backpropagate $cal(L)_k$, then free its graph], [gradients add up across depths]),
+  (0, [update $Delta$ at the end of the accumulation window]),
+) <alg:everypass>
+
 #finding([7×], [flatter])[The single-H200 adapter cuts one-pass loss by *0.482 nats/token* relative to the fixed-depth adapter. At three passes it costs 0.070 nats/token. The spread across depths falls from *0.640 to 0.088*.]
 
 = Does dialogue training transfer to code? <sec:transfer>
@@ -354,7 +414,19 @@ For each of seeds 42, 43 and 44 we independently permuted the choices within eac
 
 *Which answers survived every change?* The adapter got #order.mean.elastic_always_correct questions right in all twelve combinations of depth and order, up from #order.mean.base_always_correct for the base model. Restricting this exploratory check to the three orders at native depth gives nearly identical counts (#native.base_always_correct base, #native.elastic_always_correct adapted).
 
-*Sampling uncertainty.* We averaged repeated orders within each item, then drew eight entire repositories with replacement 10,000 times (seed 0). @tab:order-eval gives the 2.5th and 97.5th percentiles of the paired, question-weighted differences. Only eight repositories contribute. These intervals describe sensitivity to repository composition and omit variation across training seeds.
+*Sampling uncertainty.* We averaged repeated orders within each item, then drew eight entire repositories with replacement 10,000 times (seed 0). @tab:order-eval gives the 2.5th and 97.5th percentiles of the paired, question-weighted differences. Only eight repositories contribute. These intervals describe sensitivity to repository composition and omit variation across training seeds. @alg:paired states the procedure.
+
+#algorithm(
+  [Paired comparison across depths, answer orders and repositories],
+  needs: [400 questions from 8 repositories, base model $A$, adapter $B$, depths 1 to 4, seeds 42, 43 and 44],
+  (0, [#kw[for] each seed $s$ #kw[do] permute the options of every question], [same order for both models, all depths]),
+  (0, [$c^m_(i,k,s) <- 1$ if model $m$ at depth $k$ ranks the key first on question $i$, else $0$]),
+  (0, [$d_i <- "mean"_(k,s) (c^B_(i,k,s) - c^A_(i,k,s))$], [one paired difference per question]),
+  (0, [#kw[repeat] 10,000 times #kw[do]]),
+  (1, [draw 8 repositories with replacement and record the mean of $d_i$ over all their questions]),
+  (0, [report $"mean"_i d_i$ with the 2.5th and 97.5th percentiles of the recorded means]),
+  gives: [the mean row of @tab:order-eval. A per-depth row fixes $k$ in line 3.],
+) <alg:paired>
 
 *Overlap check.* We compared each question’s context and instruction with every turn in the UltraChat training split after lowercasing and extracting word tokens. No complete prompt matched. One shared sequence of 13 tokens lists consecutive primes. This screen cannot detect paraphrases or establish which repositories Inkling saw during pretraining.
 
@@ -367,6 +439,21 @@ At two passes, the dialogue adapter still missed almost a third of the questions
 - *Core attention.* We replaced the adapter with updates to the attention and normalization weights of the twelve shared layers (323,403,264 parameters). Expert weights stayed frozen.
 
 For option $i$, the head reads the final hidden state $f$, the mean state $o_i$ of that option’s tokens and their elementwise product. A 512-unit hidden layer maps these features to a scalar. We add a learned multiple of the letter log probability. The final projection starts at zero and the multiplier starts at one, reproducing the original ranking. Joint training minimizes head cross-entropy plus half the letter cross-entropy. Targets are generator probabilities where available and one-hot labels elsewhere. Tables report accuracy and multiclass Brier score, $sum_i (p_i - y_i)^2$, against the observed one-hot answer.
+
+#algorithm(
+  [Decision training with a scoring head],
+  needs: [questions $x$ with options $1, dots, C$ and target distribution $tau$, adapter $Delta$, head $g$, prior weight $w$],
+  (0, [#kw[for] each micro-batch #kw[do]]),
+  (1, [$k <-$ uniform draw from ${1, 2, 3, 4}$]),
+  (1, [$H <- "trunk"_(theta + Delta) (x; k)$], [one forward pass, nothing generated]),
+  (1, [$f <- H_"last"$ and $o_i <- "mean"(H_("option" i))$], [states of the option’s own tokens]),
+  (1, [$ell_i <-$ logit of option $i$’s letter at the last position], [Inkling’s own answer]),
+  (1, [$s_i <- g(f, o_i, f dot.o o_i) + w log "softmax"(ell)_i$], [starts as Inkling’s ranking: $g = 0$, $w = 1$]),
+  (1, [$cal(L) <- "CE"(tau, "softmax"(s)) + 1\/2 "CE"(tau, "softmax"(ell))$]),
+  (1, [accumulate $nabla cal(L)$, and every eight micro-batches update $Delta$, $g$ and $w$]),
+  (0, [keep the weights with the lowest validation loss, averaged over $k = 1$ and $k = 4$]),
+  gives: [at any depth $k$, lines 3 to 6 return $"softmax"(s)$ in one pass],
+) <alg:decision>
 
 == Selection and evaluation
 
@@ -413,7 +500,16 @@ Across 400 questions, the third pass *corrected #third.fixed mistakes and introd
 
 == What our router actually learned
 
-Our early prototype tested routing on 56 game, guardrail and tool scenarios (@sec:scoring). It used first-pass features from the seed-0 joint scoring head on frozen Inkling, before we trained the decision adapter. The router chose among four depths. Its logged latency field held 24, 36, 48 or 60 layer calls as a proxy for cost. We did not measure milliseconds.
+Our early prototype tested routing on 56 game, guardrail and tool scenarios (@sec:scoring). It used first-pass features from the seed-0 joint scoring head on frozen Inkling, before we trained the decision adapter. The router chose among four depths. Its logged latency field held 24, 36, 48 or 60 layer calls as a proxy for cost. We did not measure milliseconds. @alg:router gives the procedure.
+
+#algorithm(
+  [The depth router we tried],
+  needs: [for each item $i$, the one-pass probabilities $p_i$ and pooled state $h_i$, a quality score $u_(i,k)$ that is higher when the answer at depth $k$ is right and well calibrated, costs $c_k = 24, 36, 48, 60$ layer calls, penalty $lambda$],
+  (0, [$phi_i <-$ six statistics of $p_i$ (top probability, margin, entropy and three more) and normalized $h_i$]),
+  (0, [$r_(i,k) <- u_(i,k) - lambda c_k \/ c_4$], [reward for answering at depth $k$, given only $phi_i$]),
+  (0, [train a small network $pi(k | phi_i)$ to maximize $sum_k pi(k | phi_i) r_(i,k)$ plus a small entropy bonus]),
+  (0, [#kw[route] a new item to $arg max_k pi(k | phi)$]),
+) <alg:router>
 
 #callout(title:[Routing outcome on the 56 evaluation scenarios])[
   With zero cost penalty, the router chose *three passes for every item* and got 39/56 correct. With penalties of 0.05, 0.15, 0.30 or 0.60 it always chose *one pass*, scoring 32/56. A shuffled-reward control at 0.15 made the same choice. The sweep found no input-dependent policy.
@@ -435,7 +531,6 @@ Training directly on decisions made two passes a plausible fixed choice for code
 
 Return to the student who just wrote $3x + 6$. We have yet to test these models in a classroom, but the example captures what makes the remaining problem hard. A tutor must decide whether a hint will help _before_ giving it. A model must decide whether another pass will help _before_ taking it.
 
-#pagebreak(weak: true)
 = Further tests of the decision adapter
 
 How far does the two-pass result travel? We changed the source of the questions, checked whether confidence tracked accuracy and measured what happened to ordinary language modeling. These comparisons use E9 checkpoints in the original answer order. The Halo submission score still comes from the paired dialogue-adapter experiment in @sec:transfer.
@@ -569,7 +664,6 @@ The surprise-weighted proposal reaches a total variation distance of 0.027 at th
 
 On a *tiny random-weight model*, drafting at one pass and scoring at three took 1.50 s per trial, against 14.10 s for MH. These trials repeated one arithmetic prompt and accepted any nonempty trace. Similar mean base log probabilities do not establish equal sample quality. We did not use the sampler to produce E2 or E9 training data.
 
-#pagebreak(weak: true)
 = Reproduction and materials
 
 == Platforms used

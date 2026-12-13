@@ -12,6 +12,20 @@ whichever depth it gets. Trained on decisions, it scores 78%, 89%, 91% and 90% a
 passes. Our Halo entry is an adapter of the same size trained on dialogue alone, with frozen
 three-pass Inkling as its teacher.
 
+```text
+for each update t:
+    for each micro-batch j (dialogue x, reply tokens y):
+        k = uniform draw from {1, 2, 3, 4}, seeded by (t, j)   # a new depth for every micro-batch
+        q = frozen_inkling(x, passes=3)                        # adapter off, no gradient: the teacher is the same weights
+        p = adapted_inkling(x, passes=k)                       # shared layers run k times
+        loss = 0.5 * CE(y, p) + 0.5 * KL(p || q)               # on reply tokens
+        accumulate the gradient of loss for the adapter
+    update the adapter                                         # base weights never change
+```
+
+The paper gives this as Algorithm 1, with pseudocode for every-pass grading, decision training
+with a scoring head, the paired evaluation and the depth router.
+
 **The commit said “Update `models.py`”.** Inkling-2-Mini had ten files to choose from.
 It found the right one at its usual three passes through the middle layers. At four passes
 it missed every time. We picked this example after scoring. The [paper](paper/paper.pdf)
