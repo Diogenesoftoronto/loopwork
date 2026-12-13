@@ -143,7 +143,7 @@
   // ---------------------------------------------------------------------------
   // Shared UI Helpers & Tab Switching
   // ---------------------------------------------------------------------------
-  let activeTab = "quake";
+  let activeTab = "paper";
   const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
   function selectTab(name, { focus = false, scroll = false } = {}) {
     const btn = tabButtons.find((b) => b.dataset.tab === name);

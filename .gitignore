@@ -18,3 +18,6 @@ media/video/
 data/realcode/
 # Hugging Face samples for the `hf` family (`loopwork data fetch-hf`)
 data/hf/
+data/decisions/
+checkpoints/
+runs-rerun/

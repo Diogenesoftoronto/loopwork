@@ -319,10 +319,38 @@ def seed_demo_runs(runs_dir: Path) -> list[str]:
     passes_list = [1, 2, 3, 4, 6, 8]
     sweep_rows: list[EvalRow] = []
     task_specs: list[tuple[str, list[float], list[float], str, float, float | None]] = [
-        ("arith3", [0.34, 0.51, 0.64, 0.72, 0.78, 0.80], [0.31, 0.32, 0.31, 0.30, 0.32, 0.31], "shuffled-labels", 0.032, 0.09),
-        ("gsm_mini", [0.42, 0.55, 0.63, 0.69, 0.73, 0.75], [0.40, 0.41, 0.40, 0.42, 0.41, 0.40], "shuffled-labels", 0.030, None),
-        ("code_trace", [0.29, 0.44, 0.58, 0.67, 0.74, 0.77], [0.28, 0.29, 0.28, 0.29, 0.27, 0.28], "random-pass-routing", 0.034, None),
-        ("parity8", [0.51, 0.53, 0.55, 0.61, 0.68, 0.71], [0.50, 0.50, 0.51, 0.50, 0.50, 0.51], "shuffled-labels", 0.036, 0.50),
+        (
+            "arith3",
+            [0.34, 0.51, 0.64, 0.72, 0.78, 0.80],
+            [0.31, 0.32, 0.31, 0.30, 0.32, 0.31],
+            "shuffled-labels",
+            0.032,
+            0.09,
+        ),
+        (
+            "gsm_mini",
+            [0.42, 0.55, 0.63, 0.69, 0.73, 0.75],
+            [0.40, 0.41, 0.40, 0.42, 0.41, 0.40],
+            "shuffled-labels",
+            0.030,
+            None,
+        ),
+        (
+            "code_trace",
+            [0.29, 0.44, 0.58, 0.67, 0.74, 0.77],
+            [0.28, 0.29, 0.28, 0.29, 0.27, 0.28],
+            "random-pass-routing",
+            0.034,
+            None,
+        ),
+        (
+            "parity8",
+            [0.51, 0.53, 0.55, 0.61, 0.68, 0.71],
+            [0.50, 0.50, 0.51, 0.50, 0.50, 0.51],
+            "shuffled-labels",
+            0.036,
+            0.50,
+        ),
     ]
     for task, treat_vals, ctrl_vals, ctrl_name, half_ci, chance in task_specs:
         for k, tv, cv in zip(passes_list, treat_vals, ctrl_vals, strict=True):

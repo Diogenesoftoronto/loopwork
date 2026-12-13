@@ -14,5 +14,5 @@
     [elastic + deep supervision], [3], [84.9 ± 2.3], [85.3 ± 1.9], [85.2 ± 2.0], [85.2 ± 2.0], [83.3 ± 3.8],
     table.hline(),
   ),
-  caption: [E0 toy looped transformer: mean accuracy (%) over five synthetic tasks at test-time pass count k (mean ± s.d. over seeds). k=8 is beyond the training range.],
+  caption: [Mean accuracy of the small looped transformer (E0) (%) over five synthetic tasks at test-time pass count k (mean ± s.d. over seeds). k=8 is beyond the training range.],
 ) <tab:e0-loop>

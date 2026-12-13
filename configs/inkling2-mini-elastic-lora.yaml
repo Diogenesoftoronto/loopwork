@@ -1,11 +1,11 @@
-# E2 Treatment: Elastic-depth LoRA SFT + zero-extra-VRAM self-distillation on Inkling-2-Mini.
+# E2 Treatment: Elastic-depth LoRA SFT + shared-weight self-distillation on Inkling-2-Mini.
 # Mirrors Halo 1.3.0's examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml (EP1, 1x H200 or 96GB+ card).
 # Student runs at k sampled uniformly from [1, 2, 3, 4]; teacher is the frozen base model at k=3
-# (LoRA adapter temporarily disabled in eval/no_grad mode -> 0 extra model VRAM).
+# (LoRA adapter temporarily disabled in eval/no_grad mode).
 #
 # Launch inside the stock Halo 1.3.0 image, from the Halo fork root (`halo launch sft` would refuse the
 # elastic_* keys; Loopwork's launcher reads them and runs Halo's own scripts/training/sft.py):
-#   python experiments/loopwork/scripts/elastic_sft.py experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml
+#   python experiments/loopwork/scripts/elastic_sft.py experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml --max_steps=300
 
 model_name_or_path: thinkingmachines/Inkling-2-Mini
 pad_token: "<|endoftext|>"
@@ -17,7 +17,7 @@ lora_alpha: 32
 lora_dropout: 0.0
 lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
 
-# Dataset (Halo SFT format; replaced with FwS-projected System-1 mix for E3)
+# Dataset (Halo SFT format)
 dataset:
   - HuggingFaceH4/ultrachat_200k@train_sft
 conversation_field: messages

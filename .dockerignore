@@ -9,3 +9,7 @@ dashboard/export
 **/*.pyc
 .ruff_cache
 .pytest_cache
+data
+checkpoints
+runs-rerun
+.env*

@@ -13,5 +13,5 @@
     [lg], [55.7 ± 13.0], [57.1 ± 12.9], [—], [—],
     table.hline(),
   ),
-  caption: [E0 scaling: mean accuracy (%) across sizes. Shallow matches looped parameters; deep matches looped k=4 layer calls with unshared weights.],
+  caption: [Mean accuracy (%) across sizes in E0. The shallow baseline matches parameters. The deep model matches k=4 layer calls with unshared weights.],
 ) <tab:e0-scale>

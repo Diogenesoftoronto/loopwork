@@ -158,6 +158,73 @@ def cloud_e1(
     console.print(f"done: runs/{run_id}")
 
 
+@cloud.command("decision")
+def cloud_decision(
+    arms: Annotated[str, typer.Option(help="Comma list of base,e2lora,lora,unfreeze (one H200 each, in parallel).")] = (
+        "base,e2lora,lora,unfreeze"
+    ),
+    data_dir: Annotated[str, typer.Option(help="Volume dir written by `loopwork data export-decision`.")] = (
+        "/mnt/halo/data/decisions/e9"
+    ),
+    n_train: Annotated[int | None, typer.Option()] = None,
+    n_eval: Annotated[int | None, typer.Option()] = None,
+    lr_lora: Annotated[float, typer.Option(help="Backbone learning rate for the lora arm.")] = 2e-4,
+    lr_unfreeze: Annotated[float, typer.Option(help="Backbone learning rate for the unfreeze arm.")] = 2e-5,
+    epochs: Annotated[float, typer.Option()] = 1.0,
+    smoke: Annotated[bool, typer.Option(help="Tiny sizes, to check every code path end to end.")] = False,
+) -> None:
+    """E9: the decision mix at loop depth 1-4; frozen + CLM head vs E2 LoRA vs LoRA vs unfrozen core (detached)."""
+    from loopwork.clm.decision import StudyConfig
+    from loopwork.jobs import decision_study, gpu_app
+
+    with gpu_app.run(detach=True):
+        for arm in [a for a in arms.split(",") if a]:
+            cfg = StudyConfig(
+                arm=arm,
+                data_dir=data_dir,
+                n_train=n_train,
+                n_eval=n_eval,
+                lr_backbone={"lora": lr_lora, "unfreeze": lr_unfreeze}.get(arm),
+                epochs=epochs,
+                wikitext_chunks=2 if smoke else 24,
+                smoke=smoke,
+            )
+            call = decision_study.spawn(cfg.to_json())
+            console.print(f"spawned E9 {arm}: {call.object_id}")
+    console.print("follow with `loopwork sync --watch`")
+
+
+E9_BEST = {
+    "base": "20261210-0732-e9-decision-base",
+    "e2lora": "20261210-0732-e9-decision-e2lora",
+    "lora": "20261210-0736-e9-decision-lora-lr0.0003",
+    "unfreeze": "20261210-0736-e9-decision-unfreeze-lr3e-05",
+}
+
+
+@cloud.command("decision-eval")
+def cloud_decision_eval(
+    data_dir: Annotated[
+        str, typer.Option(help="Volume dir holding items_<set>.jsonl.")
+    ] = "/mnt/halo/data/decisions/local",
+    sets: Annotated[str, typer.Option(help="Comma list of item sets.")] = "local",
+    backbones: Annotated[
+        str, typer.Option(help="Comma list of base,e2lora,lora,unfreeze.")
+    ] = "base,e2lora,lora,unfreeze",
+    label: Annotated[str, typer.Option(help="Run-name label.")] = "local",
+) -> None:
+    """E9: score the saved best backbone + head of each arm on another item set (one H200 each, detached)."""
+    from loopwork.clm.decision import CheckpointEval
+    from loopwork.jobs import decision_checkpoint_eval, gpu_app
+
+    with gpu_app.run(detach=True):
+        for bb in [b for b in backbones.split(",") if b]:
+            cfg = CheckpointEval(
+                backbone=bb, source_run=E9_BEST[bb], data_dir=data_dir, sets=tuple(sets.split(",")), label=label
+            )
+            console.print(f"spawned E9 eval {bb}: {decision_checkpoint_eval.spawn(cfg.to_json()).object_id}")
+
+
 @cloud.command("clm-inkling")
 def cloud_clm_inkling(
     head_steps: Annotated[int, typer.Option(help="AdamW steps per contrastive head.")] = 300,

@@ -147,19 +147,46 @@ def _index_file(path: str, lines: tuple[str, ...]) -> list[Fn]:
     return out
 
 
+#: Local checkouts registered with `register_local` (name -> path); read at HEAD, every tracked .py file.
+LOCAL: dict[str, Path] = {}
+_SKIP_DIRS = re.compile(r"(^|/)(tests?|testing|docs?|examples?|migrations|scripts?|vendor|third_party|build|dist)/")
+
+
+def register_local(path: Path, name: str | None = None) -> str:
+    """Make a local git checkout available to the task functions (as `local/<name>`)."""
+    key = f"local/{name or path.resolve().name}"
+    LOCAL[key] = path.resolve()
+    return key
+
+
+def _local_files(dest: Path) -> list[str]:
+    out = subprocess.run(
+        ["git", "-C", str(dest), "ls-files", "*.py"], check=True, capture_output=True, text=True
+    ).stdout.splitlines()
+    return sorted(
+        f for f in out if not _SKIP_DIRS.search(f) and not Path(f).name.startswith(("test_", "conftest", "setup.py"))
+    )
+
+
 @functools.cache
 def load_repo(repo: str) -> Repo:
-    sha, pkg = next((s, p) for r, s, p in REPOS if r == repo)
-    dest = cache_dir() / repo.replace("/", "__")
-    if not (dest / ".git").exists():
-        raise FileNotFoundError(f"{dest} missing: run `uv run loopwork data fetch-real` first")
-    base = dest / pkg
     files: dict[str, tuple[str, ...]] = {}
-    for p in sorted(base.rglob("*.py")):
-        rel = p.relative_to(dest).as_posix()
-        if "/tests/" in f"/{rel}" or p.name.startswith("test_"):
-            continue
-        files[rel] = tuple(p.read_text(encoding="utf-8", errors="replace").splitlines())
+    if repo in LOCAL:
+        dest, sha, pkg = LOCAL[repo], "HEAD", ""
+        for rel in _local_files(dest):
+            p = dest / rel
+            if p.is_file():
+                files[rel] = tuple(p.read_text(encoding="utf-8", errors="replace").splitlines())
+    else:
+        sha, pkg = next((s, p) for r, s, p in REPOS if r == repo)
+        dest = cache_dir() / repo.replace("/", "__")
+        if not (dest / ".git").exists():
+            raise FileNotFoundError(f"{dest} missing: run `uv run loopwork data fetch-real` first")
+        for p in sorted((dest / pkg).rglob("*.py")):
+            rel = p.relative_to(dest).as_posix()
+            if "/tests/" in f"/{rel}" or p.name.startswith("test_"):
+                continue
+            files[rel] = tuple(p.read_text(encoding="utf-8", errors="replace").splitlines())
     fns = [fn for rel, lines in files.items() for fn in _index_file(rel, lines)]
     log = subprocess.run(
         ["git", "-C", str(dest), "log", "--no-merges", "--format=%x00%H%x01%s", "--name-only", sha],
@@ -172,7 +199,9 @@ def load_repo(repo: str) -> Repo:
         head, _, names = block.partition("\n")
         csha, _, subject = head.partition("\x01")
         touched = {
-            n.strip() for n in names.splitlines() if n.strip().startswith(pkg + "/") and n.strip().endswith(".py")
+            n.strip()
+            for n in names.splitlines()
+            if n.strip().startswith(f"{pkg}/" if pkg else "") and n.strip().endswith(".py")
         }
         if (
             len(touched) == 1
@@ -419,7 +448,11 @@ TASKS = {
 
 
 def generate(rng: random.Random, difficulty: int) -> list[DecisionExample]:
-    repo = load_repo(rng.choice(REPOS)[0])
+    return generate_from(rng, difficulty, rng.choice(REPOS)[0])
+
+
+def generate_from(rng: random.Random, difficulty: int, repo_name: str) -> list[DecisionExample]:
+    repo = load_repo(repo_name)
     task = rng.choice(sorted(TASKS))
     res = TASKS[task](repo, rng, difficulty)
     if res is None:

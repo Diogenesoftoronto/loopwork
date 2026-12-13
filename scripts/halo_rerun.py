@@ -1,4 +1,4 @@
-"""Judge rerun: `python experiments/loopwork/scripts/halo_rerun.py` from the root of the Halo fork.
+"""Supplementary small-model rerun: `python experiments/loopwork/scripts/halo_rerun.py` from the root of the Halo fork.
 
 Built for the Halo competition's rerun rules: a clean checkout on the public Halo 1.3.0 image, one NVIDIA
 GPU, no tokens, nothing installed, a few minutes. It imports Loopwork straight from `src/` and uses only

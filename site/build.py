@@ -7,7 +7,9 @@ Static output, no server code:
     /loopwork/arena/       the Hugging Face Space mini-apps (space/)
     /loopwork/dashboard/   run dashboard, static snapshot (site/snapshot/dashboard)
     /loopwork/code/        source browser with links back to GitHub
-    /loopwork/proposal.pdf the research proposal
+    /loopwork/paper.pdf    the research report
+    /loopwork/results.json the analysis snapshot
+    /loopwork/order_eval.json per-item scores from the paired evaluation
 
 Usage: python site/build.py --out build/research-site [--ref <commit>]
 Needs only `pygments` and `markdown`. Works from a plain checkout (no .git needed).
@@ -40,7 +42,7 @@ HOME = "https://notorganic.info"
 # Source browser scope: our code and writing, not vendored engines or binary media.
 SKIP_DIRS = {
     ".git", ".venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules",
-    "build", "runs", "demos", "space/vendor", "site/snapshot", "media/images", "media/video",
+    "build", "competition", "checkpoints", "runs", "runs-rerun", "demos", "space/vendor", "site/snapshot", "media/images", "media/video",
     "space/assets", "dashboard/static/vendor", "dashboard/static/brand", "dashboard/export", "__marimo__",
 }  # fmt: skip
 SKIP_FILES = {"uv.lock"}
@@ -159,22 +161,34 @@ def thanks_section() -> str:
 # Home and project pages
 # ---------------------------------------------------------------------------
 
-RESULTS = [
-    ("78.4%", "at one loop", "Elastic training keeps a single pass useful. The same model trained only at three loops drops to 34.8% when run once.", "Pilot E0, 15 runs with controls"),
-    ("&minus;50%", "core compute", "One loop calls the looped core 24 times per token instead of 48, so easy decisions cost half.", "Inkling-2-Mini, 12 looped layers"),
-    ("69.8%", "one-loop two-hop", "Elastic distillation followed by Loop-GRPO, against 19.7% for fixed three-loop RL and 63.3% for cold-start RL.", "E5, 17 runs, 3 seeds"),
-    ("9.45 ms", "per decision", "Auto-k averages 1.92 passes on the decision arena at 95.8% accuracy. Chain-of-thought takes 1,029 ms for 100%.", "E6, 24 scenarios"),
-]  # fmt: skip
+def findings(data: dict) -> list[tuple[str, str, str, str]]:
+    orders = data["order_eval"]
+    mean, native = orders["mean"], orders["3"]
+    decision = data["e9"]["test_real"]["lora.head_elastic"]
+    return [
+        (f"{mean['elastic_pct']:.2f}%", "Across four depths",
+         f"Base Inkling scored {mean['base_pct']:.2f}%. We weighted each depth equally and repeated the same questions in three answer orders.",
+         "Halo adapter · 400 code questions"),
+        (f"{native['elastic_pct']:.2f}%", "At the native depth",
+         f"Base Inkling scored {native['base_pct']:.2f}% at three passes. Both models performed best at this depth.",
+         "Paired evaluation · one H200"),
+        (f"{mean['elastic_always_correct']} / 400", "Correct every time",
+         f"The adapter got these questions right at all four depths in all three answer orders. Base Inkling did so on {mean['base_always_correct']} questions.",
+         "Exploratory consistency check"),
+        (f"{100*decision['2']['acc']:.2f}%", "With task training",
+         f"A separate adapter and scoring head trained directly on decisions reached this accuracy at two passes and {100*decision['3']['acc']:.0f}% at three.",
+         "Decision study · original order"),
+    ]
 
 
 def explore_cards(n_files: int, n_runs: int) -> str:
     cards = [
-        ("/loopwork/arena/", "play", "Arena", "Quake III, DOOM, Tetris, Pac-Man, bullet chess and novel games, each played by models that choose how long to think."),
-        ("/loopwork/dashboard/", "chart", "Run dashboard", f"All {n_runs} runs with their negative controls, the compute frontier, probes and dead-fish checks. A static snapshot."),
+        ("/loopwork/arena/", "play", "Arena", "Interactive demos and recorded matches illustrate decision making. The arena runs separately from the Inkling evaluation."),
+        ("/loopwork/dashboard/", "chart", "Run dashboard", f"Historical snapshot of {n_runs} earlier runs. The paper and JSON files contain the latest results."),
         ("/loopwork/code/", "code", "Source", f"Browse {n_files} files of training, evaluation and arena code, each linked to its line on GitHub."),
-        ("/loopwork/proposal.pdf", "doc", "Proposal", "The plain-English write-up: method, pilot results, the RL concert and what we would run next."),
-        ("/loopwork/arena/#media", "share", "Media kit", "Platform-sized cuts of the match, social cards and copy written for each network."),
-        (SPACE, "space", "Hugging Face Space", "The same arena, hosted on Hugging Face."),
+        ("/loopwork/results.json", "doc", "Analysis data", "Tables, run IDs, paired comparisons, repository-level differences and uncertainty intervals in JSON."),
+        ("/loopwork/order_eval.json", "chart", "Per-question results", "Download the 24 correctness vectors for the paired H200 experiment, with input and adapter checksums."),
+        (SPACE, "space", "Hugging Face Space", "Read the write-up and explore the demonstrations."),
     ]  # fmt: skip
     items = "".join(
         f'<li><a class="card explore" href="{href}"{' rel="noopener"' if href.startswith("http") else ""}>'
@@ -185,36 +199,36 @@ def explore_cards(n_files: int, n_runs: int) -> str:
     return f'<ul class="explore-grid">{items}</ul>'
 
 
-def project_page(n_files: int, n_runs: int) -> str:
+def project_page(n_files: int, n_runs: int, data: dict) -> str:
     results = "".join(
         f'<li><span class="kpi-value">{v}</span><span class="kpi-label">{k}</span><p>{d}</p><span class="kpi-src">{s}</span></li>'
-        for v, k, d, s in RESULTS
+        for v, k, d, s in findings(data)
     )
     body = f"""
 <section class="wrap hero">
   <div class="hero-copy">
     <h1>Looping, <em>fast</em> and slow</h1>
-    <p class="lede">Loopwork is a looped mixture-of-experts transformer that decides how many passes to spend on each decision: one quick loop when the answer is obvious, up to four when it isn't. One checkpoint, many speeds, no chain-of-thought tokens.</p>
-    <ul class="meta"><li>White Circle Halo 1.3.0</li><li>Track <code>ft-inkling</code></li><li>Inkling-2-Mini, 26.4B looped MoE</li><li>Partner tracks: Modal, Baseten, White Circle</li></ul>
+    <p class="lede">Inkling-2-Mini normally runs its shared layers three times. We trained it on dialogue at four depths. On code questions, the adapter improved accuracy at one, two and four passes. The base model still had the highest score at three.</p>
+    <ul class="meta"><li>White Circle Halo 1.3.0</li><li>Track <code>ft-inkling</code></li><li>Inkling-2-Mini, 26.4B looped MoE</li><li>Modal and Baseten</li></ul>
     <div class="actions">
-      <a class="btn primary" href="/loopwork/arena/">{icon("play")}Open the arena</a>
-      <a class="btn" href="/loopwork/proposal.pdf">{icon("doc")}Read the proposal</a>
+      <a class="btn primary" href="/loopwork/paper.pdf">{icon("doc")}Read the paper</a>
+      <a class="btn" href="/loopwork/arena/#quake">{icon("play")}Open the arena</a>
       <a class="btn" href="{GITHUB}" rel="noopener">{icon("github")}View on GitHub</a>
     </div>
   </div>
   <figure class="hero-media">
-    <video src="/loopwork/arena/assets/media/video/loopwork-16x9.mp4" poster="/assets/og.jpg" controls muted playsinline preload="none" width="1280" height="720"></video>
-    <figcaption>Four decision models in a real Quake III Arena match. Loopwork averages 45 ms per decision; the chain-of-thought model takes 1.36 s.</figcaption>
+    <a href="/loopwork/arena/assets/depth.svg"><img src="/loopwork/arena/assets/depth.svg" width="750" height="260" style="width:100%;height:auto" alt="Held-out dialogue loss and code accuracy at one to four passes. Both code accuracy curves peak at three passes." /></a>
+    <figcaption>The shaded band marks the native three passes. Left, dialogue loss against a fixed-depth adapter. Right, code accuracy against base Inkling.</figcaption>
   </figure>
 </section>
 
 <section class="wrap block" aria-labelledby="results-title">
-  <div class="block-head"><h2 id="results-title">What we found</h2><p>Every number comes from runs in the repository, next to its negative control. The proposal has the full tables.</p></div>
+  <div class="block-head"><h2 id="results-title">What we found</h2><p>We tested 400 questions from eight open-source Python projects. The router chose one constant depth at each cost setting. A speedup from adaptive routing remains unproven.</p></div>
   <ul class="kpis">{results}</ul>
 </section>
 
 <section class="wrap block" aria-labelledby="explore-title">
-  <div class="block-head"><h2 id="explore-title">Explore</h2><p>Everything behind the write-up: the playable arena, the run data and the code.</p></div>
+  <div class="block-head"><h2 id="explore-title">Explore</h2><p>Inspect the measurements, read the code or try the arena.</p></div>
   {explore_cards(n_files, n_runs)}
 </section>
 
@@ -222,7 +236,7 @@ def project_page(n_files: int, n_runs: int) -> str:
 """
     return page(
         title="Loopwork · Not Organic Research",
-        description="A looped MoE that decides how long to think. Playable arena, run dashboard, source code and proposal.",
+        description="How an Inkling-2-Mini adapter changes accuracy at one to four passes. Paper, measurements and source code.",
         body=body,
         path="/loopwork/",
         active="loopwork",
@@ -242,7 +256,7 @@ def home_page(n_files: int, n_runs: int) -> str:
     <div class="project-copy">
       <span class="project-when">December 2026 · White Circle Halo</span>
       <h2>Loopwork: looping, <em>fast</em> and slow</h2>
-      <p>A looped mixture-of-experts that decides how many passes to spend on each decision. {n_runs} runs, {n_files} source files, a playable arena and the proposal.</p>
+      <p>How much does changing loop depth cost in accuracy? Read the Inkling-2-Mini study, inspect the paired results and explore {n_files} source files.</p>
       <span class="project-link">Open the project{icon("arrow", 14)}</span>
     </div>
   </a>
@@ -285,7 +299,7 @@ class SourceFile:
 
 def _skipped(rel: str) -> bool:
     parts = rel.split("/")
-    return any("/".join(parts[:i]) in SKIP_DIRS or parts[i - 1] in SKIP_DIRS for i in range(1, len(parts) + 1))
+    return parts[0] == "data" or any("/".join(parts[:i]) in SKIP_DIRS or parts[i - 1] in SKIP_DIRS for i in range(1, len(parts) + 1))
 
 
 def collect_sources(repo: Path) -> list[SourceFile]:
@@ -298,7 +312,7 @@ def collect_sources(repo: Path) -> list[SourceFile]:
             rel = f"{rel_root}/{fn}".lstrip("/")
             p = repo / rel
             ext = p.suffix.lower() if p.suffix else ("" if fn not in {".gitignore", ".python-version"} else fn)
-            if fn in SKIP_FILES or fn.endswith((".min.js", ".min.css")) or (ext not in TEXT_EXT and fn != "justfile"):
+            if p.is_symlink() or fn.startswith(".env") or fn in SKIP_FILES or fn.endswith((".min.js", ".min.css")) or (ext not in TEXT_EXT and fn != "justfile"):
                 continue
             size = p.stat().st_size
             if size > MAX_BYTES:
@@ -362,7 +376,7 @@ def breadcrumb(path: str, is_dir: bool) -> str:
     return '<nav class="crumbs" aria-label="Breadcrumb">' + '<span class="sep">/</span>'.join(crumbs) + "</nav>"
 
 
-_HREF = re.compile(r'(href|src)="([^"#:?][^"]*)"')
+_HREF = re.compile(r'(href|src)="(?![a-zA-Z][a-zA-Z0-9+.\-]*:|/)([^"#:?][^"]*)"')
 
 
 _LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s")
@@ -399,6 +413,10 @@ def render_markdown(text: str, base_dir: str, known: set[str]) -> str:
             href, anchor = href.split("#", 1)
             anchor = "#" + anchor
         target = os.path.normpath(os.path.join(base_dir, href)).replace("\\", "/").lstrip("./")
+        if target == "paper/figures/depth.svg":
+            return f'{attr}="/loopwork/arena/assets/depth.svg{anchor}"'
+        if target in {"paper/paper.pdf", "paper/results.json", "paper/order_eval.json", "paper/proposal.pdf"}:
+            return f'{attr}="/loopwork/{target.split("/")[-1]}{anchor}"'
         if target in known:
             return f'{attr}="{code_url(target)}{anchor}"'
         if any(k.startswith(target.rstrip("/") + "/") for k in known):
@@ -532,10 +550,15 @@ def copy_static(repo: Path, out: Path) -> int:
         proj / "arena",
         ignore=shutil.ignore_patterns("app.py", "README.md", "__pycache__", "*.pyc"),
     )
-    if (repo / "paper" / "proposal.pdf").exists():
-        shutil.copy2(repo / "paper" / "proposal.pdf", proj / "proposal.pdf")
+    for filename in ("paper.pdf", "results.json", "order_eval.json", "proposal.pdf"):
+        source = repo / "paper" / filename
+        if source.read_bytes() != (proj / "arena/assets" / filename).read_bytes():
+            raise ValueError(f"Space has a stale {filename}. Rebuild the paper first.")
+        shutil.copy2(source, proj / filename)
 
     snap = repo / "site" / "snapshot" / "dashboard"
+    if any("e9-local-" in path.name for path in (snap / "data/runs").iterdir()):
+        raise ValueError("Dashboard contains local evaluation runs. Use the public snapshot.")
     dash = proj / "dashboard"
     shutil.copytree(snap, dash)
     shutil.copytree(
@@ -572,7 +595,8 @@ def main() -> None:
     n_runs = copy_static(repo, out)
     n_files = build_code(repo, out, ref)
     (out / "index.html").write_text(home_page(n_files, n_runs), encoding="utf-8")
-    (out / "loopwork" / "index.html").write_text(project_page(n_files, n_runs), encoding="utf-8")
+    data = json.loads((repo / "paper/results.json").read_text())
+    (out / "loopwork" / "index.html").write_text(project_page(n_files, n_runs, data), encoding="utf-8")
     (out / "404.html").write_text(not_found_page(), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     urls = ["/", "/loopwork/", "/loopwork/arena/", "/loopwork/dashboard/", "/loopwork/code/"]

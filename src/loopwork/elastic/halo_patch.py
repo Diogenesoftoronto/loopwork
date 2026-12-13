@@ -33,7 +33,7 @@ def build_elastic_trainer_cls(elastic_config: ElasticLoopConfig | None = None) -
     bound = elastic_config
 
     class DistributedElasticLoopTrainer(base_cls):
-        """SFT + zero-extra-VRAM loop-depth self-distillation for looped backbones (Inkling-2-Mini)."""
+        """SFT + shared-weight loop-depth self-distillation for looped backbones (Inkling-2-Mini)."""
 
         LOSS_IS_OWN_MEAN = True
         LOSS_READS_LOGITS = True

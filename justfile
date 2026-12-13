@@ -25,12 +25,12 @@ reproduce on="local" *args="":
 check: lint types test
 
 lint:
-    uv run ruff check src tests notebooks paper/make_figures.py space/app.py
-    uv run ruff format --check src tests notebooks paper/make_figures.py space/app.py
+    uv run ruff check src tests notebooks paper/*.py scripts/eval_inkling.py scripts/export_eval.py scripts/check_overlap.py space/app.py
+    uv run ruff format --check src tests notebooks paper/*.py scripts/eval_inkling.py scripts/export_eval.py scripts/check_overlap.py space/app.py
 
 fmt:
-    uv run ruff check --fix src tests notebooks paper/make_figures.py space/app.py
-    uv run ruff format src tests notebooks paper/make_figures.py space/app.py
+    uv run ruff check --fix src tests notebooks paper/*.py scripts/eval_inkling.py scripts/export_eval.py scripts/check_overlap.py space/app.py
+    uv run ruff format src tests notebooks paper/*.py scripts/eval_inkling.py scripts/export_eval.py scripts/check_overlap.py space/app.py
 
 types:
     uv run ty check
@@ -62,8 +62,17 @@ app name="runs":
 dash port="8765":
     uv run loopwork dashboard serve --port {{port}} --runs runs
 
-# regenerate vector figures from runs/, compile Typst proposal PDF, and sync HF Space assets
+# Verify the public score vectors, redraw the figure and build the report and Space files
 paper:
+    uv run python paper/build.py
+
+# Recompute all paper tables on the original analysis machine, then rebuild the report
+paper-results:
+    uv run python paper/aggregate.py
+    just paper
+
+# regenerate vector figures from runs/, compile Typst proposal PDF, and sync HF Space assets
+proposal:
     uv run python paper/make_figures.py
     uv run python -c "import typst; typst.compile('paper/main.typ', output='paper/proposal.pdf')"
     uv run python space/app.py --sync-only

@@ -168,3 +168,21 @@ def fetch_hf(
 
     for key, n in fetch(set(names.split(",")) if names else None).items():
         rprint(f"[green]{key}[/]: {n}")
+
+
+@app.command("export-decision")
+def export_decision(
+    *,
+    out: Annotated[Path, typer.Option(help="Local output dir")] = Path("data/decisions/e9"),
+    n_train: int = 4000,
+    n_test: int = 900,
+    n_real: int = 400,
+    n_hf: int = 400,
+    seed: int = 0,
+) -> None:
+    """E9 sets (train/val/test_synth/test_real/test_hf/bench) as lettered choice items plus their examples.
+
+    Needs `fetch-real` and `fetch-hf` first. Upload with `modal volume put halo-runs <out> /data/decisions/e9`."""
+    from loopwork.clm.decision import build_sets
+
+    rprint(build_sets(out, n_train=n_train, n_test=n_test, n_real=n_real, n_hf=n_hf, seed=seed))

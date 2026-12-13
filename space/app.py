@@ -37,11 +37,15 @@ REPO_ROOT = SPACE_DIR.parent
 
 
 def sync_space_assets(repo_root: Path = REPO_ROOT, space_dir: Path = SPACE_DIR) -> list[Path]:
-    """Copy compiled `proposal.pdf` and vector SVG figures into `space/assets/`."""
+    """Copy the paper, evidence, historical proposal and figures into `space/assets/`."""
     assets = space_dir / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     copied: list[Path] = []
     sources = [
+        repo_root / "paper" / "paper.pdf",
+        repo_root / "paper" / "results.json",
+        repo_root / "paper" / "order_eval.json",
+        repo_root / "paper" / "figures" / "depth.svg",
         repo_root / "paper" / "proposal.pdf",
         repo_root / "paper" / "figures" / "fig1_elastic_frontier.svg",
         repo_root / "paper" / "figures" / "fig2_scaling_and_kl.svg",
@@ -411,7 +415,9 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=7860)
     ap.add_argument("--baseten-key-file", type=Path, default=None)
-    ap.add_argument("--sync-only", action="store_true", help="Copy proposal PDF + SVGs into space/assets and exit.")
+    ap.add_argument(
+        "--sync-only", action="store_true", help="Copy papers, evidence and figures into space/assets and exit."
+    )
     args = ap.parse_args()
     if args.sync_only:
         copied = sync_space_assets()

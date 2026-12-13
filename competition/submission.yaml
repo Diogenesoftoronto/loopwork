@@ -1,49 +1,54 @@
-# DRAFT of the Halo competition manifest (template: whitecircle/halo@competition, competition/submission.yaml,
-# schema 1). `loopwork repo-sync <halo-private>` copies it to <halo-private>/competition/submission.yaml and
-# keeps the base_commit that Halo's setup.sh wrote there. Keys and value types follow the template exactly:
-# an unknown key outside `extra`, a quoted number or a YAML error makes the whole file unreadable.
-#
-# Still open before final_review: true (see competition/SUBMISSION.md, "Open items"):
-#   - ft-inkling: the checkpoint is the CLM head on frozen Inkling-2-Mini (`loopwork modal clm-inkling`,
-#     src/loopwork/clm/inkling.py), scored against bare Inkling on E6/E7. It needs a Modal GPU (card on file).
-#   - result.* holds the E5 numbers from the rerun below until the Inkling eval exists.
-#   - writeup, finetune.post, trajectories.
-
+# Local release candidate. The Hub destinations and the final post still require publication.
 schema: 1
-
-# 1. What this is
 track: "ft-inkling"
-partner_tracks: [baseten, modal, white-circle]
-title: "Loopwork: elastic loop depth turns a looped MoE into a fast-or-slow decision engine"
+partner_tracks: [baseten, modal]
+title: "Loopwork makes Inkling-2-Mini less sensitive to loop depth"
 description: >-
-  Loopwork trains looped transformers whose loop count k can change at inference time (elastic depth), so one
-  model answers fast at k=1 or thinks longer at k=4. It adds elastic-depth LoRA SFT with zero-extra-VRAM
-  self-distillation for Inkling-2-Mini on Halo (experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml,
-  experiments/loopwork/src/loopwork/elastic/halo_patch.py), a projection sampler that spends extra loops only
-  where they change the answer (E3), and GRPO vs elastic self-distillation on small looped models (E5). A
-  /v1/systemone decision benchmark compares it with Baseten Model APIs and CLM-8B.
-base_commit: ""
+  An attention LoRA learns from dialogue at one to four passes. A runtime subclass of Halo's SFT trainer
+  combines response cross-entropy with reverse KL to frozen three-pass Inkling. The adapter improved code
+  accuracy at one, two and four passes on all eight repositories. The base model scored higher at three.
+base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 
-# 2. How we run it
 run:
-  command: "python experiments/loopwork/scripts/halo_rerun.py"
+  # The archive is built from scripts/export_eval.py. Check the digest before executing it on either checkout.
+  command: >-
+    python -c 'import hashlib,runpy,sys; from huggingface_hub import hf_hub_download;
+    p=hf_hub_download("diogenesoftoronto/loopwork-code-eval","eval.pyz",repo_type="dataset");
+    hashlib.sha256(open(p,"rb").read()).hexdigest()=="de0835101b7603b37eb337c2d95263fcd7180c543e2a705f2d626bf377f071da" or sys.exit("Scorer checksum mismatch");
+    runpy.run_path(p,run_name="__main__")'
   config: ""
   gpus: 1
-  hardware: "H100"
-  minutes: null
+  hardware: "H200"
+  minutes: 14.735333333333333
 
-# 3. What you measured
 result:
-  metric: ""
-  unit: ""
-  baseline: null
-  value: null
-  repeats: null
+  metric: "Public-code multiple-choice accuracy, equal mean across depths 1 to 4"
+  unit: "percent correct"
+  baseline: 50.520833333333336
+  value: 67.77083333333333
+  repeats: 3
   seed: 42
-  conditions: ""
-  points: []
+  conditions: >-
+    One training run (seed 42, depth sampler seed 0). One H200 job scored both models, 400 identical
+    questions from eight Python repositories, seeds 42, 43 and 44 permuting options per question.
+    2,048-token cap, 24,576-token batch budget, bfloat16, argmax over valid answer letters.
+    Equal weights for each question, depth and order. Base 2425/4800, adapter 3253/4800 (+17.25 pp).
+    Mean across orders at native depth 3 was 81.92% vs 80.33% (-1.58 pp from unrounded scores).
+    The 95% paired repository bootstrap interval for the overall change was +15.1 to +19.4 pp.
+  points:
+    - {label: "seed 42, depth 1", baseline: 29.25, value: 48.5}
+    - {label: "seed 42, depth 2", baseline: 46.0, value: 67.5}
+    - {label: "seed 42, depth 3 (native)", baseline: 81.75, value: 78.75}
+    - {label: "seed 42, depth 4", baseline: 40.25, value: 70.0}
+    - {label: "seed 43, depth 1", baseline: 33.25, value: 50.0}
+    - {label: "seed 43, depth 2", baseline: 46.0, value: 69.25}
+    - {label: "seed 43, depth 3 (native)", baseline: 80.25, value: 81.25}
+    - {label: "seed 43, depth 4", baseline: 44.0, value: 73.0}
+    - {label: "seed 44, depth 1", baseline: 29.25, value: 53.25}
+    - {label: "seed 44, depth 2", baseline: 46.25, value: 69.0}
+    - {label: "seed 44, depth 3 (native)", baseline: 83.75, value: 81.0}
+    - {label: "seed 44, depth 4", baseline: 46.25, value: 71.75}
 
-# 4. Optimization tracks (not entered)
 optimization:
   category: ""
   dataset: ""
@@ -51,41 +56,55 @@ optimization:
   dataset_reason: ""
   post: ""
 
-# 5. Post-training tracks
 finetune:
-  checkpoint: ""
+  checkpoint: "https://huggingface.co/diogenesoftoronto/loopwork-inkling-elastic"
   recipe: "experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml"
-  command: "cd experiments/loopwork && uv run loopwork modal clm-inkling"
-  dataset: ""
-  dataset_code: ""
-  generated_with: []
-  eval_command: ""
-  eval_data: ""
+  command: "python experiments/loopwork/scripts/elastic_sft.py experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml --max_steps=300"
+  dataset: "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/tree/8049631c405ae6576f93f445c6b8166f76f5505a"
+  dataset_code: "experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml"
+  generated_with: ["OpenAI: ChatGPT"]
+  eval_command: "python experiments/loopwork/scripts/eval_inkling.py"
+  eval_data: "https://huggingface.co/datasets/diogenesoftoronto/loopwork-code-eval"
   post: ""
 
-# 6. Best-use tracks
 partner:
   used: >-
-    Baseten: Model APIs (Joey-2B, Elephant-9B, Mammoth-27B, Bison-31B, Groundhog-26B, GPT-OSS-120B) as the
-    comparison models in the E6/E7 decision benchmarks, and Baseten Sandboxes to rerun those benchmarks from a
-    clean public checkout (`loopwork baseten sandbox-reproduce`). Modal: the GPU stages (`loopwork reproduce
-    --on modal`, 1x H100 in the Halo 1.3.0 image). White Circle: Halo 1.3.0 for training and the rerun image.
-  url: "https://research.notorganic.info/loopwork/"
+    Modal ran two single-H200 dialogue trainings, the H200 frozen sweep, eight H200 decision runs, a
+    four-H100 expert run, the H200 paired evaluation, and H100 model and head controls.
+    Baseten provided five decision endpoints and GPT-OSS-120B, each tested on 24 E6 and 16 E7 items.
+  url: "https://huggingface.co/spaces/diogenesoftoronto/loopwork"
   video: ""
 
-# 7. Which submission is judged, and the rest
 final_review: false
 trajectories: []
-builds_on: []
+builds_on:
+  - "https://github.com/whitecircle/halo"
+  - "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
+  - "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k"
+  - "https://arxiv.org/abs/2106.09685"
 writeup: "https://huggingface.co/spaces/diogenesoftoronto/loopwork"
-artifacts: []
-agents: []
+artifacts:
+  - "experiments/loopwork/paper/order_eval.json"
+  - "experiments/loopwork/paper/metrics"
+  - "experiments/loopwork/paper/results.json"
+  - "experiments/loopwork/paper/overlap.json"
+agents:
+  - {name: "Claude Code", model: "claude-opus-5-5"}
+  - {name: "Codex", model: "gpt-6.3-astra"}
+  - {name: "Antigravity", model: "unconfirmed"}
 notes: >-
-  run.command is the quick rerun of the GPU experiments (E0, E3, E5): no network, no tokens, only packages
-  in the Halo image. The provider benchmarks (E6/E7) need API credentials, so they are rerun separately with
-  `uv run loopwork reproduce --stages e6,e7` or in a Baseten Sandbox; see experiments/loopwork/README.md.
-  Halo itself is not edited and the public image is not rebuilt: the elastic trainer is a runtime subclass of
-  halo.trainers.sft.DistributedSFTTrainer, run through Halo's own scripts/training/sft.py by
-  experiments/loopwork/scripts/elastic_sft.py (see SUBMISSION.md, "Changes to Halo").
-limitations: ""
-extra: {model: "thinkingmachines/Inkling-2-Mini"}
+  Halo Hopper 1.3.0. The rank-16 adapter is the 300-step E2 checkpoint trained once on UltraChat train_sft.
+  The upstream data card credits ChatGPT. Loopwork used the published split directly and generated no training
+  conversations. The recipe selects the split. The equivalent Modal launcher was uv run loopwork modal e2 --max-steps 300.
+  The 884.12 s evaluation time includes model loading from cached weights. The public download path is unmeasured.
+  The source scorer defaults to both models. Use --model base or --model diogenesoftoronto/loopwork-inkling-elastic
+  and optionally --seed 42, 43 or 44. The custom decision study and arena are separate.
+limitations: >-
+  One training seed, eight repositories and three answer orders. Accuracy at three passes is slightly lower,
+  and its paired interval includes zero. The metric weights depths equally and was chosen after seeing the
+  original-order results. No demonstrated adaptive routing, serving speedup or guarantee against pretraining overlap.
+extra:
+  model: "thinkingmachines/Inkling-2-Mini"
+  model_revision: "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+  weights_sha256: "5899db222dcbf5d2fcc50e000f13c44e27a8e929da6648cc8892397c7273944f"
+  eval_sha256: "c415c667b7fb6ed8e019450b228593b603506ee928ec9926f9f79745edad6fed"

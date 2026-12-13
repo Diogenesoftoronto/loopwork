@@ -24,7 +24,10 @@ _SECRET_PATTERNS = (
 )
 
 SYNC_ITEMS: tuple[str, ...] = (
+    ".gitattributes",
     "pyproject.toml",
+    "LICENSE",
+    "uv.lock",
     "README.md",
     "justfile",
     "configs",
@@ -104,7 +107,21 @@ def _scan_file_safety(path: Path) -> list[str]:
     sz = path.stat().st_size
     if sz >= MAX_FILE_BYTES:
         issues.append(f"file exceeds 10 MB competition limit ({sz / 1e6:.1f} MB): {path}")
-    if path.suffix in {".py", ".typ", ".md", ".yaml", ".yml", ".toml", ".json", ".js", ".html", ".css"}:
+    if path.suffix in {
+        ".py",
+        ".typ",
+        ".md",
+        ".yaml",
+        ".yml",
+        ".toml",
+        ".json",
+        ".jsonl",
+        ".js",
+        ".html",
+        ".css",
+        ".lock",
+        ".txt",
+    }:
         txt = path.read_text(errors="ignore")
         issues.extend(
             f"potential secret token matched {pat.pattern} in {path}" for pat in _SECRET_PATTERNS if pat.search(txt)
@@ -119,7 +136,7 @@ def sync_into_halo_checkout(
     subdir: str = "experiments/loopwork",
     require_valid_checkout: bool = True,
 ) -> tuple[int, int]:
-    """Copy Loopwork code, configs, Typst proposal paper, and HF Space into `<halo_dir>/<subdir>`.
+    """Copy Loopwork code, configs, Typst report and proposal, and HF Space into `<halo_dir>/<subdir>`.
 
     Returns `(file_count, total_bytes)`. Raises `RuntimeError` if any safety or size gate fails.
     """
@@ -137,11 +154,13 @@ def sync_into_halo_checkout(
     ignore = shutil.ignore_patterns(*IGNORE_GLOBS)
     for rel in SYNC_ITEMS:
         src = src_root / rel
+        if src.is_symlink():
+            raise RuntimeError(f"symlink forbidden by competition rules: {src}")
         if not src.exists():
             continue
         dst = dest_root / rel
         if src.is_dir():
-            shutil.copytree(src, dst, symlinks=False, ignore=ignore)
+            shutil.copytree(src, dst, symlinks=True, ignore=ignore)
         else:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
@@ -150,6 +169,9 @@ def sync_into_halo_checkout(
     total_bytes = 0
     n_files = 0
     for f in sorted(dest_root.rglob("*")):
+        if f.is_symlink():
+            issues.extend(_scan_file_safety(f))
+            continue
         if f.is_dir():
             if f.name == ".git":
                 issues.append(f"nested .git directory forbidden: {f}")
@@ -164,7 +186,9 @@ def sync_into_halo_checkout(
         shutil.rmtree(dest_root, ignore_errors=True)
         raise RuntimeError("Aborted sync due to competition safety checks:\n  - " + "\n  - ".join(issues))
 
-    _install_manifest(src_root, halo_dir)
+    # From the packaged copy the manifest sits at the fork root.
+    manifest_root = src_root.parents[1] if src_root.parts[-2:] == ("experiments", "loopwork") else src_root
+    _install_manifest(manifest_root, halo_dir)
     return n_files, total_bytes
 
 
@@ -176,6 +200,9 @@ def _install_manifest(src_root: Path, halo_dir: Path) -> None:
         src = src_root / rel
         if not src.exists():
             continue
+        issues = _scan_file_safety(src)
+        if issues:
+            raise RuntimeError("Unsafe manifest: " + ", ".join(issues))
         text = src.read_text()
         if rel.endswith(".yaml") and existing:
             text = re.sub(r'^base_commit:\s*".*"\s*$', f'base_commit: "{existing.group(1)}"', text, flags=re.MULTILINE)

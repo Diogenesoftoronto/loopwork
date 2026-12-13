@@ -15,5 +15,5 @@
     [random-reward GRPO (control)], [1], [65.4], [69.2], [69.2], [67.2],
     table.hline(),
   ),
-  caption: [E5 post-training arms on the toy looped model: mean accuracy (%) at test-time k (mean ± s.d.).],
+  caption: [Post-training accuracy (%) on the small model at each test depth in E5 (mean ± s.d.).],
 ) <tab:e5-rl>

@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 pinned: true
 license: apache-2.0
-short_description: A looped model that decides how long to think
+short_description: Inkling-2-Mini at one to four passes, with code and results
 tags:
   - white-circle-halo
   - looped-transformers
@@ -17,22 +17,41 @@ tags:
   - doom
 ---
 
-# Loopwork: looping, fast and slow
+# Loopwork · Looping, Fast and Slow
 
-Research by [Not Organic](https://notorganic.info) for the White Circle Halo competition (track `ft-inkling`, post-training `thinkingmachines/Inkling-2-Mini`).
+White Circle Halo Competition · `ft-inkling` · Team lead: @Diogenesoftoronto
 
-Loopwork is a looped mixture-of-experts transformer that decides how many passes to spend on each decision: one quick loop when the answer is obvious, up to four when it isn't. This Space lets you watch it play.
+[Paper](assets/paper.pdf) · [Results](assets/results.json) · [Per-item outcomes](assets/order_eval.json) · [Code](https://github.com/Diogenesoftoronto/loopwork)
 
-The full project, with the run dashboard and a source browser, lives at [research.notorganic.info/loopwork](https://research.notorganic.info/loopwork/). Code: [GitHub](https://github.com/Diogenesoftoronto/loopwork).
+Inkling-2-Mini normally makes three passes through a shared block. We trained an attention adapter
+with Halo on UltraChat, sampling one to four passes and distilling from the frozen three-pass model.
+On 400 code questions from eight Python repositories, average accuracy across depths rose from
+**50.52% to 67.77%**. Base Inkling kept the highest native-depth score, **81.92% versus 80.33%**.
+The three seeds reshuffled choices on the same questions. The adapter was trained once.
 
-## What's here
+The paper gives the method, bootstrap intervals, limits, third-party revisions and reproduction commands.
+The static Space presents the results and earlier arena demonstrations. The games use their own decision
+engine and recorded responses. Their timing does not measure the Halo adapter.
 
-1. **Quake III Arena on The Longest Yard.** A recorded match between four decision models (Loopwork Auto-k, Baseten Mammoth-27B, Joey-2B and GPT-OSS-120B with chain-of-thought). Switch the camera between fighters and record clips in the browser.
-2. **DOOM (1993).** `linuxdoom-1.10` compiled to WebAssembly with the shareware Episode 1, driven by a 12 Hz autopilot that reads game memory.
-3. **Novel games.** Zero-shot play on *UNDERRUN* and four jam games that no strategy guide covers.
-4. **Tetris versus**, **Pac-Man** and **bullet chess**, where every extra loop costs real clock time.
-5. **Guardrail and WikiHop**, plus the benchmark results and the research proposal (PDF).
-6. **Media kit.** Platform-sized cuts of the match, social cards and ready-to-post copy.
+## Platforms used
+
+White Circle Halo 1.3.0 supplied the SFT trainer. Modal ran two single-H200 dialogue trainings, the
+frozen sweep, eight H200 decision runs, a four-H100 expert comparison and the paired H200 test.
+Small models and frozen-head controls used one H100 at a time. Baseten supplied six endpoints for
+external comparisons on two sets of 24 and 16 scenarios. We also tested SubQ Snap.
+
+## Reproduction
+
+From the Halo fork root on one H200 in the Hopper 1.3.0 image, the scorer runs both models
+and prints one JSON object with every item outcome.
+
+```bash
+python experiments/loopwork/scripts/eval_inkling.py
+```
+
+Use `--items` and `--adapter` to supply local files. The default paths use the public release
+destinations. The paper identifies the [base model](https://huggingface.co/thinkingmachines/Inkling-2-Mini),
+[training split](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k) and source projects.
 
 ## Run it locally with live models
 

@@ -1,0 +1,10 @@
+{
+  "conversations": 207865,
+  "turns": 1315588,
+  "items": 400,
+  "longest_match_words": {
+    "248": 13
+  },
+  "items_with_shared_13gram": 1,
+  "full_prompt_matches": 0
+}

@@ -1,140 +1,153 @@
-# Loopwork — *Looping, Fast and Slow*
+# Loopwork · Looping, Fast and Slow
 
-**Turning a Looped MoE into an Elastic-Speed Decision Engine on White Circle's Halo 1.3.0**
+**How does changing the number of passes through Inkling-2-Mini affect its accuracy?**
+We trained an attention adapter on dialogue with a different depth on each micro-batch.
+On 400 questions from eight Python projects, the adapter gained 17.25 percentage points when
+all four depths were weighted equally. **Both models did best at three passes.** If accuracy
+at that depth is the objective, base Inkling had the higher observed score.
 
-Competition repository for the **White Circle Halo Competition**:
-- **Primary Post-Training Track:** `ft-inkling` (`thinkingmachines/Inkling-2-Mini`, 26.4B looped MoE)
-- **Partner Tracks:** **Modal**, **Baseten**, and **White Circle**
+[Paper](paper/paper.pdf) · [Analysis data](paper/results.json) · [Per-item scores](paper/order_eval.json) · [Training logs](paper/metrics/) · [Research site](https://research.notorganic.info/loopwork/) · [Space](https://huggingface.co/spaces/diogenesoftoronto/loopwork)
 
----
+White Circle Halo Competition · `ft-inkling` · [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini)
+Team lead: @Diogenesoftoronto · Keith Noel, Not Organic
 
-## Key Documents & Interactive Demos
+## The paired H200 evaluation
 
-- **Research site:** [research.notorganic.info/loopwork](https://research.notorganic.info/loopwork/): the arena, a static run dashboard, a source browser and the proposal. Built from [`site/`](site/build.py) with `just site`; deployed on Railway from `master`.
-- **Hugging Face Space:** [diogenesoftoronto/loopwork](https://huggingface.co/spaces/diogenesoftoronto/loopwork)
+| Passes | Base | Halo adapter | Change in percentage points | 95% repository bootstrap interval |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 30.58% | 50.58% | +20.00 | +15.0 to +25.6 |
+| 2 | 46.08% | 68.58% | +22.50 | +18.3 to +27.0 |
+| 3 (native) | 81.92% | 80.33% | −1.58 | −3.2 to +0.1 |
+| 4 | 43.50% | 71.58% | +28.08 | +25.9 to +30.3 |
+| **Equal mean** | **50.52%** | **67.77%** | **+17.25** | **+15.1 to +19.4** |
 
-- **Plain-English Research Proposal (Typst + PDF):**
-  - Source: [`paper/main.typ`](paper/main.typ) & [`paper/template.typ`](paper/template.typ)
-  - Compiled PDF: [`paper/proposal.pdf`](paper/proposal.pdf) (regenerate anytime with `just paper`)
-- **Interactive HuggingFace Space — Loopwork Nostalgia Arcade & Multi-Model Arena (`space/`):**
-  - Launch locally with live PyTorch `ContrastiveDecisionHead` + `/v1/systemone` adapters (`SubQ Snap`, `TypeSafe Jev`, `Baseten Decision Models`): `just space` (or `uv run loopwork space --port 7860`)
-  - Deployable directly as a zero-cold-start HuggingFace Space (`space/README.md`, `space/index.html`, `space/arena.js`, `space/vendor/doom.wasm`, `space/app.py`):
-    1. **Quake III Arena on The Longest Yard (ioquake3 WebGL) + Video Demo Studio** — Four decision models (`Loopwork Auto-k`, `Baseten Mammoth-27B`, `Joey-2B`, `GPT-OSS-120B CoT`) play a real Quake III match; switch the camera between fighters and record clips in the browser.
-    2. **Real 1993 DOOM (`linuxdoom-1.10` WASM + Shareware `doom1.wad`)** — Play E1M1 Hangar in your browser or engage the TypeSafe *Jev*-style 12 Hz Looped Contrastive Autopilot reading live WASM RAM (`players[0]`) + sector threat heat with zero generated tokens.
-    3. **itch.io Novelty OOD (`UNDERRUN` 3D WebGL + 4 MIT Jam Games)** — Live playable *UNDERRUN* (`phoboslab`, MIT) + zero-shot evaluation on *MAGNET BLOCKS*, *POCKET DIMENSIONS RL* (7DRL), and *CARD Q* testing contamination-free rule composition where zero strategy guides exist in pretraining.
-    4. **1989 TETRIS Versus Battle** — 2-player 7-bag SRS Link-Cable Garbage Duel where continuous gravity runs while `k=1` vs. `k=4` vs. `Elastic Auto-k` (or Human player!) think.
-    5. **1980 Arcade PAC-MAN** — Authentic Blinky / Pinky / Inky / Clyde target-tile personalities testing 1-loop reflexes vs. 4-loop pincer lookahead at intersections.
-    6. **Hyperbullet Chess (`chess.js` FIDE Engine + 5.0s Clocks)** — Every recurrent loop pass burns real milliseconds off a 5-second bullet chess clock.
-    7. **White Circle Search Guardrail, Six Degrees of Wikipedia (`WikiHop`) & Live `/v1/systemone` Benchmark.**
-    8. **Media kit** — Platform-sized cuts of the match (16:9, 9:16, 4:5), social cards, and ready-to-post copy for X, LinkedIn, Bluesky, Threads, Mastodon, Reddit, Hacker News, YouTube, TikTok/Reels/Shorts, Instagram, Hugging Face and Discord/Slack.
-- **Media (`media/`):** upload-ready videos and stills, plus per-platform copy in [`media/posts/`](media/posts/README.md). Rebuild with `just media` (renders from the recorded Quake III demo with ioquake3, then composites captions, scoreboard and end cards in the Not Organic style).
-- **Live Experiment & Dead-Fish Dashboard (`src/loopwork/dashboard/`):**
-  - `just dash` (`http://127.0.0.1:8765`) — tails `runs/*/metrics.jsonl` and flags any treatment overlapping its negative control's 95% bootstrap CI.
+We tested both models on the same questions and option permutations in one job. Each model made 4,800
+decisions on 400 distinct questions. The base got 2,425 right and the adapter got 3,253 right.
+Seeds 42, 43 and 44 change answer order. We trained the adapter once. Changes use unrounded values.
+Intervals resample entire repositories 10,000 times, keeping all measurements of a question together.
+The depth average was chosen after the original-order experiments and before this rerun. It represents a
+workload that uses each depth equally. The one-pass, two-pass and four-pass gains appeared in all eight
+repositories. The three-pass interval includes zero.
 
----
+![UltraChat loss and code accuracy as depth changes](paper/figures/depth.svg)
 
-## Quickstart Commands
+A fixed-depth adapter had lower held-out UltraChat loss at three passes. Elastic training reduced the
+range across depths from 0.640 to 0.088 nats per token. Training took 67.8 minutes versus 52.4 for the
+fixed adapter. These runs change both the depth schedule and the loss. The code table compares against
+the original base model. We did not test the fixed-depth dialogue adapter on code.
 
-```bash
-just check          # ruff lint + format check, ty typecheck, pytest suite
-just paper          # regenerate SVG plots from runs/, compile paper/proposal.pdf, sync space/assets
-just space          # serve Loopwork Arena HF Space locally on http://127.0.0.1:7860
-just dash           # serve live training & dead-fish run dashboard on http://127.0.0.1:8765
-just media          # render social cuts + stills into media/, then sync previews into the Space
-uv run loopwork arena providers
-uv run loopwork arena benchmark
-uv run loopwork arena ood-benchmark
-uv run loopwork arena record-video
-uv run loopwork runs
-```
+### Separate experiments
 
----
+- **Decision training (E9).** Starting over from base Inkling, we trained on 3,799 decision questions
+  using a custom PyTorch loop. With the learned head the model reached 89.25% at two passes and 91.00%
+  at three on the same public-code set in its original answer order. The native-depth gain over base
+  was 23 additional correct answers, with 38 corrections and 15 new errors. No shuffled-order rerun
+  was performed for this model. It is a separate checkpoint from the Halo submission.
+- **Routing (E4).** For each cost setting the router chose one constant depth on all 56 scenarios.
+  Fewer layer calls do not establish lower end-to-end latency. The interactive arena uses its own engine.
+- **Retention.** On WikiText at three passes the Halo adapter increased loss by 0.038 nats/token
+  relative to base. The decision adapter increased it by 0.022. These measurements cover one text corpus.
 
-## Reproduce From a Clean Checkout
+## Reproduce the primary comparison
 
-Nothing here assumes the original authors' machine. `just sync` picks the torch build for the
-machine it runs on (NVIDIA CUDA, AMD ROCm, or CPU; force one with `just sync cuda`), and run
-metadata records the hardware that actually ran (`LOOPWORK_HOST` or the detected GPU name).
-
-```bash
-git clone https://github.com/Diogenesoftoronto/loopwork && cd loopwork
-just sync                                   # or: uv sync --group torch-cuda
-uv run loopwork reproduce                   # every stage: e0 e3 e5 e6 e7 figures
-uv run loopwork reproduce --on modal        # e0/e3/e5 on one Modal H100 in White Circle's Halo 1.3.0 image
-uv run loopwork reproduce --quick           # minutes-long smoke of every code path
-uv run --group baseten loopwork baseten sandbox-reproduce --ref master   # e6/e7 from a fresh Baseten Sandbox
-```
-
-**The judges' rerun** (`run.command` in [`competition/submission.yaml`](competition/submission.yaml)) follows
-the Halo rules: from the root of the Halo fork, on the public Halo 1.3.0 image, one NVIDIA GPU, no
-tokens, no network, nothing installed. It imports Loopwork from `src/` and uses only torch, numpy,
-typer and rich, which the image already ships:
+Use one H200 and the stock `public.ecr.aws/whitecircle/halo:hopper-1.3.0` image.
+The paths below start in Loopwork, or `experiments/loopwork` within the Halo fork.
+The evaluator reads the base model at `fcd43a4241eb71e9f56f5f4d4bb125438cc613d9`, scores the
+permitted answer letters directly in bfloat16, and prints a final JSON record.
 
 ```bash
-python experiments/loopwork/scripts/halo_rerun.py          # quick E0/E3/E5, prints the E5 summary as JSON
-python experiments/loopwork/scripts/halo_rerun.py --full   # paper scale (~1.25 GPU-hours)
+# Local files. The adapter directory must contain adapter_config.json and adapter_model.safetensors.
+python scripts/eval_inkling.py --adapter /path/to/adapter --items /path/to/items_test_real.jsonl --out /tmp/paired.json
+
+# After public release, the defaults fetch the same files from Hugging Face.
+python scripts/eval_inkling.py
+python scripts/eval_inkling.py --model base --seed 42
+python scripts/eval_inkling.py --model diogenesoftoronto/loopwork-inkling-elastic --seed 42
 ```
 
-**On the public Halo image, unmodified.** Nothing is pip-installed and the image is not rebuilt; Modal
-jobs use `public.ecr.aws/whitecircle/halo:hopper-1.3.0` as shipped, with Loopwork on `PYTHONPATH`. No Halo
-file is edited either: elastic loop-depth training is a runtime subclass of Halo's `DistributedSFTTrainer`
-(`src/loopwork/elastic/halo_patch.py`), run through Halo's own `scripts/training/sft.py` by a launcher that
-swaps the trainer in:
+The default evaluation dataset is `diogenesoftoronto/loopwork-code-eval`. The scorer validates the
+question file and published adapter digests. The measured 884.12 seconds included loading cached weights.
+Downloads take additional time. For pristine Halo checkouts, the manifest downloads a Python zip app built
+from the same scorer and verifies its SHA-256 before running it.
+
+### Training and input provenance
+
+The [Halo trainer extension](src/loopwork/elastic/halo_patch.py) draws a uniform depth from one through
+four. The loss puts equal weight on supervised cross-entropy and reverse KL from the student to the
+frozen three-pass teacher. Temporarily disabling LoRA avoids storing a second model. Teacher inference
+still requires compute and memory. The [launcher](scripts/elastic_sft.py) handles the elastic settings
+and invokes Halo's own SFT script. Use a fresh output directory for each training run.
 
 ```bash
-# from the Halo fork root, inside the Halo image
-python experiments/loopwork/scripts/elastic_sft.py experiments/loopwork/configs/inkling2-mini-elastic-lora.yaml
-torchrun --nproc_per_node 4 experiments/loopwork/scripts/elastic_sft.py \
-  experiments/loopwork/configs/inkling2-mini-ep4-expert-lora.yaml --expert_parallel_size=4
-uv run loopwork modal ep4 --trainer elastic-sft             # the same EP4 run on 4x H100 on Modal
+python scripts/elastic_sft.py configs/inkling2-mini-elastic-lora.yaml --max_steps=300
+python scripts/elastic_sft.py configs/inkling2-mini-control-fixedk3.yaml --max_steps=300
+torchrun --nproc_per_node 4 scripts/elastic_sft.py configs/inkling2-mini-ep4-expert-lora.yaml --expert_parallel_size=4 --max_steps=75
 ```
 
-Plain `halo launch sft` refuses these configs because of their `elastic_*` keys; the launcher reads
-those keys and passes the rest to Halo unchanged. Details: [`competition/SUBMISSION.md`](competition/SUBMISSION.md).
+Both single-GPU runs use the [UltraChat 200k training split](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/tree/8049631c405ae6576f93f445c6b8166f76f5505a)
+(`train_sft`, `messages`, 0.1% reserved, no packing, seed 42). The [dataset card](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k)
+credits ChatGPT for the original conversations. We used 300 updates of 16 sequences, logging 4,055,682
+unmasked response tokens. The four-GPU comparison used 75 updates of 64 sequences.
 
-| Stage | What it re-runs | Where it runs |
-|---|---|---|
-| `e0` | Looped-transformer loop-scaling + scaling-law suites (seeds 42–44) and dead-fish controls | local GPU/CPU, or Modal H100 (Halo image) |
-| `e3` | Projection-sampler benchmark: exact-posterior TV with bootstrap CIs + loop-speculative wall clock | same |
-| `e5` | GRPO vs. elastic self-distillation vs. both (seeds 42–44) | same |
-| `e6` | 24-scenario `/v1/systemone` decision benchmark (gold option position balanced across slots) | any CPU machine |
-| `e7` | 16-scenario zero-shot OOD games suite + shuffled-rule control | any CPU machine |
-| `figures` | SVG figures, `paper/proposal.pdf`, Space assets — rebuilt only from `runs/` | any CPU machine |
+The [public-code generator](src/loopwork/data/realcode.py) pins the exact commits of requests, click,
+Flask, HTTPX, attrs, Rich, more-itertools and jsonschema. It uses commit metadata, source text and
+syntax trees. We checked the context and instruction of every item against all 207,865 conversations
+in the source split. The [screen](paper/overlap.json) found one shared 13-word sequence of consecutive
+primes and no complete prompt match. It cannot exclude paraphrases or exposure in pretraining.
 
-Providers in e6/e7 run live only when their credentials are set, and are otherwise skipped (never
-simulated): `BASETEN_API_KEY` (Baseten Model APIs), `CLM_BASE_URL` (+ `CLM_API_KEY`) for CLM-8B served by stock vLLM +
-`clm-serve` (`uv run modal deploy src/loopwork/clm8b_serve.py`), `TYPESAFE_API_KEY`, `SUBQ_API_KEY`.
-Modal needs a payment method on file before it runs any GPU, even when credits pay for it.
+## Build and verify locally
 
-### Platforms used
+Use Linux, Python 3.12, uv and just. The PDF uses Liberation Sans and DejaVu Sans Mono.
+The public build reads the checked-in snapshot and tables. Only full reaggregation requires the
+original runs, which include a supplementary evaluation on five projects shared as aggregate scores only.
 
-| Platform | What we used it for |
-|---|---|
-| White Circle Halo 1.3.0 | The unmodified container image GPU stages run in on Modal (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), and its SFT script for elastic training |
-| Local AMD RX 6950 XT (ROCm) | The original E0/E3/E5 pilot runs in `runs/` (about 1.25 GPU-hours) |
-| Modal | GPU stages of `loopwork reproduce --on modal` (1× H100) and the CLM-8B vLLM server — wired up, not yet run: the workspace needs a card on file for GPUs |
-| Baseten Model APIs | Hosted decision models in E6/E7 (`joey-2b`, `elephant-9b`, `mammoth-27b`, `bison-31b`, `groundhog-26b`, `gpt-oss-120b`) |
-| Baseten Sandboxes | Clean-checkout reproduction of E6/E7 on a machine we don't control |
-| Hugging Face | The public Space (writeup + demos) |
-| Railway | research.notorganic.info (code browser, dashboard snapshot) |
+```bash
+just sync                         # auto-select torch, or use just sync cpu
+just check                        # lint, types, tests and consistency checks
+just paper                        # verify item scores, redraw the figure, compile and sync the PDF
+uv run loopwork data fetch-real   # fetch the eight pinned open-source Git projects
+uv run python scripts/export_eval.py
+uv run --with pyahocorasick python scripts/check_overlap.py
+```
 
-Third-party models: Qwen/Qwen3-8B (Apache-2.0) + Contrastive-LM/CLM-v0.1-8B head (Apache-2.0, `contrastive-lm==0.1.0`),
-Baseten decision models (via Model APIs).
+[Analysis code](paper/evidence.py) checks all 160 E9 rows against the original predictions during
+`just paper-results`. [Report source](paper/paper.typ) and [table generator](paper/aggregate.py) are
+included. The [original proposal](paper/proposal.pdf) and `just proposal` retain the earlier pilot work.
 
-## Competition GitHub Workflow (Private Now → Public Before Cutoff)
+## Platforms used
 
-Per Halo's Participant Guide and `AGENTS.md`:
-1. **Create `halo-private` via Halo's official `setup.sh`** (installs the `halo-competition` GitHub App so 30-minute branch snapshots establish timestamped idea priority while keeping all code private from competitors until judging concludes):
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/whitecircle/halo/competition/competition/setup.sh -o setup.sh
-   bash setup.sh   # forks whitecircle/halo (public) + creates halo-private, then opens the GitHub App install page
-   ```
-2. **Verify `AGENTS.md` hygiene & sync Loopwork + Typst proposal + HF Space into `halo-private`.** This also copies the manifest drafts in [`competition/`](competition/) to the Halo root, keeping the `base_commit` that `setup.sh` wrote:
-   ```bash
-   uv run loopwork repo-sync /path/to/halo-private
-   cd /path/to/halo-private
-   git add experiments/loopwork competition/submission.yaml competition/SUBMISSION.md
-   git commit -m "Add Loopwork elastic looped transformer suite, Typst proposal, and HF Space"
-   git push -u origin work
-   ```
-3. **Final public submission (before Sat Dec 13, 2026, 11:59 PM PT):** set `final_review: true` in `competition/submission.yaml`, push the exact branch to your public `halo` fork, and switch the HuggingFace model, datasets, and Space to public.
+- **White Circle Halo 1.3.0** supplied the distributed SFT trainer, evaluation environment and expert parallelism.
+- **Modal** ran two single-H200 dialogue trainings, an H200 sweep, the paired evaluation and eight H200
+  decision runs. Four H100s handled the expert comparison. The small-model experiments and frozen-head
+  study each used one H100 per job. Modal Volumes held cached weights and run outputs.
+- **Baseten** provided five decision endpoints and GPT-OSS-120B. We tested each on 24 tactical and 16
+  transfer scenarios, alongside SubQ Snap. The report lists endpoint IDs. We could not pin provider weights.
+
+### Supporting experiments and demos
+
+The following commands describe the research runs. Cloud jobs incur charges. The H200 runs need cached
+weights and the appropriate data on the Modal volume. The E9 comparison also needs the E2 checkpoint.
+
+```bash
+uv run loopwork modal e1 --passes 1,2,3,4,6,8 --n 200
+uv run loopwork modal e2 --max-steps 300
+uv run loopwork modal e2 --config configs/inkling2-mini-control-fixedk3.yaml --max-steps 300
+uv run loopwork modal e2 --eval-from /mnt/halo/checkpoints/e2-mini-elastic-lora/checkpoint-300
+uv run loopwork modal e2 --config configs/inkling2-mini-control-fixedk3.yaml --eval-from /mnt/halo/checkpoints/e2-mini-ctrl-fixedk3/checkpoint-300
+uv run loopwork modal ep4 --trainer elastic-sft --max-steps 75
+uv run loopwork modal clm-inkling
+uv run loopwork data fetch-hf
+uv run loopwork data export-decision
+uv run modal volume put halo-runs data/decisions/e9 /data/decisions/e9
+uv run loopwork modal decision --epochs 3 --lr-lora 0.0003 --lr-unfreeze 0.00003
+```
+
+E9 selected the best validation loss from LoRA rates 0.0001, 0.0003 and 0.001, and shared-core
+rates 0.00001, 0.00003 and 0.0001. The final command runs the selected rates. Initialization can
+precede seeding and fresh runs can differ. Dataset revisions for the supporting studies are in the paper.
+
+- `python scripts/halo_rerun.py --full` runs the small-model E0, E3 and E5 suites in the Halo image.
+- `uv run loopwork reproduce --stages e6,e7` runs the earlier provider benchmarks with configured keys.
+- `just space` serves the arena locally. [Space documentation](space/README.md) describes its demo behavior.
+- In the standalone project, `just site` builds the research site, `just dash` opens the run dashboard
+  and `just media` refreshes the arena media. The site dashboard is an earlier snapshot.

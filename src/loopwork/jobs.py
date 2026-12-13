@@ -168,3 +168,31 @@ def halo_ep4_train(
     with committing():
         res = subprocess.run(cmd, check=True, cwd=cwd, env=env)
     return res.returncode
+
+
+@gpu_app.function(image=halo_image, gpu="H200", volumes={MOUNT: volume}, cpu=8, memory=131072, timeout=10 * 3600)
+def decision_study(cfg_json: str) -> str:
+    """E9: one arm (base | e2lora | lora | unfreeze) of the decision-mix depth study on one H200."""
+    import os
+    from pathlib import Path
+
+    os.environ["LOOPWORK_OUT"] = RUNS
+    os.environ.setdefault("LOOPWORK_HOST", "modal-H200")
+    from loopwork.clm.decision import StudyConfig, run_study
+
+    with committing():
+        return run_study(Path(RUNS), StudyConfig.from_json(cfg_json))
+
+
+@gpu_app.function(image=halo_image, gpu="H200", volumes={MOUNT: volume}, cpu=8, memory=131072, timeout=2 * 3600)
+def decision_checkpoint_eval(cfg_json: str) -> str:
+    """E9: score a saved backbone + head on another item set (no training) on one H200."""
+    import os
+    from pathlib import Path
+
+    os.environ["LOOPWORK_OUT"] = RUNS
+    os.environ.setdefault("LOOPWORK_HOST", "modal-H200")
+    from loopwork.clm.decision import CheckpointEval, run_checkpoint_eval
+
+    with committing():
+        return run_checkpoint_eval(Path(RUNS), CheckpointEval.from_json(cfg_json))

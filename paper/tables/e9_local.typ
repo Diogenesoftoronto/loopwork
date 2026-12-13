@@ -1,0 +1,21 @@
+#figure(
+  kind: table,
+  table(
+    columns: 5,
+    align: (left, right, right, right, right),
+    stroke: none,
+    table.hline(),
+    [*Scorer*], [*k=1*], [*k=2*], [*k=3 (native)*], [*k=4*],
+    table.hline(stroke: 0.5pt),
+    [bare Inkling letters], [30.7 / 0.752], [36.6 / 0.729], [70.2 / 0.376], [39.8 / 0.694],
+    [frozen + elastic head], [34.5 / 0.715], [47.2 / 0.625], [70.8 / 0.391], [41.0 / 0.675],
+    [E2 chat LoRA, letters], [42.2 / 0.663], [55.6 / 0.529], [73.9 / 0.345], [55.6 / 0.531],
+    [E2 chat LoRA + head], [50.9 / 0.620], [62.4 / 0.471], [74.8 / 0.335], [65.5 / 0.451],
+    [decision LoRA, letters], [68.9 / 0.403], [86.0 / 0.180], [90.1 / 0.125], [90.4 / 0.130],
+    [decision LoRA + head], [69.6 / 0.401], [86.3 / 0.179], [90.4 / 0.124], [90.7 / 0.129],
+    [unfrozen core, letters], [70.8 / 0.389], [84.8 / 0.178], [92.2 / 0.102], [91.6 / 0.115],
+    [unfrozen core + head], [71.4 / 0.385], [85.1 / 0.176], [91.3 / 0.101], [91.6 / 0.113],
+    table.hline(),
+  ),
+  caption: [Accuracy (%) / Brier score on 322 questions from 5 of the author's Python projects. These questions were reserved for evaluation.],
+) <tab:e9-local>

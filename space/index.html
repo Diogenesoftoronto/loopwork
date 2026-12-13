@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Looping, Fast and Slow · Not Organic Research</title>
-  <meta name="description" content="A looped transformer that decides how long to think. Live decision arena, real game benchmarks and the research proposal, from Not Organic." />
+  <meta name="description" content="Loopwork studies how elastic training changes the accuracy of Inkling-2-Mini across four loop depths. Paper, results and demos from Not Organic." />
   <meta name="theme-color" content="#14251c" />
   <meta property="og:title" content="Looping, Fast and Slow · Not Organic Research" />
-  <meta property="og:description" content="A looped transformer that decides how long to think: fast when the situation is easy, slow when it is hard." />
-  <meta property="og:image" content="assets/media/images/og-1200x630.png" />
+  <meta property="og:description" content="How much does changing loop depth cost in accuracy? A paired test on 400 code decisions." />
+  <meta property="og:image" content="assets/media/images/og-1200x630.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -45,7 +45,7 @@
         <span class="unit">Research</span>
       </a>
       <nav aria-label="Project">
-        <a href="assets/proposal.pdf" target="_blank" rel="noopener"><svg width="16" height="16" aria-hidden="true"><use href="#i-doc"/></svg>Proposal</a>
+        <a href="assets/paper.pdf" target="_blank" rel="noopener"><svg width="16" height="16" aria-hidden="true"><use href="#i-doc"/></svg>Paper</a>
         <a class="nav-extra" href="#panel-media" data-tab-link="media"><svg width="16" height="16" aria-hidden="true"><use href="#i-share"/></svg>Media kit</a>
       </nav>
     </div>
@@ -54,12 +54,12 @@
       <div class="title-block">
         <h1>Looping, <em>fast</em> and slow</h1>
         <p class="lede">
-          A looped mixture-of-experts transformer that decides how many passes to spend on each decision: one quick loop when the answer is obvious, up to four when it isn’t. Watch <strong>Loopwork Elastic Auto-k</strong> play real games against Baseten’s decision models, SubQ Snap, TypeSafe Jev and a chain-of-thought LLM.
+          Inkling-2-Mini normally makes three passes through its shared layers. Training on dialogue at different depths improved code accuracy at one, two and four passes. Base Inkling kept a small lead at three. <a href="#paper" data-tab-link="paper">Explore the results</a> or try the separate arena demos.
         </p>
         <ul class="provenance" aria-label="Context">
           <li>White Circle Halo 1.3.0</li>
           <li>Track <code>ft-inkling</code> · Inkling-2-Mini 26.4B</li>
-          <li>Partner tracks: Modal, Baseten, White Circle</li>
+          <li>Modal and Baseten</li>
         </ul>
       </div>
       <div class="engine-pill">
@@ -69,7 +69,7 @@
         </div>
         <div class="engine-meta" id="engineSubLabel">0 tokens emitted · Choice / Noul / Score</div>
         <div class="studio-actions">
-          <button class="btn primary" id="btnOpenSavedDemo" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Watch the live match</button>
+          <button class="btn primary" id="btnOpenSavedDemo" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Watch the recorded match</button>
           <button class="btn rec-btn" id="btnRecordStudio" type="button"><span class="rec-dot" aria-hidden="true"></span><span class="rec-label">Record a clip</span></button>
         </div>
       </div>
@@ -94,7 +94,11 @@
     </div>
 
     <nav class="arena-tabs" role="tablist" aria-label="Arenas" id="arena">
-      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-quake" data-tab="quake">
+      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-paper" data-tab="paper">
+        <span class="tab-title">Results</span>
+        <span class="tab-sub">Paper &amp; data</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-quake" data-tab="quake" tabindex="-1">
         <span class="tab-title">Quake III</span>
         <span class="tab-sub">4-model deathmatch</span>
       </button>
@@ -122,10 +126,6 @@
         <span class="tab-title">Guardrail</span>
         <span class="tab-sub">Injection &amp; WikiHop</span>
       </button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-paper" data-tab="paper" tabindex="-1">
-        <span class="tab-title">Results</span>
-        <span class="tab-sub">Proposal &amp; benchmarks</span>
-      </button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-media" data-tab="media" tabindex="-1">
         <span class="tab-title">Media kit</span>
         <span class="tab-sub">Videos &amp; posts</span>
@@ -133,7 +133,7 @@
     </nav>
 
     <!-- ===================== Quake III Arena (ioquake3) ===================== -->
-    <section class="arena-panel active" id="panel-quake" role="tabpanel" aria-labelledby="panel-quake-title">
+    <section class="arena-panel" id="panel-quake" role="tabpanel" aria-labelledby="panel-quake-title">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
@@ -851,61 +851,42 @@
     </section>
 
     <!-- ===================== Results ===================== -->
-    <section class="arena-panel" id="panel-paper" role="tabpanel" aria-labelledby="panel-paper-title">
+    <section class="arena-panel active" id="panel-paper" role="tabpanel" aria-labelledby="panel-paper-title">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title" id="panel-paper-title">Proposal, live benchmark and 65 GPU runs</h2>
-            <p class="card-subtitle">
-              Track <code>ft-inkling</code> (<code>thinkingmachines/Inkling-2-Mini</code> on Halo 1.3.0). Partner tracks: Modal, Baseten, White Circle.
-            </p>
+            <h2 class="card-title" id="panel-paper-title">How much does changing loop depth cost in accuracy?</h2>
+            <p class="card-subtitle">Keith Noel · Not Organic · Team lead: @Diogenesoftoronto · White Circle Halo Competition</p>
           </div>
           <div class="card-actions">
-            <a class="btn primary" href="assets/proposal.pdf" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-doc"/></svg>Read the proposal (PDF)</a>
+            <a class="btn primary" href="assets/paper.pdf" target="_blank" rel="noopener">Read the paper (PDF)</a>
+            <a class="btn" href="assets/results.json" download>Results (JSON)</a>
+            <a class="btn" href="assets/order_eval.json" download>Item scores (JSON)</a>
           </div>
         </div>
-
         <p class="callout-plain">
-          <strong>In plain words.</strong> A looped transformer trained only at <em>k = 3</em> passes drops from <strong>83.4% to 34.8%</strong> when asked to answer after one loop. Aligning passes <em>k ∈ {1..4}</em> with elastic self-distillation lifts one-loop accuracy to <strong>78.4%</strong> (+14.1 points over dedicated one-loop training). Compute-aware Loop-GRPO then lifts one-loop two-hop accuracy to <strong>69.8%</strong> while curbing forgetting, and moving to <strong>4× 80 GB H100s (bf16 EP4)</strong> runs 3.8× faster at lower total cost with all 128 experts and the router trainable.
+          <strong>Code accuracy rose from 50.52% to 67.77% across four equally weighted depths.</strong>
+          The 17.25-point gain appeared across all eight Python repositories. A paired bootstrap over repositories gave a 95% interval of +15.1 to +19.4 points.
+          At three passes, the base model scored 81.92% and the adapter scored 80.33%. This was the best depth for both.
         </p>
-
-        <div class="telemetry-label">
-          <span>Live <code>/v1/systemone</code> decision benchmark (E6 · 24 tactical &amp; guardrail scenarios)</span>
-        </div>
-        <p class="card-subtitle" style="margin:0 0 var(--s3);">
-          Tested against Baseten’s hosted <code>joey-2b</code>, <code>elephant-9b</code>, <code>mammoth-27b</code>, <code>bison-31b</code>, <code>groundhog-26b</code> and <code>openai/gpt-oss-120b</code> (CoT), plus SubQ Snap, alongside PyTorch Loopwork checkpoints. Chain-of-thought generation pays <strong>1,293 ms</strong> p50 latency, about 15× the single-pass hosted models; single-pass <code>joey-2b</code> and Loopwork <em>k=1</em> blunder on multi-hop traps; Elastic Auto-k matches four-loop accuracy at <strong>1.92 passes</strong> on average.
-        </p>
-        <p class="card-subtitle" style="margin:0 0 var(--s3);">
-          Also tested: Stanford/NVIDIA’s <code>CLM-8B</code> on our own <code>clm-serve</code>. Every row is a live call; providers we have no key for (TypeSafe Jev) are left out rather than simulated. The correct option’s position rotates across scenarios. The Baseten, SubQ and Loopwork rows were rerun from a clean checkout in a Baseten Sandbox, so latencies come from that machine. <strong>Caveat.</strong> CLM-8B runs on a local 16 GB GPU through a re-implementation of vLLM’s Qwen3-8B pooling, so its latency is not representative and its scores are provisional until rerun on stock vLLM.
-        </p>
-        <div class="bench-table-wrap" id="e6BenchTableBox"></div>
-
         <div class="figures">
-          <div class="grid-halves">
-            <figure class="figure">
-              <figcaption>Off-depth collapse vs. the elastic compute frontier (15 multi-seed runs)</figcaption>
-              <div class="fig-frame"><img src="assets/fig1_elastic_frontier.svg" alt="Accuracy against loop passes for fixed-depth and elastic models, pilot E0" loading="lazy" /></div>
-            </figure>
-            <figure class="figure">
-              <figcaption>Scaling crossover and inter-pass KL settling (25 GPU runs)</figcaption>
-              <div class="fig-frame"><img src="assets/fig2_scaling_and_kl.svg" alt="Parameter scaling and inter-pass KL divergence" loading="lazy" /></div>
-            </figure>
-          </div>
-          <div class="grid-halves">
-            <figure class="figure">
-              <figcaption>Entropy-gated loop-speculative SMC vs. vanilla FwS MCMC (5.28× faster)</figcaption>
-              <div class="fig-frame"><img src="assets/fig3_fws_verification.svg" alt="E3 entropy-gated SMC verification" loading="lazy" /></div>
-            </figure>
-            <figure class="figure">
-              <figcaption>GRPO vs. elastic distillation vs. both together (E5 · 17 GPU runs)</figcaption>
-              <div class="fig-frame"><img src="assets/fig4_rl_concert.svg" alt="E5 traditional RL vs elastic distillation vs Loop-GRPO" loading="lazy" /></div>
-            </figure>
-          </div>
           <figure class="figure">
-            <figcaption>Two-tier out-of-distribution generalization: DOOM/Quake physics vs. novel itch.io games (E7)</figcaption>
-            <div class="fig-frame"><img src="assets/fig5_ood_novel_games.svg" alt="E7 out-of-distribution frontier for DOOM, Quake and itch.io games" loading="lazy" /></div>
+            <div class="fig-frame"><img src="assets/depth.svg" alt="At one pass the elastic adapter reduces dialogue loss by 0.482 nats per token and improves code accuracy by 20 points. Both code scores peak at three passes." /></div>
+            <figcaption>The horizontal axis counts passes. The shaded band marks the native depth. A compares two dialogue adapters. B compares the elastic adapter with base Inkling.</figcaption>
           </figure>
         </div>
+        <h3>Training and evaluation</h3>
+        <p>We trained a rank-16 attention adapter on UltraChat for 300 updates. Each micro-batch sampled one to four passes. The student learned from dialogue answers and the frozen three-pass model. We scored answer letters on 400 code questions. Seeds 42, 43 and 44 shuffled the options within each question. Each model saw identical orders. We trained the adapter once.</p>
+        <p>In a separate experiment, an adapter and scoring head trained directly on decisions reached 89.25% at two passes and 91.00% at three in the original order. A learned router chose the same depth across all 56 scenarios at each cost setting. We have yet to demonstrate a latency benefit from automatic routing.</p>
+        <h3>Platforms used</h3>
+        <p>White Circle Halo 1.3.0 supplied the SFT trainer. On Modal, each dialogue adapter, the frozen sweep, the paired test and each of eight decision runs used one H200. The expert-parallel comparison used four H100s. Small models and frozen scoring heads ran on one H100 per job. Six Baseten endpoints provided external comparisons on 24 tactical and 16 transfer questions each. We also tested SubQ Snap on both sets.</p>
+        <h3>Reproduction and sources</h3>
+        <p>In the Halo 1.3.0 Hopper image, run <code>python experiments/loopwork/scripts/eval_inkling.py</code> from the fork root on one H200. The <a href="assets/paper.pdf" target="_blank" rel="noopener">paper</a> lists the full recipe, data revisions and uncertainty estimates. We used <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">Inkling-2-Mini</a>, <a href="https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k">UltraChat</a> and questions derived from eight open-source projects.</p>
+        <details>
+          <summary>Earlier arena pilot and proposal</summary>
+          <p>This archived comparison uses the arena engine. Its latency and automatic depth choices describe the demo only. See the <a href="assets/proposal.pdf" target="_blank" rel="noopener">original proposal</a> for pilot context.</p>
+          <div class="bench-table-wrap" id="e6BenchTableBox"></div>
+        </details>
       </div>
     </section>
 
@@ -915,8 +896,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title" id="panel-media-title">Cuts for every feed</h2>
-              <p class="card-subtitle">One edit, rendered at each platform’s native shape with captions burned in, so it reads with the sound off.</p>
+              <h2 class="card-title" id="panel-media-title">Earlier arena recordings</h2>
+              <p class="card-subtitle">These clips illustrate the arena pilot. The paper reports a separate evaluation of Inkling.</p>
             </div>
           </div>
           <div class="controls-row">
@@ -947,8 +928,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Posts, written per platform</h3>
-              <p class="card-subtitle">Each one fits that platform’s length, format and manners. Copy, attach the matching cut, post.</p>
+              <h3 class="card-title">Research post and pilot archive</h3>
+              <p class="card-subtitle">The first draft covers the Halo paper. All other posts describe the earlier arena pilots.</p>
             </div>
           </div>
           <div class="platform-picker" id="mediaPlatformPicker" role="group" aria-label="Platform"></div>

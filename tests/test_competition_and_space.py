@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+import yaml
 
 from loopwork.competition import MAX_FILE_BYTES, check_halo_checkout, sync_into_halo_checkout
 
@@ -64,6 +65,12 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
     assert total_bytes < 45_000_000
     synced = halo / "experiments" / "loopwork"
     assert (synced / "paper" / "proposal.pdf").is_file()
+    assert (synced / "paper" / "paper.pdf").is_file()
+    assert (synced / "paper" / "order_eval.json").is_file()
+    assert (synced / "scripts" / "eval_inkling.py").is_file()
+    assert not (synced / "data").exists()
+    assert not (synced / "runs").exists()
+    assert not list(synced.rglob("*.safetensors"))
     assert (synced / "paper" / "main.typ").is_file()
     assert (synced / "space" / "index.html").is_file()
     assert (synced / "space" / "arena.js").is_file()
@@ -77,7 +84,10 @@ def test_check_and_sync_real_workspace_into_mock_halo(tmp_path: Path) -> None:
     # Manifest drafts land at the Halo root and keep the base_commit setup.sh wrote.
     manifest = (halo / "competition" / "submission.yaml").read_text()
     assert f'base_commit: "{rep.base_commit}"' in manifest
-    assert 'command: "python experiments/loopwork/scripts/halo_rerun.py"' in manifest
+    details = yaml.safe_load(manifest)
+    assert details["finetune"]["eval_command"] == "python experiments/loopwork/scripts/eval_inkling.py"
+    for item in details["artifacts"]:
+        assert (halo / item).exists()
     assert (halo / "competition" / "SUBMISSION.md").is_file()
     assert check_halo_checkout(halo).ok
 

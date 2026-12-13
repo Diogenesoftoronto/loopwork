@@ -15,5 +15,5 @@
     [prelude-message restart], [khop2], [1], [48.4], [97.2],
     table.hline(),
   ),
-  caption: [Dead-fish controls (accuracy %). A real loop effect must vanish under shuffled labels and appear under the planted positive control.],
+  caption: [Control accuracy (%) in E0. The planted positive control reaches ceiling at both tested depths. Only the last row here shows a large gain from extra passes.],
 ) <tab:e0-controls>

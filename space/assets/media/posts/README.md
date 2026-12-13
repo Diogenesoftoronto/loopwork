@@ -1,4 +1,9 @@
-# Loopwork launch copy
+# Loopwork publication copy
+
+Use [the Halo paper post](halo-x.md) for the H200 evaluation. It links to the Space write-up.
+The other materials below describe the earlier arena and proposal pilots.
+
+## Arena archive
 
 Social-media copy for **Loopwork — Looping, Fast and Slow**, published under the **Not Organic** (`notorganic`) brand.
 All numbers are sourced in [`facts.md`](./facts.md). Machine-readable version: [`posts.json`](./posts.json).

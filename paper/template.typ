@@ -18,7 +18,7 @@
 #let c-crimson-bg = rgb("#fef2f2")
 
 #let font-serif = ("New Computer Modern", "Liberation Serif")
-#let font-sans = ("New Computer Modern Sans", "Liberation Sans")
+#let font-sans = "Liberation Sans"
 #let font-mono = ("DejaVu Sans Mono", "Liberation Mono")
 
 #let pill(body, fill: c-teal-bg, stroke-color: c-teal, text-color: c-teal) = box(
@@ -94,7 +94,7 @@
         grid(
           columns: (1fr, auto),
           align: (left, right),
-          [#title · White Circle Halo Competition],
+          [#title · Loopwork],
           [#venue],
         )
         v(-3pt)

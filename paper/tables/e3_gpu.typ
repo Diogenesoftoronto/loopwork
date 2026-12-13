@@ -12,5 +12,5 @@
     [smc\_k8\_spec\_k1\_to\_k3], [1496], [36], [232], [-220.7],
     table.hline(),
   ),
-  caption: [E3 power-sampling on GPU (32 tokens, 3 queries): wall-clock and sequential compute per query.],
+  caption: [E3 on a tiny, randomly initialized model (H100, 32 tokens, three trials of the same prompt). Times are means after warm-up.],
 ) <tab:e3-gpu>

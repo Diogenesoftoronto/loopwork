@@ -1,5 +1,17 @@
 [
   {
+    "platform": "X · Halo paper",
+    "slug": "x",
+    "format": "Research post",
+    "limits": "280 chars/post",
+    "posts": [
+      {
+        "label": "White Circle Halo Competition",
+        "text": "I fine-tuned Inkling-2-Mini on dialogue with White Circle Halo. On 400 code questions, accuracy across 1–4 passes rose from 50.52% to 67.77%. Both models peaked at 3 passes, where base Inkling led 81.92% to 80.33%.\n\nhttps://huggingface.co/spaces/diogenesoftoronto/loopwork"
+      }
+    ]
+  },
+  {
     "platform": "X",
     "slug": "x",
     "format": "Post + 7-post thread",

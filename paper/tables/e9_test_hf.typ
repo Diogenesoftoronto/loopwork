@@ -1,0 +1,23 @@
+#figure(
+  kind: table,
+  table(
+    columns: 5,
+    align: (left, right, right, right, right),
+    stroke: none,
+    table.hline(),
+    [*Scorer*], [*k=1*], [*k=2*], [*k=3 (native)*], [*k=4*],
+    table.hline(stroke: 0.5pt),
+    [bare Inkling letters], [35.50 / 0.681], [37.75 / 0.687], [43.00 / 0.597], [41.50 / 0.635],
+    [bare + temperature], [35.50 / 0.619], [37.75 / 0.619], [43.00 / 0.597], [41.50 / 0.628],
+    [CLM head, one per k], [43.50 / 0.609], [49.75 / 0.585], [51.25 / 0.551], [45.25 / 0.613],
+    [CLM head, elastic], [45.75 / 0.595], [51.50 / 0.574], [50.00 / 0.562], [45.50 / 0.612],
+    [E2 chat LoRA, letters], [39.50 / 0.649], [48.25 / 0.587], [49.75 / 0.592], [47.00 / 0.597],
+    [E2 chat LoRA + elastic head], [44.00 / 0.602], [52.25 / 0.576], [54.00 / 0.564], [50.75 / 0.582],
+    [decision LoRA, letters], [50.75 / 0.572], [61.75 / 0.491], [70.50 / 0.393], [68.25 / 0.414],
+    [decision LoRA + head], [52.00 / 0.565], [62.75 / 0.487], [70.50 / 0.392], [68.00 / 0.411],
+    [unfrozen core, letters], [55.75 / 0.531], [62.25 / 0.517], [68.25 / 0.451], [68.50 / 0.462],
+    [unfrozen core + head], [55.00 / 0.530], [62.50 / 0.515], [67.75 / 0.450], [68.25 / 0.459],
+    table.hline(),
+  ),
+  caption: [Accuracy (%) / multiclass Brier score on held-out public datasets (n = 400). Lower Brier is better. One training run per setting.],
+) <tab:e9-test-hf>
