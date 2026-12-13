@@ -84,6 +84,24 @@ the original base model. We did not test the fixed-depth dialogue adapter on cod
 - **Retention.** On WikiText at three passes the Halo adapter increased loss by 0.038 nats/token
   relative to base. The decision adapter increased it by 0.022. These measurements cover one text corpus.
 
+### What comes next
+
+The paper's conclusion lists the experiments this work leaves open:
+
+- **Settle the comparison.** Three seeds per arm, a fixed-depth decision-training control, and a
+  dialogue adapter with depth sampling and no teacher.
+- **Keep the native score.** Leave the adapter off at three passes and on elsewhere, then train
+  an adapter for exactly that.
+- **Read the answer early.** Keep the loop state, read an answer after each pass, and train a
+  router to say when to stop.
+- **Measure milliseconds, in a game.** Serve the adapters and play the arena live.
+- **Find out why position wins.** Follow the option logits across passes, and try subtracting
+  each depth's letter prior as a baseline without training.
+- **Go past four passes.** Train on one to eight passes with every pass graded.
+- **Leave multiple choice.** Draft at one pass and check at three, pick a depth per token, and
+  run multi-depth GRPO on Inkling.
+- **Widen the test.** More languages, more authors, and a guardrail suite scored at every depth.
+
 ## Reproduce the primary comparison
 
 Use one H200 and the stock `public.ecr.aws/whitecircle/halo:hopper-1.3.0` image.

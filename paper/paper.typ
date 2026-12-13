@@ -525,9 +525,29 @@ If every request can use three passes, the base model had a small lead over the 
 
 Training directly on decisions made two passes a plausible fixed choice for code. The price of saving twelve layer calls per token was 1.75 points on public code and 7.75 points on the mixed public datasets (@tab:e9-test-hf). We trained each configuration once and lack a fixed-depth decision-training control. A matched run would help separate the effect of sampling depths from the effects of the data and scoring head.
 
+== Where this goes next
+
+Each result above leaves a particular experiment undone. Some would settle what we have claimed. Others would take the dial further than we did.
+
+*Settle the comparison.* Each configuration was trained once. Three seeds per arm would give intervals over training runs as well as over repositories. Two controls are missing. A decision adapter trained at three passes alone would separate the effect of sampling depths from the effect of the data and the head. A dialogue adapter with depth sampling and no teacher would separate sampling from distillation, which E2 changed together.
+
+*Keep the native score.* At three passes the dialogue adapter trails the base model by 1.58 points. A LoRA adapter is an addition to frozen weights, so a server can leave it off at three passes and switch it on at the other depths. That needs no new training. Training for it could go further. An adapter that is never asked to answer at three passes can spend all 7.7 million weights on the depths that need repair.
+
+*Read the answer before deciding to continue.* Today each depth is a separate request. If the first pass is computed the same way whatever the final depth, a server could keep the loop state, read an answer through the six closing layers after each pass, and stop once the answer can be trusted. An early look would then cost six layer calls. The router has to supply the stopping rule.
+
 #callout(title: [The next experiment], accent: c-teal, bg: c-teal-bg)[
   Freeze the decision adapter. Train a router on separate projects to predict which errors another pass will correct and which correct answers it will put at risk. Compare it on fresh repositories with the best fixed depth at the same measured latency, including the time the router itself takes.
 ]
+
+*Measure milliseconds, in a game.* We counted layer calls. The games gave us a real budget, 83 ms per decision at twelve decisions a second. The next step is to serve the adapters, time each depth, and let them play the arena live beside the hosted decision models.
+
+*Find out why position wins.* Away from three passes the frozen model falls back on the first option. Following the option logits from pass to pass would show where the content of the question is lost. There is also a baseline without training that we did not run. Estimate how much each depth favours each letter on prompts with no content, then subtract it @zhao2021calibrate. If that recovers most of the loss, the adapter is correcting a bias. If it does not, the adapter is repairing the computation.
+
+*Go past four passes.* Small elastic models kept most of their accuracy at depths they never trained on, and frozen Inkling partly recovers at six passes. Training on one to eight passes with every pass graded (@alg:everypass) would test whether more passes can add accuracy, beyond preserving it. The lab’s variable-depth checkpoint offers a direct comparison between a model given the dial during training and one given it afterwards.
+
+*Leave multiple choice.* Every result here is a choice from a list. An elastic model could also draft text at one pass and check it at three, or choose a depth for each token as You et al. do @you2026adaptive. Halo also trains with reinforcement learning. In our small model, GRPO at sampled depths reached 77.1% at one pass against 37.6% for GRPO at a fixed depth. We have yet to try it on Inkling.
+
+*Widen the test.* Eight Python repositories and 56 scenarios written by one author are a narrow base. We would add other programming languages, scenarios from other authors with the answer position balanced, and a guardrail suite scored at every depth a deployment may select. A dial is only as safe as its cheapest setting.
 
 Return to the student who just wrote $3x + 6$. We have yet to test these models in a classroom, but the example captures what makes the remaining problem hard. A tutor must decide whether a hint will help _before_ giving it. A model must decide whether another pass will help _before_ taking it.
 
