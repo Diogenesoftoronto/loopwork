@@ -1,0 +1,197 @@
+<article class="lw wrap" aria-labelledby="lw-title">
+  <header class="lw-hero">
+    <div class="lw-intro">
+      <p class="lw-label"><span>White Circle Halo</span> December 2026</p>
+      <h1 id="lw-title">Loopwork</h1>
+      <p class="lw-question">How long should a model think?</p>
+      <p class="lw-summary">At three passes per move, Inkling missed every deadline but finished all nine DOOM runs. At two passes, it met every deadline and finished none. After dialogue training, it finished all nine at two passes with every reply on time.</p>
+      <div class="lw-actions">
+        <a class="btn primary" href="/loopwork/paper.pdf">{document} Read the paper</a>
+        <a class="btn" href="#results">Compare runs <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="lw-byline">Keith Noel &nbsp; / &nbsp; Not Organic Research</p>
+    </div>
+    <figure id="film" class="lw-film">
+      <div class="lw-screen">
+        <video id="lw-video" controls playsinline preload="none" poster="/loopwork/media/arena.jpg"
+            width="1280" height="720" aria-label="Loopwork, Looping, Fast and Slow" src="{movie}">
+          <track kind="captions" label="English" srclang="en" src="/loopwork/media/captions.vtt">
+          <track kind="chapters" label="Chapters" srclang="en" src="/loopwork/media/chapters.vtt">
+          <a href="{movie}">Play the documentary</a>
+        </video>
+        <button class="lw-play" type="button" aria-label="Play Loopwork, Looping, Fast and Slow" hidden>
+          <span class="lw-cover-label">Quake III &nbsp; / &nbsp; Arena Gate</span>
+          <span class="lw-start"><span class="lw-disc">{play}</span>
+            <span><small>Watch the film &nbsp;·&nbsp; {runtime}</small>Looping, Fast and Slow</span>
+          </span>
+        </button>
+      </div>
+      <figcaption>
+        <label class="lw-chapters" hidden><span class="lw-sr">Jump to a chapter</span>
+          <select id="lw-index" aria-label="Jump to a film chapter">
+            <option value="">{chapter_count} chapters</option>{chapters}
+          </select>
+        </label>
+        <div class="lw-film-links">
+          <a href="#transcript">Transcript</a>
+          <a href="{movie}" download="Loopwork.mp4">Download film <span aria-hidden="true">↓</span></a>
+        </div>
+      </figcaption>
+      <p class="lw-error" role="status" hidden>Playback paused. <a href="{movie}">Open the film directly</a> or <a href="#transcript">read the transcript</a>.</p>
+    </figure>
+  </header>
+
+  <nav class="lw-reel" aria-label="Featured scenes">
+    {stills}
+  </nav>
+  <details id="transcript" class="lw-text">
+    <summary>Film transcript <span>{runtime} &nbsp; / &nbsp; English</span></summary>
+    <div class="lw-scroll" role="region" tabindex="0" aria-label="Full film transcript">
+      <p>Gemini TTS via fal. Aoede hosts, Charon explains the experiments and Puck calls the matches.
+        <a download href="/loopwork/media/captions.vtt">Download captions</a></p>
+      {transcript}
+    </div>
+  </details>
+
+  <section id="results" class="lw-section" aria-labelledby="clock-title">
+    <div class="lw-head">
+      <div>
+        <p class="lw-label">01 &nbsp; / &nbsp; Navigation</p>
+        <h2 id="clock-title">The game keeps <em>moving.</em></h2>
+      </div>
+      <p>We turned a language model into a controller. Inkling reads a distance, a bearing and four shuffled moves, then picks a letter. It has eight seconds to reach a target. We ask for a move 12 times a second. The last key stays down while it thinks.</p>
+    </div>
+    <div class="lw-lab">
+      <form class="lw-filters" hidden>
+        <fieldset>
+          <legend>Game</legend>
+          <label><input type="radio" name="game" value="doom" checked><span>DOOM</span></label>
+          <label><input type="radio" name="game" value="quake"><span>Quake III</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Model location</legend>
+          <label><input type="radio" name="host" value="colocated" checked><span>Same host</span></label>
+          <label><input type="radio" name="host" value="remote"><span>Remote</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Passes through the middle layers</legend>
+          <label><input type="radio" name="passes" value="1"><span>1</span></label>
+          <label><input type="radio" name="passes" value="2" checked><span>2</span></label>
+          <label><input type="radio" name="passes" value="3"><span>3</span></label>
+          <label><input type="radio" name="passes" value="4"><span>4</span></label>
+        </fieldset>
+      </form>
+      <noscript><p>DOOM · Same host · Two passes. <a href="/loopwork/serving.json">View all recorded runs</a>.</p></noscript>
+      <p class="lw-sr" id="lw-status" aria-live="polite" aria-atomic="true"></p>
+      <table class="lw-trials">
+        <caption class="lw-sr">Time from observation to move, decisions within 83⅓ milliseconds, and targets reached across nine attempts</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Median reply</th><th scope="col">On time</th><th scope="col">Targets reached</th></tr></thead>
+        {games}
+      </table>
+      <div class="lw-key"><span><i aria-hidden="true"></i>83⅓ ms deadline</span><span>Three targets × three menu orders</span><a href="/loopwork/serving.json">Source data {arrow}</a></div>
+    </div>
+    <div class="lw-notes">
+      <div>
+        <h3>What changed at two passes?</h3>
+        <p>On the game host, base Inkling returned all {fast[queries]} choices on time in DOOM. It kept picking the first option as the moves changed places. The Halo adapter trained on dialogue finished {adapted[successes]} of {adapted[n]} runs with all {adapted[queries]} replies on time. Three replies arrived after the player reached the goal.</p>
+        {deadline_link}
+      </div>
+      <div>
+        <h3>What did the network add?</h3>
+        <p>On {bench[n]} short prompts, the two-pass Halo adapter took a median <strong>{bench[server][median]:.1f} ms</strong> on the worker. The client waited <strong>{bench[return][median]:.1f} ms</strong>. A round trip that skipped the model took {bench[ping][median]:.1f} ms. Those medians come from separate measurements.</p>
+        {latency_link}
+      </div>
+    </div>
+    <details class="lw-method">
+      <summary>How to read the runs</summary>
+      <p>A pass takes the model through the same twelve middle layers once. More passes give it more time to compute. The deadline is 83⅓ milliseconds from the observation to a move being ready.</p>
+      <p>The two maps are DOOM E1M1 and Quake III Q3DM1. “Same host” puts the game and Inkling together on one H200 machine. “Remote” connects a local game to a private Modal worker. The game engine samples the chosen movement on its own clock. On-time counts include every request, even if the game ended before the player could use the reply.</p>
+      <p>Each row pools nine trials. The dots count successes, with no ordering implied. Small changes in timing can alter the route. The Halo adapter trained on dialogue at a mix of depths. The decision adapter trained separately on choices. We have no same-host Quake measurements for it. <a href="/loopwork/arena/assets/routes.svg">See the two-pass Halo routes</a>.</p>
+    </details>
+  </section>
+
+  <section class="lw-section" aria-labelledby="results-title">
+    <div class="lw-head">
+      <div><p class="lw-label">02 &nbsp; / &nbsp; Training</p><h2 id="results-title">Inside <em>the loop.</em></h2></div>
+      <p>Inkling-2-Mini usually runs the same twelve middle layers three times. We froze the model and trained one small adapter on dialogue, varying the number of passes from one to four. Then we tested it on code.</p>
+    </div>
+    <div class="lw-feature">
+      <div><p class="lw-big">+{mean[delta_pp]:.2f} <span>points</span></p>
+        <p>The Halo adapter raised average accuracy from {mean[base_pct]:.2f}% to {mean[elastic_pct]:.2f}% across four equally weighted depths. The paired 95% interval for the gain was +{mean[cluster_interval_pp][0]:.1f} to +{mean[cluster_interval_pp][1]:.1f} points.</p>
+        {training_link}
+      </div>
+      <figure class="lw-scores">
+        <table>
+          <caption>Code accuracy by pass count</caption>
+          <thead><tr><th scope="col">Passes</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">Mean</th></tr></thead>
+          <tbody>{accuracy}</tbody>
+        </table>
+        <figcaption>400 questions · 8 Python projects · 3 answer orders<br>
+          The fixed adapter trained on the same dialogue at three passes. It leads at that depth.
+          <a href="/loopwork/arena/assets/depth.svg">Open the full chart</a>.</figcaption>
+      </figure>
+    </div>
+    <div class="lw-notes">
+      <div><h3>One more pass can undo a good answer</h3>
+        <p>Across 1,200 attempts, a fourth pass fixed 28 of base Inkling’s errors and introduced 489. With Halo, it fixed 40 and introduced 145. Halo answered {mean[elastic_always_correct]} questions correctly at every depth and order. Base Inkling managed {mean[base_always_correct]}.</p>
+        <a href="/loopwork/order_eval.json">Check the paired answers {arrow}</a>
+      </div>
+      <div id="time-title"><h3>When to stop early</h3>
+        <p>A separate decision adapter scored {gains:.2f}% at two passes across the three orders. In a timing test on one order it stopped early on {exits[exits]} of 400 questions. Mean client wait fell from {fixed[return][mean]:.1f} to {exits[return][mean]:.1f} ms. Both policies got {exits[right]} right.</p>
+        <a href="/loopwork/serving.json">Check the request times {arrow}</a>
+      </div>
+    </div>
+    <details class="lw-method">
+      <summary>Training controls and limits</summary>
+      <p>We submitted the dialogue adapter to White Circle Halo on the ft-inkling track. In the matched follow-up, all nine training runs finished. Scoring stopped early for some runs, so the comparison uses one answer order and the first three depths across three seeds. Varying depth added 539 correct answers out of 3,600. The teacher contributed three more.</p>
+      <p>The decision adapter used a different training loop. The dialogue adapter stopped too rarely to save time in the local early-exit test. <a href="/loopwork/controls.json">Inspect the matched controls</a>.</p>
+    </details>
+  </section>
+
+  <section class="lw-section" aria-labelledby="level-title">
+    <div class="lw-head">
+      <div><p class="lw-label">03 &nbsp; / &nbsp; Arena Gate</p>
+        <h2 id="level-title">Same choice. <em>Different scores.</em></h2></div>
+      <p>Four players shared the smaller Loopwork Arena model in Quake III. Auto won 3–2. When we opened the decision log, we found that both leaders had chosen the fourth option every single time.</p>
+    </div>
+    <div class="lw-match">
+      <div>
+        <p class="lw-big">{selected:,} <span>of {calls:,}</span></p>
+        <p>choices landed on D. The menu stayed in one order, so we can’t tell a preference for that action from a preference for its position. A shared script converted choices into controls based on each player’s game state.</p>
+        {match_link}
+      </div>
+      <figure>
+        <table>
+          <caption>Quake III · Arena Gate</caption>
+          <thead><tr><th scope="col">Player</th><th scope="col">Score</th><th scope="col">Median</th><th scope="col">Chose D</th></tr></thead>
+          <tbody>{players}</tbody>
+        </table>
+        <figcaption>Auto used four passes on every call. On The Longest Yard, Auto and the four-pass player tied 1–1. We logged pass counts there but didn’t retain the letters. <a href="/loopwork/levels.json">Inspect the records</a>.</figcaption>
+      </figure>
+    </div>
+    <div class="lw-notes lw-scenes">
+      <div>
+        <a class="lw-shot" href="{movie}#t=549.3" data-chapter="8" aria-label="Play the DOOM level attempt"><img loading="lazy" width="640" height="360" src="/loopwork/media/doors.jpg" alt="The hall on the supplied route through Hangar in DOOM"></a>
+        <h3>DOOM · Three doors and an exit switch</h3>
+        <p>A steering model trained on two-pass Halo decisions finished the supplied route in {exit:.2f} seconds with scripted interactions. When local Inkling classified landmarks, one of three menu orders finished. It took {door[exit_s]:.2f} seconds of play plus {door[total_s]:.2f} seconds waiting for the CPU.</p>
+        {doors_link}
+      </div>
+      <div>
+        <a class="lw-shot" href="{movie}#t=943.467" data-chapter="11" aria-label="Play the indie game trials"><img loading="lazy" width="640" height="360" src="/loopwork/media/blocks.jpg" alt="A board with tiles to move into position in Magnet Blocks"></a>
+        <h3>UNDERRUN and Magnet Blocks</h3>
+        <p>We paused each game while Inkling chose a path to a computer or a move on a puzzle board. Across three menu seeds, Inkling met {indie[inkling]} of 6 objectives. Simple rules using the same menus met {indie[rule]}.</p>
+        {indie_link}
+      </div>
+    </div>
+  </section>
+
+  <section class="lw-section lw-resources" aria-labelledby="explore-title">
+    <div class="lw-head">
+      <div><p class="lw-label">04 &nbsp; / &nbsp; Open research</p><h2 id="explore-title">Check the <em>evidence.</em></h2></div>
+      <div class="lw-actions"><a class="btn primary" href="/loopwork/paper.pdf">{document} Read the paper</a>
+        <a class="btn" href="/loopwork/arena/#quake">Open the arena {arrow}</a></div>
+    </div>
+    {explore}
+  </section>
+</article>
+{thanks}

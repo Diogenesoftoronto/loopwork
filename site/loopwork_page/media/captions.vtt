@@ -1,0 +1,1101 @@
+WEBVTT
+
+00:00:00.480 --> 00:00:03.122
+[Play-by-play] Watch the green player.
+That's Auto.
+
+00:00:03.165 --> 00:00:06.022
+Four copies of the same
+model are playing Quake III,
+
+00:00:06.065 --> 00:00:08.301
+and Auto gets to decide
+how long to think.
+
+00:00:11.133 --> 00:00:12.995
+Auto goes three points up.
+
+00:00:13.038 --> 00:00:15.012
+The one-pass player pulls two back.
+
+00:00:18.415 --> 00:00:22.716
+[Analyst] Then we opened the decision log.
+Those two players chose the same option.
+
+00:00:22.758 --> 00:00:24.423
+Every single time.
+
+00:00:25.400 --> 00:00:28.219
+[Host] So what, exactly,
+did the model decide?
+
+00:00:30.667 --> 00:00:34.829
+At Not Organic, this question
+started with Keating, our AI tutor.
+
+00:00:34.872 --> 00:00:36.529
+Imagine you're doing algebra.
+
+00:00:36.572 --> 00:00:39.680
+You multiply the first term
+by three, and forget the second.
+
+00:00:40.600 --> 00:00:42.202
+Should the tutor interrupt?
+
+00:00:42.245 --> 00:00:46.322
+In the time it takes to compose
+a perfect hint, you've already fixed it.
+
+00:00:46.365 --> 00:00:48.309
+Now the hint is the interruption.
+
+00:00:48.933 --> 00:00:51.975
+So we took the smallest
+version of that problem.
+
+00:00:52.018 --> 00:00:53.955
+Give a model a few options.
+
+00:00:53.998 --> 00:00:55.895
+Ask for just one letter.
+
+00:00:55.938 --> 00:00:58.558
+What changes if you give
+it a little more time?
+
+00:00:59.633 --> 00:01:02.935
+[Analyst] Now put that decision
+on a clock. Twelve requests per
+
+00:01:02.978 --> 00:01:06.855
+second gives us 83⅓
+milliseconds to pick a move.
+
+00:01:06.898 --> 00:01:11.091
+A service can get every answer right
+and still miss every deadline.
+
+00:01:11.433 --> 00:01:16.155
+In fact, one hosted model did exactly
+that on 16 game scenarios.
+
+00:01:16.198 --> 00:01:19.152
+So we timed our own model
+at both ends of the connection.
+
+00:01:19.667 --> 00:01:22.409
+[Host] But a late answer
+can still move a player.
+
+00:01:22.452 --> 00:01:25.600
+To see what that means,
+we let the game keep running.
+
+00:01:26.051 --> 00:01:29.989
+[Play-by-play] These are three separate
+runs in DOOM, lined up at the start.
+
+00:01:30.032 --> 00:01:31.769
+Base Inkling is on the left.
+
+00:01:31.812 --> 00:01:35.199
+Our two trained versions
+are in the middle and on the right.
+
+00:01:36.467 --> 00:01:38.649
+All three get two passes.
+
+00:01:38.692 --> 00:01:41.949
+The player has eight seconds
+to reach the circle.
+
+00:01:41.992 --> 00:01:44.509
+The model reads a distance, an angle,
+
+00:01:44.552 --> 00:01:47.636
+and four shuffled moves.
+The pictures are for us.
+
+00:01:48.067 --> 00:01:51.109
+While the model thinks,
+the last key stays down.
+
+00:01:51.152 --> 00:01:52.769
+See what that costs on a turn.
+
+00:01:52.812 --> 00:01:57.728
+By the time a new answer arrives, the
+direction to the goal has already changed.
+
+00:01:59.233 --> 00:02:02.536
+Three routes.
+Only the middle player finished all three.
+
+00:02:03.333 --> 00:02:07.135
+[Analyst] We repeated those routes
+with three different menu sequences.
+
+00:02:07.178 --> 00:02:13.095
+At two passes, base Inkling
+answered on time, 846 times.
+
+00:02:13.138 --> 00:02:14.738
+It never reached the goal.
+
+00:02:15.100 --> 00:02:17.082
+Give it a third pass.
+
+00:02:17.125 --> 00:02:19.442
+Every answer misses the deadline.
+
+00:02:19.485 --> 00:02:21.280
+It finishes all nine trials.
+
+00:02:21.800 --> 00:02:25.822
+[Host] Why? The fast version
+kept picking the first option,
+
+00:02:25.865 --> 00:02:28.222
+even as the moves changed places.
+
+00:02:28.265 --> 00:02:32.526
+We saw the same habit far away
+from DOOM. It showed up in code.
+
+00:02:32.867 --> 00:02:34.389
+[Analyst] This is Loopwork.
+
+00:02:34.432 --> 00:02:38.049
+We started with a language
+model called Inkling-2-Mini.
+
+00:02:38.092 --> 00:02:41.769
+Six layers read the input. Twelve
+more do the middle part of the work.
+
+00:02:41.812 --> 00:02:44.026
+And then something unusual happens.
+
+00:02:44.300 --> 00:02:48.362
+The model sends its work back
+through those same twelve layers.
+
+00:02:48.405 --> 00:02:50.982
+By default, it goes through three times.
+
+00:02:51.025 --> 00:02:54.422
+Six closing layers read out the answer.
+We can change the number
+
+00:02:54.465 --> 00:02:57.485
+of trips through the middle.
+We call each trip a pass.
+
+00:02:57.902 --> 00:03:00.182
+[Host] Here's a real
+question from the test.
+
+00:03:00.225 --> 00:03:03.402
+A developer wrote “Update models.py.”
+
+00:03:03.445 --> 00:03:06.882
+Which of ten files
+did the developer change?
+
+00:03:06.925 --> 00:03:08.863
+Only one has that name.
+
+00:03:09.400 --> 00:03:13.822
+[Analyst] With three passes, Inkling
+found the file in all three answer orders.
+
+00:03:13.865 --> 00:03:15.782
+With four, it missed every time.
+
+00:03:15.825 --> 00:03:17.842
+We picked that example after scoring.
+
+00:03:17.885 --> 00:03:20.857
+How often did an extra
+pass actually hurt?
+
+00:03:21.200 --> 00:03:24.482
+First, look at what happens
+when we take passes away.
+
+00:03:24.525 --> 00:03:28.622
+Each square is one of 400 code
+questions, in the original order.
+
+00:03:28.665 --> 00:03:33.762
+With one pass, Inkling picked
+the first option 351 times.
+
+00:03:33.805 --> 00:03:36.158
+It got only 114 right.
+
+00:03:36.500 --> 00:03:39.242
+Then we shuffled the choices three ways.
+
+00:03:39.285 --> 00:03:42.842
+For each question, we compared
+the third pass with the fourth,
+
+00:03:42.885 --> 00:03:47.042
+keeping the order exactly the same.
+The extra pass fixed 28 mistakes.
+
+00:03:47.085 --> 00:03:49.389
+It introduced 489.
+
+00:03:49.431 --> 00:03:51.763
+[Host] For the White
+Circle Halo competition,
+
+00:03:51.805 --> 00:03:55.642
+we tried to teach one small adapter
+to work at four different depths.
+
+00:03:55.685 --> 00:03:57.682
+The base weights stayed frozen.
+
+00:03:57.725 --> 00:04:01.247
+We changed about 0.03% of the model.
+
+00:04:01.467 --> 00:04:05.279
+[Analyst] We trained on 4,800
+conversations from UltraChat.
+
+00:04:05.321 --> 00:04:07.290
+For each small batch, we drew a number
+
+00:04:07.332 --> 00:04:11.408
+from one to four. That's how many
+passes the adapter got to practice.
+
+00:04:12.067 --> 00:04:16.209
+The original model also read the
+conversation at its usual three passes.
+
+00:04:16.252 --> 00:04:19.749
+We trained the adapter both
+to predict the written reply,
+
+00:04:19.792 --> 00:04:23.937
+and to match that teacher's distribution
+over the next word or piece of a word.
+
+00:04:24.167 --> 00:04:25.929
+We ran the training on Modal.
+
+00:04:25.972 --> 00:04:30.109
+We also tried grading
+every depth across four H100s.
+
+00:04:30.152 --> 00:04:32.509
+That version used a lot more hardware,
+
+00:04:32.552 --> 00:04:35.911
+and the difference in held-out
+dialogue loss was tiny.
+
+00:04:36.219 --> 00:04:40.209
+[Host] Here's the test that mattered.
+No code questions in that training run.
+
+00:04:40.252 --> 00:04:44.556
+Could practice on dialogue help the model
+choose the right answer about code?
+
+00:04:44.867 --> 00:04:48.129
+[Analyst] Eight Python projects.
+400 questions.
+
+00:04:48.172 --> 00:04:49.789
+Three answer orders.
+
+00:04:49.832 --> 00:04:53.715
+The original model peaks at three passes.
+Look at the drop on either side.
+
+00:04:54.100 --> 00:04:58.562
+The Halo adapter lifts one, two,
+and four passes on every project.
+
+00:04:58.605 --> 00:05:02.162
+At three, the original
+model still has a small lead.
+
+00:05:02.205 --> 00:05:08.683
+Give all four settings equal weight,
+and accuracy rises from 50.5% to 67.8%.
+
+00:05:09.000 --> 00:05:11.642
+[Host] Could any
+dialogue training do that?
+
+00:05:11.685 --> 00:05:15.262
+We trained on the same examples
+for the same number of updates,
+
+00:05:15.305 --> 00:05:16.922
+always at three passes.
+
+00:05:16.965 --> 00:05:18.842
+That adapter wins at three.
+
+00:05:18.885 --> 00:05:21.536
+Its average across depths barely moves.
+
+00:05:22.067 --> 00:05:25.409
+[Analyst] We ran each recipe
+with three training seeds.
+
+00:05:25.452 --> 00:05:31.129
+Some jobs ended early, so we compared
+only the tests all three recipes finished.
+
+00:05:31.172 --> 00:05:34.527
+That's one answer order,
+at the first three depths.
+
+00:05:35.033 --> 00:05:37.355
+Out of 3,600 decisions,
+
+00:05:37.398 --> 00:05:41.535
+varying the depth alone
+added 539 correct answers.
+
+00:05:41.578 --> 00:05:45.995
+Adding the teacher on top bought us three
+more. If you had to keep one part of this
+
+00:05:46.038 --> 00:05:49.245
+recipe, there's a pretty good
+case for varying the depth.
+
+00:05:49.533 --> 00:05:51.755
+[Host] Now a separate experiment.
+
+00:05:51.798 --> 00:05:54.835
+What if we train on the act of choosing?
+
+00:05:54.878 --> 00:05:59.015
+We went back to the base model and
+trained a second adapter on nearly 3,800
+
+00:05:59.058 --> 00:06:01.990
+decisions, using our own training loop.
+
+00:06:02.500 --> 00:06:06.982
+[Analyst] We scored the answer letters
+on the same code questions. At two passes,
+
+00:06:07.025 --> 00:06:10.622
+the decision adapter got 88.6% right.
+
+00:06:10.665 --> 00:06:13.742
+That beat the original model
+at three passes, and it led
+
+00:06:13.785 --> 00:06:15.499
+on seven of eight projects.
+
+00:06:15.833 --> 00:06:18.175
+[Host] Can the model tell when to stop?
+
+00:06:18.218 --> 00:06:21.475
+Our first attempt learned
+to pick one depth for every example.
+
+00:06:21.518 --> 00:06:23.435
+So we tried a simpler test.
+
+00:06:23.478 --> 00:06:25.567
+Read the answer after two passes.
+
+00:06:25.900 --> 00:06:28.282
+[Analyst] If one letter has at least 90%
+
+00:06:28.325 --> 00:06:31.482
+of the probability among
+the options, return it.
+
+00:06:31.525 --> 00:06:35.082
+Otherwise, go back to the saved
+state and take a third pass.
+
+00:06:35.125 --> 00:06:38.332
+Checking the answer costs time,
+even when you keep going.
+
+00:06:39.933 --> 00:06:45.755
+On one shuffled order, the decision
+adapter stopped early on 304 questions.
+
+00:06:45.798 --> 00:06:50.215
+The client waited about 51
+milliseconds less, on average.
+
+00:06:50.258 --> 00:06:53.037
+Both policies got 361 right out of 400.
+
+00:06:54.000 --> 00:06:56.642
+We timed the Halo adapter the same way.
+
+00:06:56.685 --> 00:06:59.802
+It stopped too rarely
+to pay for the extra check,
+
+00:06:59.845 --> 00:07:01.982
+and the client waited longer.
+
+00:07:02.025 --> 00:07:04.489
+A useful stopping rule
+depends on the model.
+
+00:07:05.033 --> 00:07:07.535
+Watch the two-pass Halo request.
+
+00:07:07.578 --> 00:07:13.175
+On these short prompts, a typical decision
+took 71 milliseconds on the worker.
+
+00:07:13.218 --> 00:07:17.575
+By the time it got back
+to the client, 117 had passed.
+
+00:07:17.618 --> 00:07:21.060
+Even a round trip that skipped
+the model took about 53.
+
+00:07:21.833 --> 00:07:26.055
+[Play-by-play] Now the game runs here,
+and the model runs on a remote server.
+
+00:07:26.098 --> 00:07:28.615
+This is Quake III.
+We rebuilt these camera views
+
+00:07:28.658 --> 00:07:31.781
+from the positions
+and headings recorded during play.
+
+00:07:33.300 --> 00:07:35.362
+Watch the paths below each view.
+
+00:07:35.405 --> 00:07:37.262
+Look at the player on the left.
+
+00:07:37.305 --> 00:07:41.062
+Both trained models find the target.
+This time the middle player has
+
+00:07:41.105 --> 00:07:44.323
+to wait about a tenth of a
+second for every new move.
+
+00:07:47.867 --> 00:07:49.749
+[Analyst] Over all nine trials,
+
+00:07:49.792 --> 00:07:53.989
+every one of its 174
+replies missed the budget.
+
+00:07:54.032 --> 00:07:56.420
+It reached the goal nine times anyway.
+
+00:07:58.533 --> 00:08:00.855
+Here are all the two-pass Halo runs.
+
+00:08:00.898 --> 00:08:03.995
+In DOOM, moving the model
+off the game host raised
+
+00:08:04.038 --> 00:08:06.995
+median response time
+from about 70 milliseconds
+
+00:08:07.038 --> 00:08:11.513
+to 116. The player finished
+seven trials instead of nine.
+
+00:08:12.367 --> 00:08:15.877
+In Quake, we went
+from eight finishes to nine.
+
+00:08:15.919 --> 00:08:17.370
+One turn, timed differently,
+
+00:08:17.412 --> 00:08:21.317
+could explain that. There's too little
+evidence to say the delay helped.
+
+00:08:22.367 --> 00:08:24.109
+There are actually three clocks.
+
+00:08:24.152 --> 00:08:27.309
+The model finishes.
+The controller gets a key.
+
+00:08:27.352 --> 00:08:29.149
+Then the game reads it.
+
+00:08:29.192 --> 00:08:34.749
+Even on one machine, all 451 Halo
+replies in DOOM beat the budget,
+
+00:08:34.792 --> 00:08:36.864
+but three came after the goal.
+
+00:08:37.367 --> 00:08:42.549
+The other 448 took effect three game
+ticks after the observed frame.
+
+00:08:42.592 --> 00:08:45.115
+That's almost 86
+milliseconds on the game clock.
+
+00:08:45.467 --> 00:08:46.709
+And the quickest run?
+
+00:08:46.752 --> 00:08:49.649
+With three passes,
+Halo took longer to choose,
+
+00:08:49.692 --> 00:08:52.829
+yet reached the goal
+sooner in all nine pairs.
+
+00:08:52.872 --> 00:08:56.096
+On the straight route,
+it simply kept going forward.
+
+00:08:56.633 --> 00:09:01.295
+[Host] We kept 576 short trials,
+including the controls.
+
+00:09:01.338 --> 00:09:04.395
+A few lines of geometry
+could finish every route.
+
+00:09:04.438 --> 00:09:05.935
+Once you supply the bearing,
+
+00:09:05.978 --> 00:09:08.977
+steering is a much easier
+problem than finding a way out.
+
+00:09:09.019 --> 00:09:12.697
+[Play-by-play] So let's go all the way
+through the first level of DOOM.
+
+00:09:12.739 --> 00:09:13.955
+There's a catch.
+
+00:09:13.998 --> 00:09:19.033
+We laid out 18 waypoints in advance.
+The little dot on the map is the player.
+
+00:09:19.433 --> 00:09:24.415
+We took decisions from the two-pass Halo
+runs and fitted a tiny imitation model.
+
+00:09:24.458 --> 00:09:26.615
+It learned one useful boundary.
+
+00:09:26.658 --> 00:09:29.595
+Turn if the next waypoint
+is more than 21 degrees off
+
+00:09:29.638 --> 00:09:32.245
+to the side. Otherwise, walk forward.
+
+00:09:34.367 --> 00:09:36.289
+That rule is steering now.
+
+00:09:36.332 --> 00:09:40.665
+A script handles the doors and the exit
+switch. Watch the last two doors go by.
+
+00:09:42.033 --> 00:09:44.115
+385 decisions.
+
+00:09:44.158 --> 00:09:46.235
+The game confirms the finish.
+
+00:09:46.278 --> 00:09:49.412
+A handwritten rule was a
+fraction of a second quicker.
+
+00:09:50.667 --> 00:09:54.369
+[Host] Could we give Inkling the job
+of deciding when to open a door?
+
+00:09:54.412 --> 00:09:58.249
+We ran a compressed copy of the
+original model on the local CPU.
+
+00:09:58.292 --> 00:10:00.229
+At each waypoint we gave it the name
+
+00:10:00.272 --> 00:10:02.972
+of the landmark and asked
+for the next action.
+
+00:10:03.500 --> 00:10:06.202
+It tried to activate everything.
+
+00:10:06.245 --> 00:10:08.022
+The lobby. The walkway.
+
+00:10:08.065 --> 00:10:12.042
+All 45 landmarks it reached,
+over three attempts.
+
+00:10:12.085 --> 00:10:13.674
+None of those runs finished.
+
+00:10:14.000 --> 00:10:17.042
+[Analyst] After seeing that,
+we changed the question.
+
+00:10:17.085 --> 00:10:18.722
+What kind of thing is this?
+
+00:10:18.765 --> 00:10:22.202
+Part of the route, something
+to activate, or a result screen?
+
+00:10:22.245 --> 00:10:25.279
+A fixed rule turns each
+category into an action.
+
+00:10:30.582 --> 00:10:33.190
+[Play-by-play] Here's the
+one attempt that finished.
+
+00:10:33.232 --> 00:10:36.962
+The clock stops while Inkling reads.
+Those pauses are reconstructed from
+
+00:10:37.004 --> 00:10:40.887
+the actual call times.
+Watch what happens at the first door.
+
+00:10:47.233 --> 00:10:51.115
+This time the label is useful.
+The model picks an object to activate,
+
+00:10:51.158 --> 00:10:54.769
+and the controller lines up
+the player and opens the door.
+
+00:10:56.667 --> 00:10:58.129
+There it goes again.
+
+00:10:58.172 --> 00:11:00.749
+This time, the word is entry.
+
+00:11:00.792 --> 00:11:04.704
+You can see the entire description
+Inkling got, right there on the left.
+
+00:11:06.700 --> 00:11:10.862
+That map on the right can make this look
+much more autonomous than it was.
+
+00:11:10.905 --> 00:11:12.602
+Inkling never saw the map.
+
+00:11:12.645 --> 00:11:17.020
+The small steering model knew only
+an angle. We supplied the route.
+
+00:11:18.167 --> 00:11:20.189
+We've skipped ahead to the second door.
+
+00:11:20.232 --> 00:11:22.689
+Same prompt. Different order of choices.
+
+00:11:22.732 --> 00:11:25.729
+Here, the model has
+to identify what the name means,
+
+00:11:25.772 --> 00:11:27.859
+even when the right letter changes.
+
+00:11:35.333 --> 00:11:37.755
+One more door, and then the exit room.
+
+00:11:37.798 --> 00:11:39.775
+There's an extra interaction here too.
+
+00:11:39.818 --> 00:11:42.310
+The model gets the exit
+switch on the next call.
+
+00:11:50.400 --> 00:11:52.962
+Just under 42 seconds of play.
+
+00:11:53.005 --> 00:11:55.784
+Almost 67 more seconds
+waiting for the model.
+
+00:11:56.635 --> 00:12:00.262
+[Analyst] With the other two menus,
+one run stopped in the south hall.
+
+00:12:00.305 --> 00:12:02.442
+The other stopped in the lobby.
+
+00:12:02.485 --> 00:12:06.694
+A small change in wording or answer
+order could decide the whole run.
+
+00:12:08.443 --> 00:12:12.329
+[Play-by-play] Until now, the players
+could take turns with the same world.
+
+00:12:12.372 --> 00:12:13.869
+Here they share one.
+
+00:12:13.912 --> 00:12:18.619
+Two players, one pickup. Only
+the server gets to say who arrived first.
+
+00:12:19.667 --> 00:12:21.109
+This is half speed.
+
+00:12:21.152 --> 00:12:23.789
+Both players learned
+from three-pass decisions.
+
+00:12:23.832 --> 00:12:25.609
+Green learned from Halo.
+
+00:12:25.652 --> 00:12:27.469
+Orange learned from base Inkling.
+
+00:12:27.512 --> 00:12:30.817
+We swap starting sides
+and connection order after each round.
+
+00:12:33.300 --> 00:12:35.642
+Three straight wins
+for the Halo student.
+
+00:12:35.685 --> 00:12:37.739
+Now we're changing both teachers.
+
+00:12:38.667 --> 00:12:41.809
+[Analyst] These students learned
+from two-pass decisions.
+
+00:12:41.852 --> 00:12:43.469
+Watch orange, on the right.
+
+00:12:43.512 --> 00:12:46.689
+Its teacher was the adapter
+trained directly on choices.
+
+00:12:46.732 --> 00:12:49.157
+It learned to correct
+a much smaller angle.
+
+00:12:50.848 --> 00:12:53.802
+[Play-by-play] Each player
+can deny the other the pickup.
+
+00:12:53.844 --> 00:12:57.165
+Neither sees the opponent.
+They only know which way the item is.
+
+00:12:59.600 --> 00:13:02.709
+[Analyst] Another sweep,
+this time for the decision student.
+
+00:13:02.752 --> 00:13:06.589
+In two shorter races,
+the Halo student won instead.
+
+00:13:06.632 --> 00:13:11.176
+The starting angle, distance,
+and update rate all changed together.
+
+00:13:11.580 --> 00:13:15.155
+[Host] To understand what a different
+kind of competition looks like,
+
+00:13:15.198 --> 00:13:17.335
+start with the game's own bots.
+
+00:13:17.378 --> 00:13:20.075
+These two cameras
+are following the same match.
+
+00:13:20.118 --> 00:13:23.693
+The native scoreboard gives the player
+on the left a two to zero win.
+
+00:13:27.083 --> 00:13:30.089
+[Play-by-play] Now back
+to the match that opened the film.
+
+00:13:30.131 --> 00:13:33.965
+All four clients are running our smaller
+Loopwork arena model on one local
+
+00:13:34.007 --> 00:13:37.129
+GPU. This is a different
+transformer from Inkling.
+
+00:13:41.133 --> 00:13:43.895
+Three players have fixed budgets.
+
+00:13:43.938 --> 00:13:46.755
+One pass, three passes, or four.
+
+00:13:46.798 --> 00:13:49.675
+Auto can keep going
+if its first answer is uncertain.
+
+00:13:49.718 --> 00:13:52.868
+The six bars along the bottom
+show how Auto weighs the menu.
+
+00:13:55.800 --> 00:13:57.242
+There's the first point.
+
+00:13:57.285 --> 00:13:59.722
+Watch the fourth bar, the one marked D.
+
+00:13:59.765 --> 00:14:03.429
+The probabilities keep changing.
+The winning letter stays put.
+
+00:14:12.133 --> 00:14:14.455
+By the time Auto leads three to zero,
+
+00:14:14.498 --> 00:14:17.155
+it looks like more
+computation might be paying off.
+
+00:14:17.198 --> 00:14:19.986
+But the yellow player
+is about to close the gap.
+
+00:14:22.633 --> 00:14:26.675
+The one-pass player responds
+in roughly 6.5 milliseconds.
+
+00:14:26.718 --> 00:14:30.131
+Auto takes about 35.
+Both keep choosing D.
+
+00:14:34.833 --> 00:14:37.435
+Final score, three to two.
+
+00:14:37.478 --> 00:14:40.119
+Auto took all four passes on every call.
+
+00:14:40.300 --> 00:14:42.982
+[Analyst] Across the four players, 1,799
+
+00:14:43.025 --> 00:14:47.682
+out of 1,812 choices
+landed in the same slot.
+
+00:14:47.725 --> 00:14:49.902
+We never shuffled this menu.
+
+00:14:49.945 --> 00:14:52.542
+We can't separate
+a preference for the position
+
+00:14:52.585 --> 00:14:55.153
+from a preference for the action itself.
+
+00:14:55.500 --> 00:14:58.602
+A shared script turns
+the selected option into controls,
+
+00:14:58.645 --> 00:15:02.462
+using the current game state.
+Start two players in different
+
+00:15:02.505 --> 00:15:06.705
+places, give them the same choice,
+and their paths can still diverge.
+
+00:15:08.167 --> 00:15:10.757
+[Play-by-play] Our second
+map is The Longest Yard.
+
+00:15:10.799 --> 00:15:12.924
+Watch the score
+in the first few seconds.
+
+00:15:12.966 --> 00:15:16.861
+The player with four passes
+scores first. Auto levels it.
+
+00:15:20.567 --> 00:15:23.309
+And that's where the score stays.
+
+00:15:23.352 --> 00:15:27.189
+Here we logged the number of passes,
+but we didn't retain the letters.
+
+00:15:27.232 --> 00:15:32.891
+Auto used the full four passes
+on 449 of its 457 calls.
+
+00:15:34.000 --> 00:15:37.102
+[Host] Two matches tell us
+what happened on those maps.
+
+00:15:37.145 --> 00:15:39.322
+To find out whether
+the choices mattered,
+
+00:15:39.365 --> 00:15:43.315
+we'd need to change the policy while
+keeping the rest of the setup fixed.
+
+00:15:43.667 --> 00:15:47.089
+We could do that on two of the
+games from our itch.io tests.
+
+00:15:47.132 --> 00:15:50.789
+We moved from written scenarios
+to the original game engines.
+
+00:15:50.832 --> 00:15:55.186
+Same starting state, same menu
+generator, two ways to choose.
+
+00:15:55.782 --> 00:15:59.875
+[Play-by-play] In UNDERRUN, Inkling gets
+grid coordinates and three open paths.
+
+00:15:59.918 --> 00:16:01.602
+The first choice is north.
+
+00:16:04.873 --> 00:16:07.723
+Now it needs to get across
+to the computer on the left.
+
+00:16:07.765 --> 00:16:09.762
+The game waits another six seconds.
+
+00:16:09.805 --> 00:16:11.389
+Inkling picks west.
+
+00:16:13.000 --> 00:16:16.464
+One of nine systems online.
+That's the first reboot.
+
+00:16:16.933 --> 00:16:19.955
+Magnet Blocks is about
+filling the empty spaces.
+
+00:16:19.998 --> 00:16:24.033
+Our software filters the available moves,
+then offers Inkling up to three.
+
+00:16:26.167 --> 00:16:29.869
+From twenty legal moves,
+nine survived the filter.
+
+00:16:29.912 --> 00:16:32.149
+Inkling picked the first move it saw.
+
+00:16:32.192 --> 00:16:34.583
+And the first again. And again.
+
+00:16:35.367 --> 00:16:37.729
+For the last move, it picks C.
+
+00:16:37.772 --> 00:16:40.449
+Four drags, 38 seconds of thinking,
+
+00:16:40.492 --> 00:16:43.765
+and the game opens stage two.
+We've shortened the waits here.
+
+00:16:44.833 --> 00:16:46.855
+[Analyst] Across three menu seeds,
+
+00:16:46.898 --> 00:16:50.575
+Inkling got two reboots
+and solved one board.
+
+00:16:50.618 --> 00:16:52.435
+We also tried a simple rule.
+
+00:16:52.478 --> 00:16:57.115
+Pick the nearest endpoint in one game,
+and the first available drag in the other.
+
+00:16:57.158 --> 00:16:59.172
+That worked five times out of six.
+
+00:16:59.733 --> 00:17:03.135
+On one board, Inkling chose
+to stop with a move left.
+
+00:17:03.178 --> 00:17:06.555
+On another, the filter ran out
+of candidates for both players.
+
+00:17:06.598 --> 00:17:09.034
+Sometimes the failure
+belongs to the interface.
+
+00:17:09.300 --> 00:17:11.482
+So what would we keep?
+
+00:17:11.525 --> 00:17:16.062
+For a model that needs to run at different
+depths, practice at different depths.
+
+00:17:16.105 --> 00:17:20.668
+For a decision that can stop early,
+time the check from the caller's side.
+
+00:17:21.100 --> 00:17:25.422
+[Host] And if the decision
+changes a world, run that world.
+
+00:17:25.465 --> 00:17:27.862
+Keep the simple rule in the experiment.
+
+00:17:27.905 --> 00:17:31.716
+Record the choices, including the ones
+that never made it to the game.
+
+00:17:32.367 --> 00:17:36.009
+Back at the tutor, the student
+has already corrected the line.
+
+00:17:36.052 --> 00:17:38.729
+The right move now
+might be to say nothing.
+
+00:17:38.772 --> 00:17:41.069
+That's the question
+we want to measure next.
+
+00:17:41.112 --> 00:17:43.886
+Was the decision still
+useful when it arrived?
+
+00:17:44.800 --> 00:17:49.202
+This is Loopwork, from Not Organic.
+The paper, the code, and the recorded
+
+00:17:49.245 --> 00:17:51.649
+measurements are linked
+on our research site.
