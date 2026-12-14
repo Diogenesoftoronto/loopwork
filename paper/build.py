@@ -9,8 +9,13 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import typst
+from controls import summary
+from deadlines import score as score_deadlines
 from evidence import order_summary
 from figures import draw_all
+from levels import summary as level_summary
+from play_figure import routes
+from serving import summary as live_summary
 from style_tables import style_all
 
 HERE = Path(__file__).resolve().parent
@@ -18,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 TEAL, NAVY, RUST, INK = "#257de0", "#6b7280", "#f47230", "#19283c"
 
 
-def curves(data: dict) -> None:
+def curves(data: dict, first: dict) -> None:
     mpl.rcParams.update(
         {
             "font.size": 9,
@@ -57,12 +62,15 @@ def curves(data: dict) -> None:
             ms=5,
         )
     for arm, label, color, marker in [
-        ("base_pct", "Base", NAVY, "D"),
-        ("elastic_pct", "Halo LoRA", TEAL, "o"),
+        ("base", "Base", NAVY, "D"),
+        ("fixed", "Fixed LoRA", RUST, "s"),
+        ("elastic", "Halo LoRA", TEAL, "o"),
     ]:
         axes[1].plot(
             range(1, 5),
-            [data["order_eval"][str(k)][arm] for k in range(1, 5)],
+            first[arm]["pct"],
+            linestyle="--" if arm == "base" else "-",
+            markerfacecolor="white" if arm == "fixed" else color,
             label=label,
             color=color,
             marker=marker,
@@ -80,7 +88,9 @@ def curves(data: dict) -> None:
             columnspacing=1.1,
             handletextpad=0.5,
         )
-    fig.savefig(HERE / "figures/depth.svg", metadata={"Date": None})
+    output = HERE / "figures/depth.svg"
+    fig.savefig(output, metadata={"Date": None})
+    output.write_text("\n".join(line.rstrip() for line in output.read_text().splitlines()) + "\n")
     plt.close(fig)
 
 
@@ -92,16 +102,37 @@ def main() -> None:
         raise ValueError("Order evaluation changed. Refresh paper/results.json and tables first.")
     if data["overlap"] != json.loads((HERE / "overlap.json").read_text()):
         raise ValueError("Overlap screen changed. Refresh paper/results.json first.")
-    curves(data)
+    score_deadlines(json.loads((HERE / "deadlines.json").read_text()), data)
+    followup = summary(data, raw)
+    if followup != json.loads((HERE / "controls.json").read_text()):
+        raise ValueError("Follow-up evidence changed. Run python paper/controls.py first.")
+    if live_summary() != json.loads((HERE / "serving.json").read_text()):
+        raise ValueError("Serving or game traces changed. Run python paper/serving.py first.")
+    if level_summary() != json.loads((HERE / "levels.json").read_text()):
+        raise ValueError("Level or pickup results changed. Run python paper/levels.py first.")
+    curves(data, followup["first"])
+    routes(HERE / "figures/routes.svg")
     figs = draw_all(data, HERE / "figures")
     style_all(HERE / "tables")
-    pdf, warnings = typst.compile_with_warnings(str(HERE / "paper.typ"), timestamp=1797116400)
+    pdf, warnings = typst.compile_with_warnings(
+        str(HERE / "paper.typ"), root=str(HERE.parent), font_paths=[str(HERE / "fonts")], timestamp=1797120000
+    )
     if warnings:
         raise ValueError(warnings)
     (HERE / "paper.pdf").write_bytes(pdf)
     assets = HERE.parent / "space/assets"
     assets.mkdir(parents=True, exist_ok=True)
-    for src in ("paper.pdf", "results.json", "order_eval.json", "figures/depth.svg"):
+    for src in (
+        "paper.pdf",
+        "results.json",
+        "order_eval.json",
+        "controls.json",
+        "deadlines.json",
+        "serving.json",
+        "levels.json",
+        "figures/depth.svg",
+        "figures/routes.svg",
+    ):
         shutil.copy2(HERE / src, assets / Path(src).name)
     for fig in figs:
         shutil.copy2(fig, assets / fig.name)

@@ -12,7 +12,7 @@ Inkling normally makes three passes through its shared block. Changing this coun
 
 ## Result
 
-**50.52% base to 67.77% adapted** across equally weighted depths (+17.25 points). Each cell gives base → adapter accuracy (%) on the same 400 public-code questions. Each evaluation seed shuffled the options. Training used seed 42 once.
+**50.52% base to 67.77% adapted** across equally weighted depths (+17.25 points). Each cell gives base → adapter accuracy (%) on the same 400 public-code questions. Each evaluation seed shuffled the options. The entry is the original seed-42 checkpoint.
 
 | Passes | Seed 42 | Seed 43 | Seed 44 |
 | --- | ---: | ---: | ---: |
@@ -20,6 +20,8 @@ Inkling normally makes three passes through its shared block. Changing this coun
 | 2 | 46.00 → 67.50 | 46.00 → 69.25 | 46.25 → 69.00 |
 | 3 (native) | 81.75 → 78.75 | 80.25 → 81.25 | 83.75 → 81.00 |
 | 4 | 40.25 → 70.00 | 44.00 → 73.00 | 46.25 → 71.75 |
+
+A matched fixed-depth adapter scored 51.42% overall and 83.67% at three passes. The [paper](https://research.notorganic.info/loopwork/paper.pdf) separates the teacher and depth effects across three training seeds and times local and remote H200 decisions.
 
 ## How to reproduce
 
@@ -37,7 +39,7 @@ One H200 took 884.12 s with cached weights, bfloat16, a 2,048-token context cap 
 
 ## Limits
 
-Three passes remained best for both models (81.92% base, 80.33% adapted). Eight repositories limit generalization. The experiment did not measure serving speed or learn an adaptive routing policy.
+Three passes remained best for both models (81.92% base, 80.33% adapted). Eight repositories limit generalization. The live Inkling tests cover short navigation tasks using position telemetry. Level completion and multiplayer demonstrations use separate controllers.
 
 ## Acknowledgment
 

@@ -89,7 +89,17 @@ def test_answer_shuffle_and_portable_scorer(tmp_path: Path, monkeypatch: pytest.
 
 
 def test_space_uses_current_report_and_measured_values() -> None:
-    for name in ["paper.pdf", "results.json", "order_eval.json", "figures/depth.svg"]:
+    for name in [
+        "paper.pdf",
+        "results.json",
+        "order_eval.json",
+        "controls.json",
+        "deadlines.json",
+        "serving.json",
+        "levels.json",
+        "figures/routes.svg",
+        "figures/depth.svg",
+    ]:
         assert (ROOT / "paper" / name).read_bytes() == (ROOT / "space/assets" / Path(name).name).read_bytes()
     data = json.loads((ROOT / "paper/results.json").read_text())
     page = (ROOT / "space/index.html").read_text()

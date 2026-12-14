@@ -1,0 +1,156 @@
+{
+  "n": 400,
+  "items_sha256": "c415c667b7fb6ed8e019450b228593b603506ee928ec9926f9f79745edad6fed",
+  "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+  "runs": {
+    "elastic-43": {
+      "weights_sha256": "5c82f34baf12a19f68ef4618036dc55b1e245b01b788d5eee4b66c934f4f5725",
+      "scores": {
+        "42": {
+          "1": {
+            "letters": 204
+          },
+          "2": {
+            "letters": 279
+          },
+          "3": {
+            "letters": 319
+          },
+          "4": {
+            "letters": 296
+          }
+        },
+        "43": {
+          "1": {
+            "letters": 202
+          },
+          "2": {
+            "letters": 283
+          },
+          "3": {
+            "letters": 328
+          },
+          "4": {
+            "letters": 301
+          }
+        },
+        "44": {
+          "1": {
+            "letters": 209
+          },
+          "2": {
+            "letters": 285
+          }
+        }
+      }
+    },
+    "elastic-44": {
+      "weights_sha256": "dbabca43a320de3af1cbe554f1a3d68e9a722130c5d76a034d100f6412681aa6",
+      "scores": {
+        "42": {
+          "1": {
+            "letters": 202
+          },
+          "2": {
+            "letters": 286
+          },
+          "3": {
+            "letters": 324
+          }
+        }
+      }
+    },
+    "sampled-42": {
+      "weights_sha256": "d293eb2f89a764d1aa90515d609163195ce615b9d8fbd05ff461a24dd8c4ef85",
+      "scores": {
+        "42": {
+          "1": {
+            "letters": 191
+          },
+          "2": {
+            "letters": 272
+          },
+          "3": {
+            "letters": 323
+          },
+          "4": {
+            "letters": 285
+          }
+        },
+        "43": {
+          "1": {
+            "letters": 204
+          },
+          "2": {
+            "letters": 269
+          },
+          "3": {
+            "letters": 324
+          },
+          "4": {
+            "letters": 290
+          }
+        },
+        "44": {
+          "1": {
+            "letters": 195
+          },
+          "2": {
+            "letters": 274
+          },
+          "3": {
+            "letters": 327
+          }
+        }
+      }
+    },
+    "decision-fixed": {
+      "weights_sha256": "bdb65ceb873c2c53d0089ef93991a1ab85d3b9ce78a6ff15e794a48ac57c963d",
+      "scores": {
+        "42": {
+          "1": {
+            "letters": 160,
+            "head": 156
+          },
+          "2": {
+            "letters": 297,
+            "head": 296
+          },
+          "3": {
+            "letters": 347,
+            "head": 347
+          },
+          "4": {
+            "letters": 330,
+            "head": 326
+          }
+        },
+        "43": {
+          "1": {
+            "letters": 173,
+            "head": 165
+          },
+          "2": {
+            "letters": 309,
+            "head": 307
+          },
+          "3": {
+            "letters": 356,
+            "head": 356
+          }
+        }
+      }
+    },
+    "decision-sampled": {
+      "weights_sha256": "5b0c75b410d6fd71802ce848713389ca955e8decc193b3064697e8b4989f555c",
+      "scores": {
+        "42": {
+          "1": {
+            "letters": 302,
+            "head": 302
+          }
+        }
+      }
+    }
+  }
+}

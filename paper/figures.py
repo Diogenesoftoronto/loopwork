@@ -167,7 +167,7 @@ def fig_repos(data: dict, out: Path) -> None:
     repos = sorted(order["mean"]["by_repo_pp"], key=lambda r: order["mean"]["by_repo_pp"][r])
     fig, ax = plt.subplots(figsize=(7.5, 3.1))
     fig.subplots_adjust(left=0.17, right=0.97, top=0.86, bottom=0.27)
-    frame(ax, "Every repository gains away from native depth; native depth is roughly a wash", "")
+    frame(ax, "Eight projects improve at one, two and four passes. Three passes give a mixed result.", "")
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, lw=0.7)
     ax.axvline(0, color=MUTED, lw=0.9)
@@ -213,7 +213,7 @@ def fig_position(data: dict, out: Path) -> None:
     ks = [1, 2, 3, 4]
     fig, ax = plt.subplots(figsize=(7.5, 2.7))
     fig.subplots_adjust(left=0.075, right=0.75, top=0.86, bottom=0.15)
-    frame(ax, "Off its native depth, frozen Inkling answers with the first option (400 code questions)", "% of answers")
+    frame(ax, "At one pass, frozen Inkling picks the first option on 351 of 400 questions", "% of answers")
     ax.axvspan(2.8, 3.2, color=BAND, zorder=0)
     truth = 100 * real["gold"].count("0") / n
     ax.axhline(truth, color=MUTED, lw=0.9, ls=(0, (1, 2)), zorder=1)
@@ -247,7 +247,7 @@ def fig_games(data: dict, out: Path) -> None:
     bench = data["audit"]["sets"]["bench"]
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.5, 2.75), gridspec_kw={"width_ratios": [1.0, 1.15]})
     fig.subplots_adjust(left=0.07, right=0.80, top=0.84, bottom=0.17, wspace=0.30)
-    frame(a, "A   Writing the reasoning costs a second", "% correct, 16 game scenarios")
+    frame(a, "A   How long did each reply take?", "% correct, 16 game scenarios")
     names = {
         "baseten-joey-2b": ("Joey-2B", (6, -3)),
         "baseten-elephant-9b": ("Elephant-9B", (6, -3)),

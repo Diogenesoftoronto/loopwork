@@ -10,6 +10,10 @@ Static output, no server code:
     /loopwork/paper.pdf    the research report
     /loopwork/results.json the analysis snapshot
     /loopwork/order_eval.json per-item scores from the paired evaluation
+    /loopwork/controls.json follow-up comparisons and timing summaries
+    /loopwork/deadlines.json recorded calls for the 16 game prompts
+    /loopwork/serving.json remote timings and live game outcomes
+    /loopwork/levels.json level completion and shared-server races
 
 Usage: python site/build.py --out build/research-site [--ref <commit>]
 Needs only `pygments` and `markdown`. Works from a plain checkout (no .git needed).
@@ -164,20 +168,21 @@ def thanks_section() -> str:
 def findings(data: dict) -> list[tuple[str, str, str, str]]:
     orders = data["order_eval"]
     mean, native = orders["mean"], orders["3"]
-    decision = data["e9"]["test_real"]["lora.head_elastic"]
+    original = data["controls"]["first"]
+    decision = original["decision"]
     return [
         (f"{mean['elastic_pct']:.2f}%", "Across four depths",
-         f"Base Inkling scored {mean['base_pct']:.2f}%. We weighted each depth equally and repeated the same questions in three answer orders.",
+         f"Base Inkling scored {mean['base_pct']:.2f}%. A matched adapter trained only at three passes scored {original['fixed']['mean']:.2f}%. Each checkpoint saw the same three answer orders.",
          "Halo adapter · 400 code questions"),
         (f"{native['elastic_pct']:.2f}%", "At the native depth",
-         f"Base Inkling scored {native['base_pct']:.2f}% at three passes. Both models performed best at this depth.",
-         "Paired evaluation · one H200"),
+         f"At three passes the fixed adapter led with {original['fixed']['pct'][2]:.2f}%, followed by base Inkling at {native['base_pct']:.2f}% and the Halo adapter shown here.",
+         "Dialogue controls · three passes"),
         (f"{mean['elastic_always_correct']} / 400", "Correct every time",
          f"The adapter got these questions right at all four depths in all three answer orders. Base Inkling did so on {mean['base_always_correct']} questions.",
          "Exploratory consistency check"),
-        (f"{100*decision['2']['acc']:.2f}%", "With task training",
-         f"A separate adapter and scoring head trained directly on decisions reached this accuracy at two passes and {100*decision['3']['acc']:.0f}% at three.",
-         "Decision study · original order"),
+        (f"{decision['pct'][1]:.2f}%", "Two passes instead of three",
+         "A separate adapter trained on decisions beat the three-pass base model on seven of eight repositories using one fewer pass. Both read letters directly.",
+         "Decision study · three answer orders"),
     ]
 
 
@@ -188,6 +193,12 @@ def explore_cards(n_files: int, n_runs: int) -> str:
         ("/loopwork/code/", "code", "Source", f"Browse {n_files} files of training, evaluation and arena code, each linked to its line on GitHub."),
         ("/loopwork/results.json", "doc", "Analysis data", "Tables, run IDs, paired comparisons, repository-level differences and uncertainty intervals in JSON."),
         ("/loopwork/order_eval.json", "chart", "Per-question results", "Download the 24 correctness vectors for the paired H200 experiment, with input and adapter checksums."),
+        ("/loopwork/controls.json", "chart", "Controls and timing", "Training repeats, paired controls, early exits, CUDA Graphs and request times on one H200."),
+        ("/loopwork/deadlines.json", "doc", "Game deadlines", "Check which of the 112 recorded hosted calls returned a correct answer in time for the next tick."),
+        (f"{GITHUB}/tree/master/paper/controls", "code", "Raw observations", "Inspect per-question outcomes, cell totals for interrupted runs and request times."),
+        ("/loopwork/serving.json", "chart", "Live play and serving", "Check round trips, time to choose a movement, and navigation results by model, depth and game."),
+        (f"{GITHUB}/tree/master/paper/serving", "code", "Game traces", "Inspect positions, movement keys, shuffled menus and clocks for every trial."),
+        ("https://huggingface.co/datasets/diogenesoftoronto/loopwork-code-eval", "doc", "Code evaluation set", "Get the pinned questions and the portable scoring program used in the competition."),
         (SPACE, "space", "Hugging Face Space", "Read the write-up and explore the demonstrations."),
     ]  # fmt: skip
     items = "".join(
@@ -200,6 +211,17 @@ def explore_cards(n_files: int, n_runs: int) -> str:
 
 
 def project_page(n_files: int, n_runs: int, data: dict) -> str:
+    serving = data["serving"]
+    games = []
+    for game, name in (("doom","DOOM E1M1"),("quake","Quake III Q3DM1")):
+        for location, label in (("colocated","Same host"),("remote","Remote")):
+            r = serving[game][location]["elastic"]["2"]
+            games.append(
+                f'<li><span class="kpi-value">{r["successes"]} / 9</span><span class="kpi-label">{name}</span>'
+                f'<p>{r["ready"]["median"]:.1f} ms per move at the median. '
+                f'{r["queries"] - r["late"]} of {r["queries"]} choices were ready within 83⅓ ms.</p>'
+                f'<span class="kpi-src">{label} · two passes</span></li>'
+            )
     results = "".join(
         f'<li><span class="kpi-value">{v}</span><span class="kpi-label">{k}</span><p>{d}</p><span class="kpi-src">{s}</span></li>'
         for v, k, d, s in findings(data)
@@ -208,7 +230,7 @@ def project_page(n_files: int, n_runs: int, data: dict) -> str:
 <section class="wrap hero">
   <div class="hero-copy">
     <h1>Looping, <em>fast</em> and slow</h1>
-    <p class="lede">A student can correct a mistake while a tutor is still deciding whether to offer a hint. Building Keating, our AI tutor, made us ask how much work a model should spend on a single choice. We tested that question on code, where we could check each answer against the source.</p>
+    <p class="lede">At three passes, Inkling finished all nine DOOM trials and missed every decision deadline. At two, it met every deadline and failed every trial. We trained an adapter on dialogue alone. At two passes on the game host, it finished all nine with all 451 choices ready within 83⅓ ms.</p>
     <ul class="meta"><li>White Circle Halo 1.3.0</li><li>Track <code>ft-inkling</code></li><li>Inkling-2-Mini, 26.4B looped MoE</li><li>Modal and Baseten</li></ul>
     <div class="actions">
       <a class="btn primary" href="/loopwork/paper.pdf">{icon("doc")}Read the paper</a>
@@ -217,14 +239,33 @@ def project_page(n_files: int, n_runs: int, data: dict) -> str:
     </div>
   </div>
   <figure class="hero-media">
-    <a href="/loopwork/arena/assets/depth.svg"><img src="/loopwork/arena/assets/depth.svg" width="750" height="260" style="width:100%;height:auto" alt="Held-out dialogue loss and code accuracy at one to four passes. Both code accuracy curves peak at three passes." /></a>
-    <figcaption>The shaded band marks the native three passes. Left, dialogue loss against a fixed-depth adapter. Right, code accuracy against base Inkling.</figcaption>
+    <a href="/loopwork/arena/assets/depth.svg"><img src="/loopwork/arena/assets/depth.svg" width="750" height="260" style="width:100%;height:auto" alt="Held-out dialogue loss and code accuracy at one to four passes. All three code accuracy curves peak at three passes." /></a>
+    <figcaption>The shaded band marks the native three passes. Left, dialogue loss against a fixed-depth adapter. Right, both adapters and base Inkling on code.</figcaption>
   </figure>
 </section>
 
 <section class="wrap block" aria-labelledby="results-title">
   <div class="block-head"><h2 id="results-title">One more pass</h2><p>Inkling-2-Mini normally runs its middle layers three times. On 400 code questions in three answer orders, a fourth pass corrected <strong>28 errors</strong> and introduced <strong>489</strong>. After training on dialogue at several depths, a fourth pass corrected <strong>40</strong> and introduced <strong>145</strong>.</p></div>
   <ul class="kpis">{results}</ul>
+  <p>All nine dialogue runs finished training. After a scoring interruption we compared the same 400 questions in one order at one, two and three passes across three training seeds. Varying depth during training added 539 correct choices out of 3,600. The teacher added three more. <a href="/loopwork/controls.json">Check the training runs.</a></p>
+</section>
+
+<section class="wrap block" aria-labelledby="clock-title">
+  <div class="block-head"><h2 id="clock-title">The game keeps moving</h2><p>Building Keating, our AI tutor, made us wonder when a good decision arrives too late. In DOOM and Quake III, the player holds the last key until the next reply. The controller gets a distance and bearing, four movements and eight seconds to reach a target. We timed each choice against an 83⅓ ms budget. The engine reads that input on its own clock. In the two-pass DOOM run on one host, three replies arrived after the player had reached the goal.</p></div>
+  <ul class="kpis">{"".join(games)}</ul>
+  <figure class="hero-media" style="max-width:56rem;margin:2rem auto 0">
+    <a href="/loopwork/arena/assets/routes.svg"><img src="/loopwork/arena/assets/routes.svg" width="750" height="520" loading="lazy" style="width:100%;height:auto" alt="Position traces for the two-pass Halo adapter over three targets and three menu shuffles on each map, on the same host and over the network." /></a>
+    <figcaption>Every two-pass Halo trial. Circles mark the targets. Left, game and model on one H200 host. Right, a local game calling a private Modal worker. <a href="/loopwork/serving.json">View the measurements.</a></figcaption>
+  </figure>
+</section>
+
+<section class="wrap block" aria-labelledby="level-title">
+  <div class="block-head"><h2 id="level-title">Three doors and an exit switch</h2><p>A steering model trained on two-pass Halo choices finished DOOM’s first level in 36.91 seconds on a supplied route, with scripted interactions. We then asked a local copy of Inkling to classify each landmark. One of three menu orders finished. That run took 41.77 seconds of play and 66.86 seconds of CPU time with the game paused. We also raced pairs of steering models for the same pickup in Quake III. <a href="/loopwork/levels.json">Inspect every outcome.</a></p></div>
+  <div class="block-head"><h2>Same choices, different scores</h2><p>Four players shared the smaller Loopwork arena model in two Quake III deathmatches. The top two on Arena Gate each chose the same option on every call. The score was 3–2. On two indie games, UNDERRUN and Magnet Blocks, base Inkling met three of six objectives with the game paused during inference. Simple rules using the same menus met five.</p></div>
+</section>
+
+<section class="wrap block" aria-labelledby="time-title">
+  <div class="block-head"><h2 id="time-title">When to take a third pass</h2><p>A separate decision adapter stopped after two passes on 304 of 400 code questions. The client waited 253.9 ms on average, down from 305.3 ms with three fixed passes. Both got 361 right. The dialogue adapter stopped too rarely to save time on the local test.</p></div>
 </section>
 
 <section class="wrap block" aria-labelledby="explore-title">
@@ -256,7 +297,7 @@ def home_page(n_files: int, n_runs: int) -> str:
     <div class="project-copy">
       <span class="project-when">December 2026 · White Circle Halo</span>
       <h2>Loopwork: looping, <em>fast</em> and slow</h2>
-      <p>How much work should one decision take? We gave Inkling-2-Mini one extra pass on the same code questions and counted both the mistakes it fixed and the ones it introduced.</p>
+      <p>Can a model choose how long to think? We measured code accuracy and response time, then put Inkling-2-Mini in control of live DOOM and Quake III navigation.</p>
       <span class="project-link">Open the project{icon("arrow", 14)}</span>
     </div>
   </a>
@@ -413,9 +454,9 @@ def render_markdown(text: str, base_dir: str, known: set[str]) -> str:
             href, anchor = href.split("#", 1)
             anchor = "#" + anchor
         target = os.path.normpath(os.path.join(base_dir, href)).replace("\\", "/").lstrip("./")
-        if target == "paper/figures/depth.svg":
-            return f'{attr}="/loopwork/arena/assets/depth.svg{anchor}"'
-        if target in {"paper/paper.pdf", "paper/results.json", "paper/order_eval.json", "paper/proposal.pdf"}:
+        if target in {"paper/figures/depth.svg", "paper/figures/routes.svg"}:
+            return f'{attr}="/loopwork/arena/assets/{target.split("/")[-1]}{anchor}"'
+        if target in {"paper/paper.pdf", "paper/results.json", "paper/order_eval.json", "paper/controls.json", "paper/deadlines.json", "paper/serving.json", "paper/levels.json", "paper/proposal.pdf"}:
             return f'{attr}="/loopwork/{target.split("/")[-1]}{anchor}"'
         if target in known:
             return f'{attr}="{code_url(target)}{anchor}"'
@@ -550,7 +591,7 @@ def copy_static(repo: Path, out: Path) -> int:
         proj / "arena",
         ignore=shutil.ignore_patterns("app.py", "README.md", "__pycache__", "*.pyc"),
     )
-    for filename in ("paper.pdf", "results.json", "order_eval.json", "proposal.pdf"):
+    for filename in ("paper.pdf", "results.json", "order_eval.json", "controls.json", "deadlines.json", "serving.json", "levels.json", "proposal.pdf"):
         source = repo / "paper" / filename
         if source.read_bytes() != (proj / "arena/assets" / filename).read_bytes():
             raise ValueError(f"Space has a stale {filename}. Rebuild the paper first.")
@@ -596,6 +637,8 @@ def main() -> None:
     n_files = build_code(repo, out, ref)
     (out / "index.html").write_text(home_page(n_files, n_runs), encoding="utf-8")
     data = json.loads((repo / "paper/results.json").read_text())
+    data["controls"] = json.loads((repo / "paper/controls.json").read_text())
+    data["serving"] = json.loads((repo / "paper/serving.json").read_text())
     (out / "loopwork" / "index.html").write_text(project_page(n_files, n_runs, data), encoding="utf-8")
     (out / "404.html").write_text(not_found_page(), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")

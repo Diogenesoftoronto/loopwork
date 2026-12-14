@@ -1,0 +1,506 @@
+{
+  "students": {
+    "base-3": {
+      "arm": "base",
+      "passes": 3,
+      "threshold": 3,
+      "actions": [
+        0,
+        1
+      ],
+      "n_train": 287,
+      "train_hits": 211,
+      "n_test": 148,
+      "test_hits": 101
+    },
+    "elastic-3": {
+      "arm": "elastic",
+      "passes": 3,
+      "threshold": 9,
+      "actions": [
+        0,
+        1
+      ],
+      "n_train": 238,
+      "train_hits": 169,
+      "n_test": 93,
+      "test_hits": 66
+    },
+    "elastic-2": {
+      "arm": "elastic",
+      "passes": 2,
+      "threshold": 21,
+      "actions": [
+        0,
+        1
+      ],
+      "n_train": 342,
+      "train_hits": 182,
+      "n_test": 177,
+      "test_hits": 88
+    },
+    "decision-2": {
+      "arm": "decision",
+      "passes": 2,
+      "threshold": 1,
+      "actions": [
+        0,
+        1
+      ],
+      "n_train": 310,
+      "train_hits": 199,
+      "n_test": 151,
+      "test_hits": 92
+    }
+  },
+  "doom": {
+    "base-3/1": {
+      "exit_s": null,
+      "last": 16,
+      "decisions": 1012,
+      "doors": 2
+    },
+    "base-3/3": {
+      "exit_s": null,
+      "last": 16,
+      "decisions": 349,
+      "doors": 2
+    },
+    "elastic-3/1": {
+      "exit_s": 36.77142857142857,
+      "last": 18,
+      "decisions": 1137,
+      "doors": 3
+    },
+    "elastic-3/3": {
+      "exit_s": null,
+      "last": 15,
+      "decisions": 332,
+      "doors": 2
+    },
+    "elastic-2/1": {
+      "exit_s": null,
+      "last": 2,
+      "decisions": 269,
+      "doors": 0
+    },
+    "elastic-2/3": {
+      "exit_s": 36.91428571428571,
+      "last": 18,
+      "decisions": 385,
+      "doors": 3
+    },
+    "decision-2/1": {
+      "exit_s": null,
+      "last": 4,
+      "decisions": 397,
+      "doors": 0
+    },
+    "decision-2/3": {
+      "exit_s": null,
+      "last": 3,
+      "decisions": 110,
+      "doors": 0
+    },
+    "scripted/1": {
+      "exit_s": 37.94285714285714,
+      "last": 18,
+      "decisions": 1178,
+      "doors": 3
+    },
+    "scripted/3": {
+      "exit_s": 36.628571428571426,
+      "last": 18,
+      "decisions": 382,
+      "doors": 3
+    }
+  },
+  "quake": {
+    "short-2-1": {
+      "winner": "elastic-2",
+      "seconds": 1.2433174360048724,
+      "moves": 30
+    },
+    "short-2-2": {
+      "winner": "elastic-2",
+      "seconds": 1.3119900260062423,
+      "moves": 32
+    },
+    "long-2-1": {
+      "winner": "decision-2",
+      "seconds": 3.4896624560060445,
+      "moves": 210
+    },
+    "long-2-2": {
+      "winner": "decision-2",
+      "seconds": 3.47004718700191,
+      "moves": 210
+    },
+    "long-2-3": {
+      "winner": "decision-2",
+      "seconds": 3.8140397950046463,
+      "moves": 230
+    },
+    "short-3-1": {
+      "winner": "elastic-3",
+      "seconds": 1.325407645002997,
+      "moves": 32
+    },
+    "short-3-2": {
+      "winner": "elastic-3",
+      "seconds": 1.326144206999743,
+      "moves": 32
+    },
+    "long-3-1": {
+      "winner": "elastic-3",
+      "seconds": 3.359451722004451,
+      "moves": 202
+    },
+    "long-3-2": {
+      "winner": "elastic-3",
+      "seconds": 3.147851364003145,
+      "moves": 190
+    },
+    "long-3-3": {
+      "winner": "elastic-3",
+      "seconds": 3.202526305001811,
+      "moves": 194
+    }
+  },
+  "local": {
+    "action-42": {
+      "last": 16,
+      "status": "waypoint-timeout",
+      "exit_s": null,
+      "calls": 15,
+      "steps": 488,
+      "picks": [
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use"
+      ],
+      "uses": 15,
+      "median_ms": 4614.558126,
+      "total_s": 69.243009848
+    },
+    "action-43": {
+      "last": 16,
+      "status": "waypoint-timeout",
+      "exit_s": null,
+      "calls": 15,
+      "steps": 488,
+      "picks": [
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use"
+      ],
+      "uses": 15,
+      "median_ms": 3978.273234,
+      "total_s": 62.903396769
+    },
+    "action-44": {
+      "last": 16,
+      "status": "waypoint-timeout",
+      "exit_s": null,
+      "calls": 15,
+      "steps": 488,
+      "picks": [
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use",
+        "use"
+      ],
+      "uses": 15,
+      "median_ms": 4737.276967,
+      "total_s": 71.396307533
+    },
+    "label-42": {
+      "last": 13,
+      "status": "waypoint-timeout",
+      "exit_s": null,
+      "calls": 12,
+      "steps": 357,
+      "picks": [
+        "continue",
+        "continue",
+        "continue",
+        "use",
+        "use",
+        "continue",
+        "continue",
+        "continue",
+        "continue",
+        "continue",
+        "use",
+        "continue"
+      ],
+      "uses": 3,
+      "median_ms": 3984.8178755,
+      "total_s": 53.570350725
+    },
+    "label-43": {
+      "last": 18,
+      "status": "finished",
+      "exit_s": 41.77142857142857,
+      "calls": 18,
+      "steps": 401,
+      "picks": [
+        "use",
+        "continue",
+        "continue",
+        "use",
+        "use",
+        "continue",
+        "continue",
+        "continue",
+        "continue",
+        "continue",
+        "continue",
+        "continue",
+        "continue",
+        "use",
+        "continue",
+        "use",
+        "use",
+        "use"
+      ],
+      "uses": 7,
+      "median_ms": 3693.2651475000002,
+      "total_s": 66.86145865499999
+    },
+    "label-44": {
+      "last": 1,
+      "status": "stopped",
+      "exit_s": null,
+      "calls": 1,
+      "steps": 23,
+      "picks": [
+        "stop"
+      ],
+      "uses": 0,
+      "median_ms": 3961.335478,
+      "total_s": 3.961335478
+    }
+  },
+  "deathmatch": {
+    "q3dm1": {
+      "loopwork-auto": {
+        "score": 3,
+        "calls": 450,
+        "median_ms": 34.6485,
+        "four_pass": 450,
+        "slot_counts": [
+          0,
+          0,
+          0,
+          450,
+          0,
+          0
+        ]
+      },
+      "loopwork-k1": {
+        "score": 2,
+        "calls": 454,
+        "median_ms": 6.4595,
+        "four_pass": 0,
+        "slot_counts": [
+          0,
+          0,
+          0,
+          454,
+          0,
+          0
+        ]
+      },
+      "loopwork-k3": {
+        "score": 0,
+        "calls": 454,
+        "median_ms": 14.76,
+        "four_pass": 0,
+        "slot_counts": [
+          0,
+          0,
+          0,
+          443,
+          0,
+          11
+        ]
+      },
+      "loopwork-k4": {
+        "score": 0,
+        "calls": 454,
+        "median_ms": 16.4105,
+        "four_pass": 454,
+        "slot_counts": [
+          0,
+          0,
+          0,
+          452,
+          0,
+          2
+        ]
+      }
+    },
+    "q3dm17": {
+      "loopwork-auto": {
+        "score": 1,
+        "calls": 457,
+        "median_ms": 41.858,
+        "four_pass": 449,
+        "slot_counts": null
+      },
+      "loopwork-k1": {
+        "score": 0,
+        "calls": 457,
+        "median_ms": 8.194,
+        "four_pass": 0,
+        "slot_counts": null
+      },
+      "loopwork-k3": {
+        "score": 0,
+        "calls": 458,
+        "median_ms": 11.232,
+        "four_pass": 0,
+        "slot_counts": null
+      },
+      "loopwork-k4": {
+        "score": 1,
+        "calls": 457,
+        "median_ms": 17.686,
+        "four_pass": 457,
+        "slot_counts": null
+      }
+    }
+  },
+  "underrun": {
+    "inkling": {
+      "42": {
+        "success": true,
+        "decisions": 2,
+        "cpu_s": 12.074869912,
+        "ticks": 365,
+        "status": null
+      },
+      "43": {
+        "success": false,
+        "decisions": 3,
+        "cpu_s": 16.741875787,
+        "ticks": 308,
+        "status": null
+      },
+      "44": {
+        "success": true,
+        "decisions": 2,
+        "cpu_s": 17.322732125,
+        "ticks": 365,
+        "status": null
+      }
+    },
+    "rule": {
+      "42": {
+        "success": true,
+        "decisions": 2,
+        "cpu_s": null,
+        "ticks": 365,
+        "status": null
+      },
+      "43": {
+        "success": true,
+        "decisions": 2,
+        "cpu_s": null,
+        "ticks": 365,
+        "status": null
+      },
+      "44": {
+        "success": true,
+        "decisions": 2,
+        "cpu_s": null,
+        "ticks": 365,
+        "status": null
+      }
+    }
+  },
+  "magnet_blocks": {
+    "inkling": {
+      "42": {
+        "success": true,
+        "decisions": 4,
+        "cpu_s": 38.014799938,
+        "ticks": null,
+        "status": "solved"
+      },
+      "43": {
+        "success": false,
+        "decisions": 4,
+        "cpu_s": 27.701213144,
+        "ticks": null,
+        "status": "stopped"
+      },
+      "44": {
+        "success": false,
+        "decisions": 1,
+        "cpu_s": 6.424963079,
+        "ticks": null,
+        "status": "no supported candidate"
+      }
+    },
+    "rule": {
+      "42": {
+        "success": true,
+        "decisions": 4,
+        "cpu_s": null,
+        "ticks": null,
+        "status": "solved"
+      },
+      "43": {
+        "success": true,
+        "decisions": 4,
+        "cpu_s": null,
+        "ticks": null,
+        "status": "solved"
+      },
+      "44": {
+        "success": false,
+        "decisions": 1,
+        "cpu_s": null,
+        "ticks": null,
+        "status": "no supported candidate"
+      }
+    }
+  }
+}

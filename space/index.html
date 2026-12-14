@@ -761,7 +761,7 @@
             <div>
               <h2 class="card-title" id="panel-guardrail-title">A search router that loops only when it should</h2>
               <p class="card-subtitle">
-                Clears routine search turns in <strong>one fast loop (15 ms, half the core compute)</strong> and escalates to <strong>three or four loops</strong> when indirect prompt injection or reward-hacking uncertainty rises. Built for the White Circle control layer.
+                In this arena demo, the controller clears routine search turns in <strong>one loop (15 ms in the demo)</strong> and escalates to <strong>three or four loops</strong> when indirect prompt injection or reward-hacking uncertainty rises. Built for the White Circle control layer.
               </p>
             </div>
           </div>
@@ -855,22 +855,24 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title" id="panel-paper-title">What happens when the model gets one more pass?</h2>
+            <h2 class="card-title" id="panel-paper-title">How long can a decision wait?</h2>
             <p class="card-subtitle">Keith Noel · Not Organic · Team lead: @Diogenesoftoronto · White Circle Halo Competition</p>
           </div>
           <div class="card-actions">
             <a class="btn primary" href="assets/paper.pdf" target="_blank" rel="noopener">Read the paper (PDF)</a>
             <a class="btn" href="assets/results.json" download>Results (JSON)</a>
             <a class="btn" href="assets/order_eval.json" download>Item scores (JSON)</a>
+            <a class="btn" href="assets/controls.json" download>Controls and timing (JSON)</a>
+            <a class="btn" href="assets/serving.json" download>Live trials (JSON)</a>
           </div>
         </div>
         <p class="callout-plain">
-          <strong>Give Inkling-2-Mini one pass to think instead of three and it answers “A” to almost everything.</strong>
-          A decision model picks from a list of options in one forward pass and writes nothing. A looped model adds a dial: repeat the middle layers and the same weights think longer without emitting a token.
-          On Inkling’s dial only one setting works. At three passes it answers 341 of 400 code questions. At one pass it picks the first-listed option 351 times and gets 114 right.
-          In one tool scenario the first option drops a database table without the approval that policy requires. Base Inkling takes it at one, two and four passes.
-          <strong>Elastic post-training</strong> fixes the other settings. We draw a new depth, from one to four passes, for every batch and train a 7.7M-parameter adapter (0.03% of the weights) to answer at whichever depth it gets. Trained on decisions, it scores 78%, 89%, 91% and 90% at one to four passes. Our Halo entry, trained on dialogue alone with frozen three-pass Inkling as its teacher, asks for approval at every depth.
+          <strong>At three passes, Inkling finished all nine DOOM trials and missed every decision deadline. At two, it met every deadline and failed every trial.</strong>
+          The Halo dialogue adapter finished all nine at two passes on the same H200 host as the game. All 451 choices were ready within 83⅓ ms. The engine reads input on a separate clock. Three replies arrived after the player had reached the goal.
         </p>
+        <p>Moving the model across a network changes the clock. A separate test of seven hosted models made that clear. One answered all 16 fixed game questions correctly. Its fastest reply took 85.92 ms. All 16 would have missed a 12 Hz tick. The <a href="assets/deadlines.json">112 recorded calls</a> include network time.</p>
+        <p>A decision model can pick a move without writing a word. Can it also choose how long to think? Inkling-2-Mini normally repeats its middle layers three times. At that depth it answered 341 of 400 code questions correctly in the original order. Cut it to one pass and it chose the first-listed option 351 times, getting just 114 right.</p>
+        <p><strong>Elastic post-training</strong> teaches one adapter to work at four depths. Our Halo entry updates 0.03% of the weights using dialogue alone. Frozen three-pass Inkling is the teacher.</p>
         <pre class="code-block" style="max-height:none" aria-label="Pseudocode for elastic post-training">for each update t:
     for each micro-batch j (dialogue x, reply tokens y):
         k = uniform draw from {1, 2, 3, 4}, seeded by (t, j)   # a new depth for every micro-batch
@@ -894,18 +896,19 @@
           Accuracy improved on all eight Python repositories at one, two and four passes.
           At three passes, the base model scored 81.92% and the adapter scored 80.33%. This was the best depth for both.
         </p>
+        <p>Would any dialogue fine-tune have helped? A matched adapter trained only at three passes scored <strong>51.42%</strong> across depths. The Halo adapter beat it by 16.35 points on average. At three passes the fixed adapter led with <strong>83.67%</strong>.</p>
         <div class="figures">
           <figure class="figure">
             <div class="fig-frame"><img src="assets/position.svg" alt="Share of answers that pick the first-listed option on 400 code questions. Frozen Inkling picks it 88% of the time at one pass and 61% at two. The decision adapter stays near 27% at every depth." /></div>
-            <figcaption><strong>Away from its native depth, frozen Inkling answers by position.</strong> The first option is correct on 99 of the 400 questions. A model that reads the question should land near the dotted line.</figcaption>
+            <figcaption><strong>Away from its native depth, frozen Inkling answers by position.</strong> The dotted line marks how often the first option is correct, 99 of 400 questions.</figcaption>
           </figure>
           <figure class="figure">
             <div class="fig-frame"><img src="assets/games.svg" alt="Left: six hosted decision models answer 16 game scenarios in about 0.1 seconds, while a reasoning endpoint takes 1.2 seconds and scores 44%. Right: correct answers out of 56 game, guardrail and tool scenarios at one to four passes for frozen Inkling, the dialogue adapter and the decision adapter." /></div>
             <figcaption><strong>We started in games.</strong> A shows live calls on 16 scenarios from DOOM, Quake and four jam games. B counts correct answers on our 56 hand-written scenarios: frozen Inkling gets 52 at three passes and 12 at one. The scenarios are a small sample, and the decision adapter trained on others written in the same style.</figcaption>
           </figure>
           <figure class="figure">
-            <div class="fig-frame"><img src="assets/depth.svg" alt="At one pass the elastic adapter reduces dialogue loss by 0.482 nats per token and improves code accuracy by 20 points. Both code scores peak at three passes." /></div>
-            <figcaption>The horizontal axis counts passes. The shaded band marks the native depth. A compares two dialogue adapters. B compares the elastic adapter with base Inkling.</figcaption>
+            <div class="fig-frame"><img src="assets/depth.svg" alt="At one pass the elastic adapter reduces dialogue loss by 0.482 nats per token and improves code accuracy by 20 points. All three code curves peak at three passes." /></div>
+            <figcaption>The horizontal axis counts passes. The shaded band marks the native depth. A compares two dialogue adapters. B compares those adapters with base Inkling on code.</figcaption>
           </figure>
           <figure class="figure">
             <div class="fig-frame"><img src="assets/frozen.svg" alt="Frozen Inkling accuracy against passes for three-digit addition, MMLU and LAMBADA: all peak at three, dip at four and recover at six." /></div>
@@ -924,13 +927,25 @@
             <figcaption><strong>The dialogue-trained adapter transfers to code in all eight repositories</strong> away from the native depth.</figcaption>
           </figure>
         </div>
-        <h3>Training and evaluation</h3>
-        <p>We trained a rank-16 attention adapter on UltraChat for 300 updates. Each micro-batch sampled one to four passes. The student learned from dialogue answers and the frozen three-pass model. We scored answer letters on 400 code questions. Seeds 42, 43 and 44 shuffled the options within each question. Each model saw identical orders. We trained the adapter once.</p>
-        <p>In a separate experiment, an adapter and scoring head trained directly on decisions reached 89.25% at two passes and 91.00% at three in the original order. Those seven extra correct answers came from 15 corrections and eight new errors. Can we predict which choices deserve a third pass? Our earlier router on frozen Inkling chose the same depth across all 56 scenarios at each cost setting. We have yet to demonstrate a latency benefit from automatic routing.</p>
-        <h3>What comes next</h3>
-        <p>The paper’s conclusion lists the experiments this work leaves open. We would repeat each arm over three seeds and add two missing controls. We would leave the adapter off at three passes, where base Inkling still leads, and train an adapter for the other depths alone. We would keep the loop state, read an answer after each pass and train a router to say when to stop. We would time each depth in milliseconds and play the arena live. We would follow the option logits across passes to learn why position wins. We would train on one to eight passes with every pass graded, try multi-depth GRPO on Inkling, and score a guardrail suite at every depth a deployment may select.</p>
+        <h3>What happens while the player waits?</h3>
+        <p>In live DOOM and Quake III navigation, the previous movement key stays down during each model call. We gave the model the target’s distance and bearing and eight seconds to reach it. Three directions and three shuffled action sequences give nine trials per setting. A simple steering rule succeeded in all nine trials on each map. Walking straight worked three times.</p>
+        <p>Two-pass Halo completed seven of nine trials in remote DOOM and nine of nine in remote Quake III. Median response times were 115.6 and 116.8 ms. Locally, two-pass Halo took 69.7 ms in DOOM.</p>
+        <figure class="figure">
+          <div class="fig-frame"><a href="assets/routes.svg"><img src="assets/routes.svg" alt="Every two-pass Halo route in DOOM E1M1 and Quake III Q3DM1 with the game on the model host or calling it across a network." loading="lazy" /></a></div>
+          <figcaption>The circles are targets. The player starts at the triangle. Each line links observed positions from one trial. Inspect the <a href="assets/serving.json">times and outcomes</a> or <a href="https://github.com/Diogenesoftoronto/loopwork/tree/master/paper/serving">full traces</a>.</figcaption>
+        </figure>
+        <h3>Can it finish a level?</h3>
+        <p>A steering model trained on two-pass Halo choices finished DOOM E1M1 in 36.91 seconds using 18 supplied waypoints and scripted interactions. We asked local base Inkling to classify the landmarks next. One of three shuffled menus led to the exit. That run needed 41.77 seconds of play and 66.86 seconds of CPU time with the game paused. In Quake III, pairs of steering models raced for the same pickup on one server. <a href="assets/levels.json">Check the level and race records.</a></p>
+        <h3>What does a 3–2 win tell us?</h3>
+        <p>Four players using the smaller Loopwork arena model competed in two Quake III deathmatches. The top two on Arena Gate chose the same option on every call, yet one scored three points and the other two. In the original UNDERRUN and Magnet Blocks engines, we paused play while base Inkling read the menu. It reached three of six objectives. Simple rules reached five. <a href="assets/levels.json">See both maps, every menu seed and the rule comparisons.</a></p>
+        <h3>Can two passes beat three?</h3>
+        <p>A separate adapter trained on 3,799 decisions got <strong>1,063 of 1,200</strong> code answers right in two passes. Unmodified Inkling got <strong>983</strong> in three. Both scored letters on the same 400 questions in the same three answer orders. This comparison uses a custom PyTorch training loop. Only the dialogue adapter is the Halo entry.</p>
+        <p>Letting the decision adapter stop after two passes when it was confident cut mean time at the client from 305.3 to 253.9 ms. Both this policy and three fixed passes got 361 of 400 answers right in one shuffled order. The same rule slowed down the dialogue adapter on the local test.</p>
+        <h3>What changed in the follow-up?</h3>
+        <p>We trained three dialogue recipes with three seeds apiece. Scoring stopped partway through, so we compare the shared results at one to three passes in answer order 42. Fixed training scored 51.42%, sampling alone 66.39% and sampling with a teacher 66.47%. A separate H200 experiment measures elapsed time from tokenization through the final choice. It includes a stopping rule that reads the answer early and resumes from the saved state when uncertain.</p>
+        <p>Download the <a href="assets/controls.json">results</a> or inspect the <a href="https://github.com/Diogenesoftoronto/loopwork/tree/master/paper/controls">per-question scores and raw times</a>. The browser arena has its own engine and recorded demonstrations. The paper reports separate Inkling runs on fixed prompts and live game states.</p>
         <h3>Platforms used</h3>
-        <p>White Circle Halo 1.3.0 supplied the SFT trainer. On Modal, each dialogue adapter, the frozen sweep, the paired test and each of eight decision runs used one H200. The expert-parallel comparison used four H100s. Small models and frozen scoring heads ran on one H100 per job. Six Baseten endpoints provided external comparisons on 24 tactical and 16 transfer questions each. We also tested SubQ Snap on both sets.</p>
+        <p>White Circle Halo 1.3.0 supplied the SFT trainer. On Modal, the nine dialogue runs, ten decision runs, frozen sweep, paired test, follow-up evaluations and serving and play experiments used one H200 per job. The expert-parallel comparison used four H100s. Small models and frozen scoring heads ran on one H100 per job. Six Baseten endpoints provided external comparisons on 24 tactical and 16 transfer questions each. We also tested SubQ Snap on both sets.</p>
         <h3>Reproduction and sources</h3>
         <p>In the Halo 1.3.0 Hopper image, run <code>python experiments/loopwork/scripts/eval_inkling.py</code> from the fork root on one H200. The <a href="assets/paper.pdf" target="_blank" rel="noopener">paper</a> lists the full recipe, data revisions and uncertainty estimates. We used <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">Inkling-2-Mini</a>, <a href="https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k">UltraChat</a> and questions derived from eight open-source projects.</p>
         <details>

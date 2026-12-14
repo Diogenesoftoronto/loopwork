@@ -1,0 +1,87 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini",
+  "source": "https://huggingface.co/api/models/thinkingmachines/Inkling-2-Mini/revision/{revision}?blobs=true",
+  "revisions": {
+    "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9": {
+      "training_runs": [
+        "elastic-42",
+        "fixed-42"
+      ],
+      "README.md": {
+        "git_blob_id": "b691cb4420be44b726cd8b71e3736b39592083ce"
+      },
+      "adapter_config_sha256": "878cb94d95aedad04868047feb2cb860f87d60421d9f028c4b997a220bc653b0"
+    },
+    "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c": {
+      "training_runs": [
+        "elastic-43",
+        "elastic-44",
+        "fixed-43",
+        "fixed-44",
+        "sampled-42",
+        "sampled-43",
+        "sampled-44"
+      ],
+      "README.md": {
+        "git_blob_id": "9011f1b1f0df9fd911295c8807796ec97d9544f7"
+      },
+      "adapter_config_sha256": "ee34489b3650c9a17b81d231cc5f7ea7a4a356e04f4567e21ee057972dad6ee8"
+    }
+  },
+  "shared_files": {
+    ".eval_results/Inkling-2-Mini.yaml": {
+      "git_blob_id": "600eb9d7958060f0eb17c9ab91a8abe4b5a57bbb"
+    },
+    ".gitattributes": {
+      "git_blob_id": "52373fe24473b1aa44333d318f578ae6bf04b49b"
+    },
+    "chat_template.jinja": {
+      "git_blob_id": "cae99e08917fe3d9ff21551a7c9a835981c69032"
+    },
+    "config.json": {
+      "git_blob_id": "e6c170c3fb666c50e3b509493b6b7a8f948b7d15"
+    },
+    "generation_config.json": {
+      "git_blob_id": "1b5d49d129001d2be58c2f254bfae3221eab6d96"
+    },
+    "hf_quant_config.json": {
+      "git_blob_id": "ec915fa4d2b07bfe26240f71e981d34778022baf"
+    },
+    "model-00001-of-00001.safetensors": {
+      "git_blob_id": "7f0fa8d80a5140de6e010c49c855be80ccbe86b1",
+      "lfs_sha256": "65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1"
+    },
+    "model.safetensors.index.json": {
+      "git_blob_id": "3b835a38066039133931b604a0734dfae89a644e"
+    },
+    "mtp.safetensors": {
+      "git_blob_id": "d4be15f6c0f8552e04f4278cd024afd36ad2042b",
+      "lfs_sha256": "7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2"
+    },
+    "processor_config.json": {
+      "git_blob_id": "0e6df76a75a15f8af795dc08346dad6741f6421e"
+    },
+    "special_tokens_map.json": {
+      "git_blob_id": "e4fe9735b528be1c630eb832d655fc8c4c2c309f"
+    },
+    "tiktoken/tokenizer.model": {
+      "git_blob_id": "5206e2465982316e8d9648a88014d41e059204cf",
+      "lfs_sha256": "f170372dd655728909228220d77cf6b8104a59f38a91262a7d2c4027906ec0d8"
+    },
+    "tokenizer.json": {
+      "git_blob_id": "5e55fd2939ffee98a8dd9f273b7e8c999e56f9c2",
+      "lfs_sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+    },
+    "tokenizer_config.json": {
+      "git_blob_id": "abf8fb60451e6c33d2cfa3c4dfab9f8c1e7516aa"
+    }
+  },
+  "saved_tokenizer_config": {
+    "only_differing_key": "local_files_only",
+    "true_runs": [
+      "sampled-42"
+    ],
+    "true_sha256": "c2a7653fb067d2e6c09611bf43a4018d4e5e89f81a19e234204cd9bda0e4684f",
+    "false_sha256": "23fb6a0a9dcbad6f2f799cea038ece2bc33d45e941e7a792e1a4e297388c2047"
+  }
+}
