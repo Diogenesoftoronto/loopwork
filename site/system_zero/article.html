@@ -70,8 +70,10 @@
     cover.onclick = () => start(byHash())
     menu.onchange = () => start(menu.selectedOptions[0])
     player.ontimeupdate = () => {{
-      if (player.seeking || cover.hidden === false) return
-      const current = chapters.filter(c => Number(c.value) <= player.currentTime).pop()
+      if (player.seeking || !cover.hidden) return
+      // Match WebVTT precision when a browser rounds a seek down by a microsecond.
+      const time = Math.round(player.currentTime * 1000) / 1000
+      const current = chapters.filter(c => Number(c.value) <= time).pop()
       if (current && menu.value !== current.value) menu.value = current.value
     }}
     for (const link of document.querySelectorAll(".sz-transcript-text h3 a")) {{

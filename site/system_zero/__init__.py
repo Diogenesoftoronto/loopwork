@@ -110,7 +110,7 @@ def film_navigation():
     """Read the film's WebVTT tracks so chapter jumps and transcript stay in sync."""
     def seconds(clock):
         h, m, s = clock.split(":")
-        return int(h) * 3600 + int(m) * 60 + float(s)
+        return round(int(h) * 3600 + int(m) * 60 + float(s), 3)
 
     def stamp(duration):
         m, s = divmod(int(duration), 60)
