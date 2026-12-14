@@ -3,6 +3,7 @@
 import json
 import shutil
 import zipfile
+from html import escape
 from pathlib import Path
 
 from .experiment import bundle
@@ -105,6 +106,46 @@ def hosted_app(document, title, sibling, label, *, site, slug):
     return document.replace("</head>", meta + "</head>").replace('<div class="page">', '<div class="page">' + nav, 1)
 
 
+def film_navigation():
+    """Read the film's WebVTT tracks so chapter jumps and transcript stay in sync."""
+    def seconds(clock):
+        h, m, s = clock.split(":")
+        return int(h) * 3600 + int(m) * 60 + float(s)
+
+    def stamp(duration):
+        m, s = divmod(int(duration), 60)
+        return f"{m}:{s:02}"
+
+    def cues(filename):
+        blocks = (ROOT / "media" / filename).read_text(encoding="utf-8").strip().split("\n\n")
+        if blocks.pop(0) != "WEBVTT":
+            raise ValueError(f"Invalid caption file {filename}")
+        for block in blocks:
+            interval, *lines = block.splitlines()
+            start, end = interval.split(" --> ")
+            yield seconds(start), seconds(end), escape(" ".join(lines))
+
+    sections = list(cues("chapters.vtt"))
+    subtitles = list(cues("findings.vtt"))
+    options = []
+    transcript = []
+    for number, (start, end, name) in enumerate(sections, 1):
+        anchor = f"#film-{number:02}"
+        options.append(f'<option value="{start}" data-anchor="{anchor}">{stamp(start)} · {name}</option>')
+        lines = [s for t, _, s in subtitles if start <= t < end]
+        if not lines:
+            raise ValueError(f"Missing captions in chapter {name}")
+        transcript.append(f'<h3><a href="{anchor}"><time>{stamp(start)}</time> {name}</a></h3>')
+        for i in range(0, len(lines), 4):
+            transcript.append("<p>" + " ".join(lines[i:i + 4]) + "</p>")
+    return {
+        "chapters": "".join(options),
+        "chapter_count": len(sections),
+        "transcript": "\n    ".join(transcript),
+        "runtime": stamp(sections[-1][1]),
+    }
+
+
 def publish(out, site):
     dest = out / "system-zero"
     lab = dest / "lab"
@@ -151,6 +192,7 @@ def publish(out, site):
         (ROOT / "article.html")
         .read_text(encoding="utf-8")
         .format(
+            **film_navigation(),
             comparison=comparison,
             encoded=stats["encoded"],
             windows=stats["windows"],

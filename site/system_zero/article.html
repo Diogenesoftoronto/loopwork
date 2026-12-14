@@ -8,31 +8,82 @@
       <a class="btn" href="/system-zero/playground/">Teach a phrase</a>
     </div>
   </div>
-  <figure class="hero-media">
+  <figure class="hero-media sz-film">
     <div class="sz-player">
-    <video controls playsinline preload="none" poster="/system-zero/media/cover.jpg" width="1280" height="720" aria-label="System Zero walkthrough">
-      <source src="/system-zero/media/walkthrough.mp4" type="video/mp4" />
-      <source src="/system-zero/media/walkthrough.webm" type="video/webm" />
-      <track kind="captions" label="English" srclang="en" src="/system-zero/media/walkthrough.vtt" />
-      <a href="/system-zero/media/walkthrough.mp4">Watch the walkthrough</a>
-    </video>
-    <button hidden aria-label="Play the 94-second System Zero walkthrough"><span>▶</span></button>
+      <video controls playsinline preload="none" poster="/system-zero/media/cover.jpg" width="1280" height="720" aria-label="System Zero, what we learned">
+        <source src="/system-zero/media/findings.mp4" type="video/mp4" />
+        <source src="/system-zero/media/findings.webm" type="video/webm" />
+        <track kind="captions" label="English" srclang="en" src="/system-zero/media/findings.vtt" />
+        <track kind="chapters" label="Chapters" srclang="en" src="/system-zero/media/chapters.vtt" />
+        <a href="/system-zero/media/findings.mp4">Watch the film</a>
+      </video>
+      <button hidden aria-label="Play the full System Zero film"><span>▶</span></button>
     </div>
-    <script>
-      const player = document.querySelector(".sz-player video")
-      const cover = document.querySelector(".sz-player button")
-      cover.hidden = false
-      player.controls = false
-      cover.onclick = () => {{
-        cover.hidden = true
-        player.controls = true
-        player.focus({{preventScroll: true}})
-        player.play().catch(() => {{ player.controls = true }})
-      }}
-    </script>
-    <figcaption>1:34 · English captions · <a download href="/system-zero/media/walkthrough.mp4">Download video</a></figcaption>
+    <figcaption>
+      <label class="sz-select" hidden>Chapter
+        <select aria-label="Jump to a film chapter">{chapters}</select>
+      </label>
+      <div class="sz-links">
+        <span>{runtime} · English captions</span>
+        <a download href="/system-zero/media/findings.mp4">Download film</a>
+        <a href="/system-zero/media/walkthrough.mp4">94-second cut</a>
+      </div>
+    </figcaption>
   </figure>
 </section>
+<details class="wrap sz-transcript">
+  <summary>Read the film transcript <span>{chapter_count} chapters</span></summary>
+  <div class="sz-transcript-text">
+    {transcript}
+    <a href="/system-zero/media/findings.vtt" download>Download English captions</a>
+  </div>
+</details>
+<script>
+  (() => {{
+    const player = document.querySelector(".sz-player video")
+    const cover = document.querySelector(".sz-player button")
+    const menu = document.querySelector(".sz-select select")
+    const chapters = Array.from(menu.options)
+    const byHash = () => chapters.find(c => c.dataset.anchor === location.hash)
+    const start = chapter => {{
+      cover.hidden = true
+      player.controls = true
+      if (chapter) {{
+        menu.value = chapter.value
+        player.currentTime = Number(chapter.value)
+        history.replaceState(null, "", chapter.dataset.anchor)
+      }}
+      player.focus({{preventScroll: true}})
+      player.play().catch(() => {{ player.controls = true }})
+    }}
+    const selectLink = () => {{
+      const chapter = byHash()
+      if (!chapter) return
+      menu.value = chapter.value
+      if (cover.hidden) player.currentTime = Number(chapter.value)
+    }}
+    menu.parentElement.hidden = false
+    cover.hidden = false
+    player.controls = false
+    selectLink()
+    window.addEventListener("hashchange", selectLink)
+    cover.onclick = () => start(byHash())
+    menu.onchange = () => start(menu.selectedOptions[0])
+    player.ontimeupdate = () => {{
+      if (player.seeking || cover.hidden === false) return
+      const current = chapters.filter(c => Number(c.value) <= player.currentTime).pop()
+      if (current && menu.value !== current.value) menu.value = current.value
+    }}
+    for (const link of document.querySelectorAll(".sz-transcript-text h3 a")) {{
+      link.onclick = event => {{
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        start(chapters.find(c => c.dataset.anchor === link.hash))
+        player.scrollIntoView({{block: "center"}})
+      }}
+    }}
+  }})()
+</script>
 
 <section class="wrap block" aria-labelledby="sz-clips">
   <div class="block-head">

@@ -364,6 +364,7 @@ h1 em, h2 em { font-style: normal; color: var(--accent); }
 
 /* Research index and System Zero */
 .projects { display: grid; gap: var(--s5); }
+.sz-film { min-width: 0; }
 .sz-player { position: relative; }
 .sz-player video { object-fit: cover; }
 .sz-player button { position: absolute; inset: 0; border: 0; border-radius: var(--r-card); background: transparent; cursor: pointer; }
@@ -374,6 +375,32 @@ h1 em, h2 em { font-style: normal; color: var(--accent); }
   box-shadow: 0 2px 20px #0e0d28aa;
 }
 .sz-player button:hover span, .sz-player button:focus-visible span { background: var(--accent-strong); }
+.sz-select:not([hidden]) {
+  display: flex; align-items: center; gap: var(--s3);
+  padding-left: var(--s3); margin-bottom: var(--s3); border: 1px solid var(--line-strong);
+  border-radius: var(--r-control); background: var(--panel); font-weight: 600;
+}
+.sz-select select {
+  min-width: 0; min-height: 44px; flex: 1; padding-inline: var(--s2); border: 0;
+  color: var(--ink); background: var(--panel); font: 500 var(--text-base) var(--font-sans);
+  border-radius: var(--r-control); text-overflow: ellipsis; cursor: pointer;
+}
+.sz-links { display: flex; gap: 4px var(--s4); flex-wrap: wrap; }
+.sz-transcript { margin-bottom: var(--s6); }
+.sz-transcript summary {
+  cursor: pointer; border: 1px solid var(--line); border-radius: var(--r-control);
+  background: var(--panel); padding: var(--s3) var(--s4); color: var(--ink-soft); font-weight: 600;
+}
+.sz-transcript summary span { float: right; font: 400 var(--text-sm) / 1.75 var(--font-mono); color: var(--ink-muted); }
+.sz-transcript-text { max-width: 70ch; margin: var(--s6) auto; color: var(--ink-soft); font-size: var(--text-lg); }
+.sz-transcript-text h3 { margin: var(--s6) 0 var(--s2); font-size: var(--text-xl); }
+.sz-transcript-text h3 time { display: inline-block; min-width: 4rem; font: 500 var(--text-md) var(--font-mono); }
+.sz-transcript-text p { margin: var(--s2) 0 var(--s4); }
+@media (max-width: 420px) {
+  .sz-select:not([hidden]) { gap: 0; }
+  .sz-select select { font-size: var(--text-md); }
+  .sz-transcript summary span { display: none; }
+}
 .sz-clips .card { overflow: hidden; height: 100%; }
 .sz-clips img { width: 100%; }
 .sz-clips span { display: flex; align-items: baseline; gap: var(--s3); padding: var(--s4) var(--pad-card); font-weight: 600; }
