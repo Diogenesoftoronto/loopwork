@@ -43,7 +43,19 @@ def test_model_comparisons_cover_recorded_runs():
                         assert "Not measured" in row
                         continue
                     record = source[game][host][name][str(depth)]
-                    assert f'{record["ready"]["median"]:.1f} ms' in row
-                    assert f'{record["queries"] - record["late"]} / {record["queries"]}' in row
-                    assert f'{record["successes"]} / {record["n"]}' in row
-                    assert row.count('<i class=empty>') == record["n"] - record["successes"]
+                    assert f"{record['ready']['median']:.1f} ms" in row
+                    assert f"{record['queries'] - record['late']} / {record['queries']}" in row
+                    assert f"{record['successes']} / {record['n']}" in row
+                    assert row.count("<i class=empty>") == record["n"] - record["successes"]
+
+
+def test_scoreboard_uses_match_specific_decisions():
+    matches = json.loads((ROOT / "paper/levels.json").read_text())["deathmatch"]
+    recorded = matches["q3dm1"]
+    rendered = page.match_table(recorded)
+    assert rendered.count("<tr>") == len(recorded)
+    for player in recorded.values():
+        assert f"{player['median_ms']:.1f} ms" in rendered
+        assert f"{player['slot_counts'][3]} / {player['calls']}" in rendered
+    # The other map has scores and timing, but no recorded menu slots.
+    assert all(p["slot_counts"] is None for p in matches["q3dm17"].values())
