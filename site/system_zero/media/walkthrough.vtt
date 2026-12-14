@@ -1,0 +1,96 @@
+WEBVTT
+
+00:00.340 --> 00:02.120
+“Actually, my brain is buffering.”
+
+00:02.570 --> 00:05.331
+The same student says something
+like that three times.
+
+00:05.521 --> 00:07.742
+Find the graph with the tall green curve.
+
+00:08.022 --> 00:10.628
+Whisper finds the words. Three clips tie.
+
+00:10.698 --> 00:14.146
+So we ask a small video model
+to compare just those three.
+
+00:14.286 --> 00:16.436
+There it is, twenty-one seconds in.
+
+00:16.756 --> 00:21.890
+We tried eight searches on this film.
+Analyzing every window took fifty-three seconds.
+
+00:21.960 --> 00:25.356
+Breaking ties took ten.
+Both found all eight moments.
+
+00:25.536 --> 00:31.612
+At our assumed power price, either approach uses
+less than a cent of electricity per hour of footage.
+
+00:31.952 --> 00:35.602
+Now, should the tutor interrupt?
+Our decision model says to wait.
+
+00:35.722 --> 00:39.202
+System Zero retrieves one
+example the student taught it.
+
+00:39.272 --> 00:42.507
+With that extra context,
+System One offers a hint.
+
+00:42.727 --> 00:44.438
+Listen to a different sentence.
+
+00:44.518 --> 00:47.818
+“I’ll try subtracting first,
+but my brain keeps buffering.”
+
+00:48.108 --> 00:52.458
+That gets a hint, too. But the model
+missed a direct request for help.
+
+00:52.558 --> 00:57.953
+From recorded speech to a decision took eight
+hundred milliseconds on a local processor.
+
+00:58.163 --> 01:00.767
+On a live call, you’d also wait for a pause.
+
+01:00.957 --> 01:04.027
+We can even separate the
+voice from the music. Listen.
+
+01:04.047 --> 01:05.827
+[Separated voice]
+“Actually, my brain is buffering.”
+
+01:05.987 --> 01:07.767
+[Separated background music]
+
+01:07.947 --> 01:11.954
+That took seventy-seven seconds for this film.
+Keep it in the background.
+
+01:12.154 --> 01:13.640
+What if we’re tracking a ball?
+
+01:13.740 --> 01:17.491
+Depth tells us what’s closer.
+A color mask finds the center.
+
+01:17.611 --> 01:22.542
+With eleven frames, a calibrated view,
+and gravity, we can predict where it lands.
+
+01:22.612 --> 01:23.594
+Let’s check.
+
+01:26.214 --> 01:31.853
+That’s the idea. Start with the smallest useful signal.
+Let the question pick the next model.

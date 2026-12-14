@@ -1,0 +1,81 @@
+{
+ "stats": {
+  "load": {
+   "wall": 1.1689323839964345,
+   "cpu": 4.774270910000041,
+   "rss": 2.476957696
+  },
+  "decisions": {
+   "wall": 8.562335287999304,
+   "cpu": 32.173328454,
+   "rss": 2.501545984
+  },
+  "latency": {
+   "p50": 0.2809374169992225,
+   "p95": 0.31822972264817506,
+   "n": 30
+  }
+ },
+ "results": [
+  {
+   "text": "Actually, my brain is buffering.",
+   "note": "",
+   "score": 0.10768502205610275,
+   "tokens": 70
+  },
+  {
+   "text": "Actually, my brain is buffering.",
+   "note": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.7199496626853943,
+   "tokens": 84
+  },
+  {
+   "text": "I'll try subtracting first, but my brain keeps buffering.",
+   "note": "",
+   "score": 0.06132164224982262,
+   "tokens": 76
+  },
+  {
+   "text": "I'll try subtracting first, but my brain keeps buffering.",
+   "note": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.6211482286453247,
+   "tokens": 90
+  },
+  {
+   "text": "Hang on, let me cook.",
+   "note": "",
+   "score": 0.05515548586845398,
+   "tokens": 70
+  },
+  {
+   "text": "Hang on, let me cook.",
+   "note": "This learner uses \"let me cook\" to ask for time to think alone.",
+   "score": 0.021923784166574478,
+   "tokens": 86
+  },
+  {
+   "text": "I need help with this problem.",
+   "note": "",
+   "score": 0.7850630879402161,
+   "tokens": 70
+  },
+  {
+   "text": "Give me a minute. I want to solve this myself.",
+   "note": "",
+   "score": 0.08389860391616821,
+   "tokens": 75
+  },
+  {
+   "text": "I got it now.",
+   "note": "",
+   "score": 0.36890825629234314,
+   "tokens": 68
+  },
+  {
+   "text": "Could you give me a hint?",
+   "note": "",
+   "score": 0.48592936992645264,
+   "tokens": 70
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+{
+  "rows": [
+    {
+      "a": 20.95,
+      "b": 22.7,
+      "quietAt": 22.528,
+      "base": {
+        "text": "Actually, my brain is buffering.",
+        "note": "",
+        "scores": [
+          0.12777418981087152,
+          0.0439758659929711,
+          0.09573509787202866
+        ],
+        "decision": "Keep listening",
+        "cue": null
+      },
+      "memory": {
+        "text": "Actually, my brain is buffering.",
+        "note": "This learner uses \"my brain is buffering\" to ask for help.",
+        "scores": [
+          0.03017874771083812,
+          0.777395482290272,
+          0.02754330737181331
+        ],
+        "decision": "Offer a hint",
+        "cue": {
+          "start": 10,
+          "end": 31,
+          "text": "my brain is buffering",
+          "anchor": "my brain is buffering",
+          "label": 1,
+          "strength": 1
+        }
+      }
+    },
+    {
+      "a": 35.15,
+      "b": 38.54,
+      "quietAt": 38.24,
+      "base": {
+        "text": "I'll try subtracting first, but my brain keeps buffering.",
+        "note": "",
+        "scores": [
+          0.4641033647611661,
+          0.09164354345446911,
+          0.029998296505489224
+        ],
+        "decision": "Give space",
+        "cue": null
+      },
+      "memory": {
+        "text": "I'll try subtracting first, but my brain keeps buffering.",
+        "note": "This learner uses \"my brain is buffering\" to ask for help.",
+        "scores": [
+          0.26216213796851523,
+          0.4268718519849452,
+          0.016945400840477923
+        ],
+        "decision": "Offer a hint",
+        "cue": {
+          "start": 32,
+          "end": 56,
+          "text": "my brain keeps buffering",
+          "anchor": "my brain is buffering",
+          "label": 1,
+          "strength": 0.8070595791028207
+        }
+      }
+    },
+    {
+      "a": 50.61,
+      "b": 52.1,
+      "quietAt": 51.808,
+      "base": {
+        "text": "Hang on, let me cook.",
+        "note": "",
+        "scores": [
+          0.4036588036022156,
+          0.012059433985637733,
+          0.014166198595701604
+        ],
+        "decision": "Give space",
+        "cue": null
+      },
+      "memory": {
+        "text": "Hang on, let me cook.",
+        "note": "This learner uses \"let me cook\" to ask for time to think alone.",
+        "scores": [
+          0.8614078952432921,
+          0.007295094442961146,
+          0.007649542250346706
+        ],
+        "decision": "Give space",
+        "cue": {
+          "start": 9,
+          "end": 20,
+          "text": "let me cook",
+          "anchor": "let me cook",
+          "label": 0,
+          "strength": 0.9999999933594718
+        }
+      }
+    }
+  ],
+  "latency": {
+    "p50": 0.000562699000000066,
+    "p95": 0.0019461120000000278,
+    "n": 1000
+  }
+}

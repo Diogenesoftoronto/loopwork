@@ -1,0 +1,108 @@
+<section class="wrap hero">
+  <div class="hero-copy">
+    <h1>System <em>Zero</em></h1>
+    <p class="lede">“My brain is buffering.” Should a tutor give a hint or wait? Before it can decide, it needs to notice what happened and remember what those words mean to this learner. We call that first step <strong>System Zero</strong>.</p>
+    <ul class="meta"><li>December 2026</li><li>One synthetic lesson</li><li>Local CPU</li></ul>
+    <div class="actions">
+      <a class="btn primary" href="/system-zero/lab/">Open the perception lab</a>
+      <a class="btn" href="/system-zero/playground/">Teach a phrase</a>
+    </div>
+  </div>
+  <figure class="hero-media">
+    <div class="sz-player">
+    <video controls playsinline preload="none" poster="/system-zero/media/cover.jpg" width="1280" height="720" aria-label="System Zero walkthrough">
+      <source src="/system-zero/media/walkthrough.mp4" type="video/mp4" />
+      <source src="/system-zero/media/walkthrough.webm" type="video/webm" />
+      <track kind="captions" label="English" srclang="en" src="/system-zero/media/walkthrough.vtt" />
+      <a href="/system-zero/media/walkthrough.mp4">Watch the walkthrough</a>
+    </video>
+    <button hidden aria-label="Play the 94-second System Zero walkthrough"><span>▶</span></button>
+    </div>
+    <script>
+      const player = document.querySelector(".sz-player video")
+      const cover = document.querySelector(".sz-player button")
+      cover.hidden = false
+      player.controls = false
+      cover.onclick = () => {{
+        cover.hidden = true
+        player.controls = true
+        player.focus({{preventScroll: true}})
+        player.play().catch(() => {{ player.controls = true }})
+      }}
+    </script>
+    <figcaption>1:34 · English captions · <a download href="/system-zero/media/walkthrough.mp4">Download video</a></figcaption>
+  </figure>
+</section>
+
+<section class="wrap block" aria-labelledby="sz-clips">
+  <div class="block-head">
+    <h2 id="sz-clips">Three matches for one phrase</h2>
+    <p>We wanted the moment when the learner says “my brain is buffering” beside a chart with a tall green curve. Three clips tied on word overlap. Mistral’s Clipstral compared the pictures and picked <strong>0:21</strong>. Open any clip to hear it in the lab.</p>
+  </div>
+  <ul class="explore-grid sz-clips">
+    <li><a class="card" href="/system-zero/lab/#clip-0">
+      <img src="/system-zero/media/at-0.jpg" width="768" height="432" alt="The phrase alone on a blank background" />
+      <span><time datetime="PT0S">0:00</time> The opening question</span>
+    </a></li>
+    <li><a class="card" href="/system-zero/lab/#clip-21">
+      <img src="/system-zero/media/at-21.jpg" width="768" height="432" alt="The learner’s message alongside a chart with a high green peak" />
+      <span><time datetime="PT21S">0:21</time> The missed cue</span>
+    </a></li>
+    <li><a class="card" href="/system-zero/lab/#clip-36">
+      <img src="/system-zero/media/at-36.jpg" width="768" height="432" alt="A second message alongside an orange curve rising above the green line" />
+      <span><time datetime="PT36S">0:36</time> A change of wording</span>
+    </a></li>
+  </ul>
+</section>
+
+<section class="wrap block" aria-labelledby="sz-time">
+  <div class="block-head">
+    <h2 id="sz-time">When is video worth it?</h2>
+    <p>We wrote eight searches for this 84-second film. Six had one clear word match. The other two shared the same three candidates. We could decode the film once and ask Clipstral to encode just <strong>{encoded} of {windows} windows</strong>.</p>
+  </div>
+  <figure class="sz-chart">
+    <figcaption>Processing time for all eight searches <span>Lower is faster</span></figcaption>
+    <ul>{comparison}</ul>
+    <p>We added the measured times for each step on a Ryzen 7 5700X after warm-up, including query encoding where needed. Each hit means the first result landed in the interval we marked.</p>
+  </figure>
+  <p class="sz-note">We tried the shortcut after seeing the first results. It can miss a paraphrase if one wrong clip wins on words alone. The full index also lets us ask new visual questions without encoding the film again. <a href="/system-zero/lab/#view-cost">Compare costs and latency →</a></p>
+</section>
+
+<section class="wrap block" aria-labelledby="sz-handoff">
+  <div class="block-head">
+    <h2 id="sz-handoff">From noticing to deciding</h2>
+    <p>Silero detects speech. Whisper transcribes it. A small text model finds a phrase the learner taught the tutor. <strong>System One</strong>, a Qwen model with half a billion parameters, reads the transcript and that one memory to choose between offering a hint and waiting.</p>
+  </div>
+  <ul class="kpis">
+    <li><span class="kpi-value">Wait</span><span class="kpi-label">Transcript alone</span><p>“Actually, my brain is buffering.” Qwen leans toward giving the student more time.</p></li>
+    <li><span class="kpi-value">Help</span><span class="kpi-label">With one learned cue</span><p>This student uses “buffering” to ask for help. Remembering that phrase changes the decision on a second wording, too.</p></li>
+    <li><span class="kpi-value">{p50} ms</span><span class="kpi-label">Median time to decide</span><p>We replayed three pre-cut turns five times each. The 95th percentile was {p95} ms. A live tutor would also wait for a pause.</p></li>
+    <li><span class="kpi-value">48.6%</span><span class="kpi-label">A direct request it missed</span><p>On “Could you give me a hint?”, Help scored 48.6% and Wait won. A tutor should honor a direct request first.</p></li>
+  </ul>
+  <p class="sz-note"><a href="/system-zero/lab/#view-tutor">Switch the memory on and off →</a> The percentages compare Qwen’s two choices. We did not measure how stuck the student felt.</p>
+</section>
+
+<section class="wrap block" aria-labelledby="sz-more">
+  <div class="block-head">
+    <h2 id="sz-more">Try the experiments</h2>
+    <p>The lab replays outputs from local models. You control the search, audio tracks and landing target. In the text playground you can teach new examples, which stay in your browser.</p>
+  </div>
+  <ul class="explore-grid">
+    <li><a class="card explore" href="/system-zero/lab/"><span class="explore-head"><span class="explore-title">Separate the sound</span>↗</span><span class="explore-body">Listen to the voice and backing track that MDX-Net recovered. Splitting the film took 77 seconds, so we kept it out of the live decision.</span></a></li>
+    <li><a class="card explore" href="/system-zero/lab/#view-motion"><span class="explore-head"><span class="explore-title">Predict the landing</span>↗</span><span class="explore-body">Compare relative depth with a color mask. The simulated flight uses 11 tracked centers, known gravity and a calibrated camera. Move the target and test the prediction.</span></a></li>
+    <li><a class="card explore" href="/system-zero/playground/"><span class="explore-head"><span class="explore-title">Teach the tutor or inbox</span>↗</span><span class="explore-body">Give a phrase a meaning, test it on a new message, then undo the lesson. The model’s weights stay fixed as its collection of examples changes.</span></a></li>
+  </ul>
+</section>
+
+<section class="wrap block" aria-labelledby="sz-run">
+  <div class="block-head">
+    <h2 id="sz-run">Check the run</h2>
+    <p>The kit includes both offline demos, the lesson, the original narration, recorded outputs and a local runner. Checking the saved scores needs no model downloads. New inference requires the public checkpoints listed in the instructions.</p>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="/system-zero/system-zero.zip" download>Download the kit · {kit_mb} MB</a>
+    <a class="btn" href="/system-zero/results.json">Run data · JSON</a>
+    <a class="btn" href="{methods}">Methods and limits</a>
+    <a class="btn" href="{source}">Source on GitHub</a>
+  </div>
+</section>

@@ -1,0 +1,231 @@
+{
+ "pipeline": {
+  "wall": 12.177875566994771,
+  "cpu": 56.748680503,
+  "rss": 2.700443648
+ },
+ "latency": {
+  "vad": {
+   "p50": 0.003038069997273851,
+   "p95": 0.0061784901030478056,
+   "n": 15
+  },
+  "asr": {
+   "p50": 0.4722707639957662,
+   "p95": 0.525369726599456,
+   "n": 15
+  },
+  "memory": {
+   "p50": 0.0010965480032609776,
+   "p95": 0.0026889702960033886,
+   "n": 15
+  },
+  "decision": {
+   "p50": 0.3291664190037409,
+   "p95": 0.35148715390168944,
+   "n": 15
+  },
+  "all": {
+   "p50": 0.8003420340028242,
+   "p95": 0.875607832102105,
+   "n": 15
+  }
+ },
+ "samples": [
+  {
+   "text": "Actually, my brain is buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.7199496626853943,
+   "voice": true,
+   "ms": {
+    "vad": 0.003038069997273851,
+    "asr": 0.4458953580033267,
+    "memory": 0.0016677280000294559,
+    "decision": 0.3184609019954223,
+    "all": 0.7690620579960523
+   }
+  },
+  {
+   "text": "I'll try subtracting first, but my brain keeps buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.6211482286453247,
+   "voice": true,
+   "ms": {
+    "vad": 0.006901013999595307,
+    "asr": 0.5247836909984471,
+    "memory": 0.001643746996705886,
+    "decision": 0.34812642200267874,
+    "all": 0.8814548739974271
+   }
+  },
+  {
+   "text": "Hang on, let me cook.",
+   "matched": "This learner uses \"let me cook\" to ask for time to think alone.",
+   "score": 0.021923784166574478,
+   "voice": true,
+   "ms": {
+    "vad": 0.0026041719975182787,
+    "asr": 0.43688563899922883,
+    "memory": 0.0010879180044867098,
+    "decision": 0.3253699859997141,
+    "all": 0.7659477150009479
+   }
+  },
+  {
+   "text": "Actually, my brain is buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.7199496626853943,
+   "voice": true,
+   "ms": {
+    "vad": 0.0029853890009690076,
+    "asr": 0.4656425439970917,
+    "memory": 0.0008205039994209073,
+    "decision": 0.3308935970053426,
+    "all": 0.8003420340028242
+   }
+  },
+  {
+   "text": "I'll try subtracting first, but my brain keeps buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.6211482286453247,
+   "voice": true,
+   "ms": {
+    "vad": 0.005661723000230268,
+    "asr": 0.5114319509957568,
+    "memory": 0.001812460002838634,
+    "decision": 0.3378689819946885,
+    "all": 0.8567751159935142
+   }
+  },
+  {
+   "text": "Hang on, let me cook.",
+   "matched": "This learner uses \"let me cook\" to ask for time to think alone.",
+   "score": 0.021923784166574478,
+   "voice": true,
+   "ms": {
+    "vad": 0.0028233769990038127,
+    "asr": 0.4392666880012257,
+    "memory": 0.0007431620033457875,
+    "decision": 0.3510538810005528,
+    "all": 0.7938871080041281
+   }
+  },
+  {
+   "text": "Actually, my brain is buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.7199496626853943,
+   "voice": true,
+   "ms": {
+    "vad": 0.003005079001013655,
+    "asr": 0.4722707639957662,
+    "memory": 0.0007549220026703551,
+    "decision": 0.3172706620025565,
+    "all": 0.7933014270020067
+   }
+  },
+  {
+   "text": "I'll try subtracting first, but my brain keeps buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.6211482286453247,
+   "voice": true,
+   "ms": {
+    "vad": 0.00586883700452745,
+    "asr": 0.5132816319965059,
+    "memory": 0.0014533639987348579,
+    "decision": 0.35249812400434166,
+    "all": 0.8731019570041099
+   }
+  },
+  {
+   "text": "Hang on, let me cook.",
+   "matched": "This learner uses \"let me cook\" to ask for time to think alone.",
+   "score": 0.021923784166574478,
+   "voice": true,
+   "ms": {
+    "vad": 0.0025923830035026185,
+    "asr": 0.47129962699546013,
+    "memory": 0.0008990050046122633,
+    "decision": 0.3279353979960433,
+    "all": 0.8027264129996183
+   }
+  },
+  {
+   "text": "Actually, my brain is buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.7199496626853943,
+   "voice": true,
+   "ms": {
+    "vad": 0.00308947099983925,
+    "asr": 0.48880275699775666,
+    "memory": 0.0010965480032609776,
+    "decision": 0.30136224899615627,
+    "all": 0.7943510249970132
+   }
+  },
+  {
+   "text": "I'll try subtracting first, but my brain keeps buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.6211482286453247,
+   "voice": true,
+   "ms": {
+    "vad": 0.005415259001892991,
+    "asr": 0.48926689400104806,
+    "memory": 0.0035420889980741777,
+    "decision": 0.3269880430016201,
+    "all": 0.8252122850026353
+   }
+  },
+  {
+   "text": "Hang on, let me cook.",
+   "matched": "This learner uses \"let me cook\" to ask for time to think alone.",
+   "score": 0.021923784166574478,
+   "voice": true,
+   "ms": {
+    "vad": 0.003521877995808609,
+    "asr": 0.423607949000143,
+    "memory": 0.0010907879986916669,
+    "decision": 0.3353644310045638,
+    "all": 0.7635850459992071
+   }
+  },
+  {
+   "text": "Actually, my brain is buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.7199496626853943,
+   "voice": true,
+   "ms": {
+    "vad": 0.002961829006380867,
+    "asr": 0.4526412889972562,
+    "memory": 0.0011205589980818331,
+    "decision": 0.3183819100013352,
+    "all": 0.7751055870030541
+   }
+  },
+  {
+   "text": "I'll try subtracting first, but my brain keeps buffering.",
+   "matched": "This learner uses \"my brain is buffering\" to ask for help.",
+   "score": 0.6211482286453247,
+   "voice": true,
+   "ms": {
+    "vad": 0.0054797409975435585,
+    "asr": 0.5267371430018102,
+    "memory": 0.0023233479951159097,
+    "decision": 0.3379642150030122,
+    "all": 0.8725044469974819
+   }
+  },
+  {
+   "text": "Hang on, let me cook.",
+   "matched": "This learner uses \"let me cook\" to ask for time to think alone.",
+   "score": 0.021923784166574478,
+   "voice": true,
+   "ms": {
+    "vad": 0.0025806830017245375,
+    "asr": 0.47730915599822765,
+    "memory": 0.0007022419958957471,
+    "decision": 0.3291664190037409,
+    "all": 0.8097584999995888
+   }
+  }
+ ]
+}

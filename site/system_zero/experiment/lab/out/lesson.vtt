@@ -1,0 +1,102 @@
+WEBVTT
+
+00:00.550 --> 00:01.928
+“My brain is buffering.”
+
+00:02.208 --> 00:05.402
+Should a tutor offer a hint,
+or give this student a moment?
+
+00:06.002 --> 00:11.309
+We built System Zero to explore what software
+can notice, before it decides what to do.
+
+00:11.489 --> 00:14.282
+Here’s Keating, our tutor. Watch the green line.
+
+00:14.572 --> 00:15.722
+“Oh, I get it now!”
+
+00:15.792 --> 00:17.465
+The insight signal jumps.
+
+00:17.665 --> 00:19.102
+“I’ll divide by three.”
+
+00:19.242 --> 00:20.914
+Now, they’re working through it.
+
+00:20.994 --> 00:22.786
+“Actually... my brain is buffering.”
+
+00:23.006 --> 00:26.953
+The tutor misses that last part.
+It’s still giving the student space.
+
+00:27.323 --> 00:30.047
+But for this learner,
+that’s how they ask for help.
+
+00:30.157 --> 00:32.897
+So we label that phrase “stuck”,
+and teach it once.
+
+00:33.267 --> 00:35.024
+Let’s try a different sentence.
+
+00:35.244 --> 00:38.482
+“I’ll try subtracting first,
+but my brain keeps buffering.”
+
+00:38.962 --> 00:42.960
+Here’s the same message,
+scored before and after that one correction.
+
+00:43.090 --> 00:46.201
+The stuck signal rises from nine to forty-three.
+
+00:46.361 --> 00:48.041
+Now the tutor offers a hint.
+
+00:48.501 --> 00:50.720
+What happens when we teach it something else?
+
+00:50.860 --> 00:52.210
+“Hang on, let me cook.”
+
+00:52.410 --> 00:55.048
+That’s this student’s way of saying,
+“Let me think.”
+
+00:55.388 --> 00:58.162
+Open Memory, and we can test both lessons.
+
+00:58.232 --> 00:59.743
+The first one still works.
+
+01:00.243 --> 01:02.619
+Now take the same idea to an inbox.
+
+01:02.779 --> 01:05.379
+On this team, “red folder” means urgent.
+
+01:05.649 --> 01:08.269
+So even when an email starts with “FYI”,
+
+01:08.389 --> 01:10.170
+Stich can flag it for review.
+
+01:10.710 --> 01:13.944
+The model that turns words
+into vectors stays frozen.
+
+01:14.064 --> 01:17.646
+What changes is a small set
+of examples on your device.
+
+01:18.116 --> 01:19.414
+That’s System Zero.
+
+01:19.484 --> 01:22.657
+You teach it what to notice,
+one correction at a time.

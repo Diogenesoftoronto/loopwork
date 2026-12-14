@@ -1,0 +1,13 @@
+{
+  "name": "system-zero-lab",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "python3 bundle.py",
+    "test": "python3 bundle.py && node test.mjs",
+    "test:ui": "python3 bundle.py && node ui.test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

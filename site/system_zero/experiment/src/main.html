@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System Zero · Not Organic</title>
+<style>/*STYLES*/
+/*SHELL*/</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">
+      <svg class="symbol" viewBox="-22 -22 44 44" fill="none" aria-hidden="true" id="logo"></svg>
+      <strong>System Zero</strong><span class="by">Not Organic</span>
+    </div>
+    <nav>
+      <button id="guide" class="ghost" aria-label="How it works"><i data-i="circle-help"></i><span>How it works</span></button>
+      <button id="memory" class="bordered" aria-label="Open memory"><i data-i="database"></i>Memory <b id="count">0</b></button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div><h1 id="title"></h1><p id="blurb"></p></div>
+      <div class="switch" role="group" aria-label="Use case">
+        <button data-app="keating"><i data-i="graduation-cap"></i>Keating</button>
+        <button data-app="stich"><i data-i="mail"></i>Stich</button>
+      </div>
+    </section>
+    <div class="live">
+      <section class="card entry">
+        <div class="cardhead">
+          <h2><i id="sourceIcon" data-i="messages-square"></i><span id="source"></span></h2>
+          <div class="samples">
+            <button id="prev" aria-label="Previous example" title="Previous example"><i data-i="chevron-left"></i></button>
+            <span id="position"></span>
+            <button id="next" aria-label="Next example" title="Next example"><i data-i="chevron-right"></i></button>
+          </div>
+        </div>
+        <div class="edit">
+          <div id="mirror" aria-hidden="true"></div>
+          <textarea id="message" maxlength="420" autocapitalize="sentences" spellcheck="false" aria-labelledby="source" rows="4"></textarea>
+        </div>
+        <div class="transport">
+          <button class="replay" id="replay"></button>
+          <button class="ghost clear" id="clear"><i data-i="x"></i>Clear</button>
+        </div>
+      </section>
+      <section class="scope" aria-label="Live signal strength">
+        <div class="cardhead">
+          <h2><i data-i="activity"></i>Live signals</h2>
+          <span id="baseline" hidden></span>
+          <span class="status" id="tracking">On device</span>
+        </div>
+        <div id="plot">
+          <svg id="graph" role="img" aria-label="Signal strength from 0 to 100 for each word"></svg>
+          <div id="hover" hidden></div>
+        </div>
+        <div id="meters"></div>
+      </section>
+    </div>
+    <section class="decision card">
+      <div class="move">
+        <div class="moveicon"><i id="moveIcon" data-i="ear"></i></div>
+        <div class="result" aria-live="polite" aria-atomic="true">
+          <div class="kicker" id="receiver"></div>
+          <h2 id="move"></h2>
+        </div>
+        <div id="advice"></div>
+        <button id="why" class="ghost" aria-expanded="false" aria-controls="details">Why?<i data-i="chevron-down"></i></button>
+      </div>
+      <div id="details" hidden></div>
+    </section>
+    <section class="card learning">
+      <div class="cardhead">
+        <h2><i data-i="brain-circuit"></i>Continual learning</h2>
+        <button id="undo" class="ghost" hidden><i data-i="undo-2"></i>Undo</button>
+      </div>
+      <div id="teachForm">
+        <p id="hint"></p>
+        <div class="controls">
+          <label class="phrase"><i data-i="pencil"></i><input id="cue" placeholder="Enter a phrase" aria-label="Phrase to learn" maxlength="120" autocomplete="off"></label>
+          <i data-i="arrow-right" class="join"></i>
+          <label class="labelbox"><span class="dot" id="labeldot"></span><select id="label" aria-label="What the phrase means"></select><i data-i="chevron-down"></i></label>
+          <button id="teach" class="primary">Teach &amp; test <i data-i="arrow-right"></i></button>
+        </div>
+        <p id="formError" class="warning" role="alert" hidden></p>
+      </div>
+      <div id="learnResult" hidden aria-live="polite">
+        <p id="learned"></p>
+        <div class="comparison">
+          <div class="compare" id="before"></div>
+          <i data-i="arrow-right" class="join"></i>
+          <div class="compare current" id="after"></div>
+          <button id="another" class="bordered">Teach another<i data-i="arrow-right"></i></button>
+        </div>
+      </div>
+    </section>
+    <footer><span><i data-i="lock-keyhole"></i><span id="storage">Local only</span></span><button id="about" class="ghost">Model details<i data-i="arrow-up-right"></i></button></footer>
+  </main>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="cardhead"><h2 id="modalTitle"></h2><button id="close" class="ghost" aria-label="Close"><i data-i="x"></i></button></div>
+  <div id="modalBody"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<!--CREDITS-->
+<script>
+'use strict';
+/*APP*/
+</script>
+</body>
+</html>

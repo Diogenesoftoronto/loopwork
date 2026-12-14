@@ -1,0 +1,10 @@
+[
+ {"name":"The missed cue","hear":"my brain is buffering","see":"A white screen with a dark line chart on the right displaying three curved lines in green, purple and orange.","target":[21,24]},
+ {"name":"Opening question","hear":"my brain is buffering","see":"Large black text saying My brain is buffering on an almost empty pale background.","target":[0,3]},
+ {"name":"The intervention","hear":"the tutor offers a hint","see":"Two dark panels side by side, with orange numbers and horizontal progress bars.","target":[45,48]},
+ {"name":"A second lesson","hear":"let me cook","see":"The highlighted words let me cook above a long white form with a purple button.","target":[51,54]},
+ {"name":"Checking memory","hear":"test both lessons","see":"A light screen with a list of two messages in a box on the right, and bold dark and purple text on the left.","target":[54,60]},
+ {"name":"An urgent email","hear":"flag it for review","see":"An inbox app with an email on the left and a dark graph showing an orange line going up sharply on the right.","target":[66,72]},
+ {"name":"How it learns","hear":"a small set of examples on your device","see":"A technical diagram on a dark blue background. A grid of colored rectangles on the left, an arrow, a box with text on the right.","target":[72,78]},
+ {"name":"Closing thought","hear":"one correction at a time","see":"White System Zero logo and colorful wavy lines on a navy blue background.","target":[78,84.3]}
+]

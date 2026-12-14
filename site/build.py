@@ -1,8 +1,11 @@
-"""Build research.notorganic.info: the Not Organic research hub for Loopwork.
+"""Build research.notorganic.info: the Not Organic research hub.
 
 Static output, no server code:
 
     /                      research home
+    /system-zero/          perception experiment, film, recorded run and code
+    /system-zero/lab/      speech, video, motion and latency lab
+    /system-zero/playground/ teachable text signals
     /loopwork/             project page (results, explore, thanks)
     /loopwork/arena/       the Hugging Face Space mini-apps (space/)
     /loopwork/dashboard/   run dashboard, static snapshot (site/snapshot/dashboard)
@@ -32,6 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import markdown
+import system_zero
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import TextLexer, get_lexer_by_name, get_lexer_for_filename
@@ -46,7 +50,7 @@ HOME = "https://notorganic.info"
 # Source browser scope: our code and writing, not vendored engines or binary media.
 SKIP_DIRS = {
     ".git", ".venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules",
-    "build", "competition", "checkpoints", "runs", "runs-rerun", "demos", "space/vendor", "site/snapshot", "media/images", "media/video",
+    "build", "competition", "checkpoints", "runs", "runs-rerun", "demos", "space/vendor", "site/snapshot", "site/system_zero", "media/images", "media/video",
     "space/assets", "dashboard/static/vendor", "dashboard/static/brand", "dashboard/export", "__marimo__",
 }  # fmt: skip
 SKIP_FILES = {"uv.lock"}
@@ -85,12 +89,22 @@ def icon(name: str, size: int = 16) -> str:
 
 def page(*, title: str, description: str, body: str, path: str, active: str = "", extra_head: str = "") -> str:
     canonical = SITE + path
+    github = system_zero.SOURCE if active == "system-zero" else GITHUB
+    cover = system_zero.COVER if active == "system-zero" else "/assets/og.jpg"
     nav = [
+        ("System Zero", "/system-zero/", "system-zero"),
         ("Loopwork", "/loopwork/", "loopwork"),
         ("Arena", "/loopwork/arena/", "arena"),
         ("Dashboard", "/loopwork/dashboard/", "dashboard"),
         ("Code", "/loopwork/code/", "code"),
     ]
+    if active == "system-zero":
+        nav = [
+            ("All projects", "/", "home"),
+            ("System Zero", "/system-zero/", "system-zero"),
+            ("Perception lab", "/system-zero/lab/", "lab"),
+            ("Playground", "/system-zero/playground/", "playground"),
+        ]
     links = "".join(
         f'<a href="{href}"{' aria-current="page"' if key == active else ""}>{label}</a>' for label, href, key in nav
     )
@@ -106,7 +120,7 @@ def page(*, title: str, description: str, body: str, path: str, active: str = ""
 <meta property="og:title" content="{html.escape(title)}" />
 <meta property="og:description" content="{html.escape(description)}" />
 <meta property="og:url" content="{canonical}" />
-<meta property="og:image" content="{SITE}/assets/og.jpg" />
+<meta property="og:image" content="{SITE}{cover}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#14251c" />
 <link rel="icon" type="image/png" href="/assets/brand/notorganic-icon.png" />
@@ -120,7 +134,7 @@ def page(*, title: str, description: str, body: str, path: str, active: str = ""
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span><span class="wm-name">Not Organic</span><span class="wm-div" aria-hidden="true"></span><span class="wm-sub">Research</span></a>
-    <nav class="topnav" aria-label="Site">{links}<a class="gh" href="{GITHUB}" rel="noopener">{icon("github")}<span>GitHub</span></a></nav>
+    <nav class="topnav" aria-label="Site">{links}<a class="gh" href="{github}" rel="noopener">{icon("github")}<span>GitHub</span></a></nav>
   </div>
 </header>
 <main id="main">
@@ -129,7 +143,7 @@ def page(*, title: str, description: str, body: str, path: str, active: str = ""
 <footer class="footer">
   <div class="wrap footer-inner">
     <a class="wordmark small" href="{HOME}"><span class="mark" aria-hidden="true"></span><span class="wm-name">Not Organic</span></a>
-    <p>Research, not products. Code, data and write-ups are public under Apache-2.0 at <a href="{GITHUB}">GitHub</a>.</p>
+    <p>Open research · <a href="/">All projects</a> · <a href="{github}">Apache-2.0 code on GitHub</a></p>
   </div>
 </footer>
 </body>
@@ -291,7 +305,16 @@ def home_page(n_files: int, n_runs: int) -> str:
   <p class="lede">Open experiments from Not Organic. Every project ships its code, its run data and a plain-English write-up.</p>
 </section>
 
-<section class="wrap" aria-label="Projects">
+<section class="wrap projects" aria-label="Projects">
+  <a class="card project" href="/system-zero/">
+    <img src="{system_zero.COVER}" alt="" width="1200" height="630" />
+    <div class="project-copy">
+      <span class="project-when">December 2026 · Multimodal perception</span>
+      <h2>System Zero <em>and the timing of a hint</em></h2>
+      <p>“My brain is buffering” comes up three times. Can small models find the right moment in a lesson and remember what the student meant?</p>
+      <span class="project-link">Try the experiment{icon("arrow", 14)}</span>
+    </div>
+  </a>
   <a class="card project" href="/loopwork/">
     <img src="/assets/og.jpg" alt="Loopwork title card over a Quake III Arena match" width="1200" height="630" />
     <div class="project-copy">
@@ -314,7 +337,7 @@ def home_page(n_files: int, n_runs: int) -> str:
 
 
 def not_found_page() -> str:
-    body = """<section class="wrap home-hero"><h1>Not found</h1><p class="lede">That page isn't here. Try the <a href="/loopwork/">Loopwork project</a> or the <a href="/loopwork/code/">source browser</a>.</p></section>"""
+    body = """<section class="wrap home-hero"><h1>Not found</h1><p class="lede">That page isn't here. Browse <a href="/">all research projects</a>.</p></section>"""
     return page(title="Not found · Not Organic Research", description="Page not found.", body=body, path="/404.html")
 
 
@@ -635,6 +658,15 @@ def main() -> None:
 
     n_runs = copy_static(repo, out)
     n_files = build_code(repo, out, ref)
+    article = system_zero.publish(out, SITE)
+    (out / "system-zero/index.html").write_text(
+        page(
+            title="System Zero · Not Organic Research",
+            description="See how a tutor finds a moment in a lesson, recalls a phrase and decides when to help. Try the demos and check the CPU timings.",
+            body=article, path=system_zero.BASE, active="system-zero",
+        ),
+        encoding="utf-8",
+    )
     (out / "index.html").write_text(home_page(n_files, n_runs), encoding="utf-8")
     data = json.loads((repo / "paper/results.json").read_text())
     data["controls"] = json.loads((repo / "paper/controls.json").read_text())
@@ -642,7 +674,7 @@ def main() -> None:
     (out / "loopwork" / "index.html").write_text(project_page(n_files, n_runs, data), encoding="utf-8")
     (out / "404.html").write_text(not_found_page(), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
-    urls = ["/", "/loopwork/", "/loopwork/arena/", "/loopwork/dashboard/", "/loopwork/code/"]
+    urls = ["/", *system_zero.URLS, "/loopwork/", "/loopwork/arena/", "/loopwork/dashboard/", "/loopwork/code/"]
     sitemap = "".join(f"<url><loc>{SITE}{u}</loc></url>" for u in urls)
     (out / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sitemap}</urlset>\n',
